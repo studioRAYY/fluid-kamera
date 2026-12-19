@@ -371,6 +371,7 @@ const GROUPS = [
     B_('bVideoPick', 'Video-Datei wählen …', () => $('file').click()),
     V_('pvSrc', 'Kamerabild (Standard-Eingang) ansehen', () => 1),
     V_('pvDepth', 'Tiefenbild zum Einstellen ansehen', () => 5),
+    S_('rsDbgView', 'Tiefenbild zeigt', [['res', 'Ergebnis – nach Löcher füllen, Kante, Radius, Glättung, Dynamik'], ['raw', 'Rohdaten der Kamera (Löcher dunkelrot)']], 'res'),
     L_('Bild anpassen (gilt für alles, was das Kamerabild nutzt, auch den Optical Flow)'),
     N_('camLevels', 'Tonwerte (Schwarzpunkt – Weißpunkt)', 0, 1, 0.005, 0, 1, '', 3),
     R_('camGamma', 'Mitten (Gamma)', 0.2, 5, 0.01, 1),
@@ -879,6 +880,29 @@ const GROUPS = [
     R_('outSat', 'Sättigung der Ausgabe (Stoff schluckt Farbe)', 0, 2, 0.01, 1),
     B_('bPresent', 'Präsentation starten (Vollbild ohne Anzeigen, Taste P)', () => presentMode(true)),
   ]],
+  ['Belichtung & HDR (Lichter abfangen, Glühen, Dichte)', false, [
+    C_('hdrMix', 'HDR-Mischung: Ebenen im echten Licht mischen, nichts unterwegs abschneiden', true),
+    R_('hdrEV', 'Belichtung', -5, 5, 0.05, 0, ' Blenden', 2, true),
+    S_('tmMode', 'Lichter abfangen (Tonemapping)', [['film', 'Filmisch – sanfte Schulter, sehr Helles läuft zu Weiß aus'], ['agx', 'Natürlich (AgX) – kaum Farbkippen, weiche Lichter'],
+      ['soft', 'Weich (Reinhard) – Farben bleiben satt'], ['off', 'Aus – hart abschneiden']], 'film'),
+    R_('tmWhite', 'Weißpunkt (ab dieser Helligkeit ganz weiß)', 1, 32, 0.1, 6, '×', 1),
+    L_('Auto-Belichtung'),
+    C_('aeOn', 'Auto-Belichtung (regelt langsam nach, wie das Auge)', false),
+    S_('aeMode', 'Worauf belichten', [['hi', 'Auf die hellen Stellen (gegen Ausbrennen)'], ['avg', 'Auf die mittlere Helligkeit']], 'hi'),
+    R_('aeTarget', 'Zielhelligkeit', 0.05, 3, 0.01, 0.9, '', 2),
+    R_('aeSpeed', 'Anpassung dauert', 0.1, 20, 0.1, 2.5, ' s', 1),
+    R_('aeRange', 'Höchstens ± Blenden', 0, 8, 0.1, 3, '', 1),
+    L_('Glühen aus den Lichtern'),
+    R_('bloom', 'Glühen', 0, 3, 0.01, 0),
+    R_('bloomThr', 'Ab welcher Helligkeit (Schwelle)', 0, 8, 0.01, 1),
+    R_('bloomKnee', 'Übergang an der Schwelle (0 = hart, groß = weich)', 0, 4, 0.01, 0.5),
+    R_('bloomSize', 'Größe', 0.005, 0.5, 0.005, 0.06, ' Bildhöhe', 3),
+    K_('bloomTint', 'Farbe des Glühens', '#ffffff'),
+    L_('Dichte-Ausgleich (viele Spuren übereinander brennen nicht aus)'),
+    R_('densP', 'Partikel & Spuren', 0, 1, 0.01, 0),
+    R_('densE', 'Partikel-Echo', 0, 1, 0.01, 0),
+    R_('densX', 'Langzeitbelichtung', 0, 1, 0.01, 0),
+  ], 'mHdr', false],
   ['Farb-Look (LUT)', false, [
     S_('lutKind', 'Look', [['none', 'aus'], ['film', 'Film (warm, weiche Lichter)'], ['teal', 'Teal & Orange'], ['bleach', 'Bleach Bypass (entsättigt, hart)'],
       ['cross', 'Cross-Entwicklung'], ['cold', 'Kalt (Mondlicht)'], ['sepia', 'Sepia'], ['mono', 'Schwarzweiß kontrastreich'], ['duo', 'Duoton (zwei Farben)'],
@@ -1713,12 +1737,14 @@ function buildUI() {
   }
 }
 // Einstellungen, die zum Aufbau vor Ort gehören und nicht zu einem Look: bleiben beim Preset-Wechsel stehen
-const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset']);
+const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
 const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol === 'freq';
 const RELEVANT = {
+  tmWhite: p => p.tmMode !== 'off', aeMode: p => p.aeOn, aeTarget: p => p.aeOn, aeSpeed: p => p.aeOn, aeRange: p => p.aeOn,
+  bloomThr: p => p.bloom > 0, bloomKnee: p => p.bloom > 0, bloomSize: p => p.bloom > 0, bloomTint: p => p.bloom > 0,
   bDropsOn: p => p.srcKind !== 'drops',
   dropRate: p => ['rand', 'level', 'both'].includes(p.dropTrig), dropPerBeat: p => ['beat', 'both'].includes(p.dropTrig),
   dropSpread: p => p.dropPos !== 'rand', dropDir: p => p.dropMove === 'fall', dropPush: p => p.dropMove !== 'none',
@@ -1734,7 +1760,7 @@ const RELEVANT = {
   mRS: () => false,
   bCamRestart: p => p.srcKind === 'cam', bVideoPick: p => p.srcKind === 'video',
   rsUrl: p => p.srcKind === 'rs', rsImg: p => p.srcKind === 'rs' && !/^c/.test(p.rsMode), rsNear: RSD, rsFar: RSD,
-  rsSoft: RSD, rsTemporal: RSD, pvDepth: RSD, rsFill: RSD, rsRad: RSD, rsPreset: RSD, rsEmitter: RSD, rsMode: p => p.srcKind === 'rs', perfHz: p => p.perfHud,
+  rsSoft: RSD, rsTemporal: RSD, rsDbgView: RSD, pvDepth: RSD, rsFill: RSD, rsRad: RSD, rsPreset: RSD, rsEmitter: RSD, rsMode: p => p.srcKind === 'rs', perfHz: p => p.perfHud,
   mKey: p => p.srcKind !== 'rs',
   keyMode: p => p.srcKind !== 'rs' && p.mKey, bBg: p => p.srcKind !== 'rs' && p.mKey && p.keyMode === '1',
   keyThr: p => p.srcKind !== 'rs' && p.mKey, keySoft: p => p.srcKind !== 'rs' && p.mKey, keyInv: p => p.srcKind !== 'rs' && p.mKey,
@@ -2170,10 +2196,69 @@ void main(){
   o = vec4(texture(uCam,uv).rgb, a);       // ungemaskt; Maske im Alpha
 }`,
 
+  // HDR: Helligkeit messen (für die Auto-Belichtung), nachführen, Lichter für das Glühen, Belichtung + Tonemapping
+  aeLum: `uniform sampler2D uSrc; uniform int uLin; uniform float uP; uniform vec2 uStep;
+void main(){
+  float s = 0.;
+  for(int j=0;j<4;j++) for(int i=0;i<4;i++){
+    vec3 c = texture(uSrc, vUv + (vec2(float(i),float(j))-1.5)*0.25*uStep).rgb;
+    if(uLin==0){ c = max(c, 0.); c = mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+    s += pow(min(dot(c, vec3(0.2126,0.7152,0.0722)), 12.), uP);
+  }
+  o = vec4(s/16.);
+}`,
+  aeAdapt: `uniform sampler2D uPrev, uLum; uniform float uK, uP, uTarget, uRange, uInit;
+void main(){
+  float m = pow(max(textureLod(uLum, vec2(0.5), 20.).r, 1e-12), 1./uP);
+  float ev = clamp(log2(uTarget/max(m, 1e-4)), -uRange, uRange);
+  float pr = texture(uPrev, vec2(0.5)).r;
+  o = vec4(uInit > 0.5 ? ev : pr + (ev - pr)*uK, m, 0., 1.);
+}`,
+  bright: `uniform sampler2D uSrc, uAE; uniform int uLin, uAuto; uniform float uEV, uThr, uKnee; uniform vec3 uTint;
+void main(){
+  vec3 c = texture(uSrc, vUv).rgb;
+  if(uLin==0){ c = max(c, 0.); c = mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+  c *= exp2(uEV + (uAuto==1 ? texture(uAE, vec2(0.5)).r : 0.));
+  float br = max(c.r, max(c.g, c.b));
+  float rq = clamp(br - uThr + uKnee, 0., 2.*uKnee); rq = rq*rq/(4.*uKnee + 1e-5);      // weicher Übergang um die Schwelle
+  o = vec4(c*uTint*max(rq, br - uThr)/max(br, 1e-5), 1.);
+}`,
+  post: `uniform sampler2D uSrc, uAE, uB1, uB2; uniform int uLin, uAuto, uTm, uBloomOn, uLutOn; uniform float uEV, uW, uBloom, uLutAmt, uLutN, uMid; uniform highp sampler3D uLut;
+vec3 sToLin(vec3 c){ c = max(c, 0.); return mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+vec3 linToS(vec3 c){ c = max(c, 0.); return mix(c*12.92, 1.055*pow(c, vec3(1./2.4)) - 0.055, step(vec3(0.0031308), c)); }
+vec3 hable(vec3 x){ const float A=0.15, B=0.50, C=0.10, D=0.20, E=0.02, F=0.30; return ((x*(A*x+C*B)+D*E)/(x*(A*x+B)+D*F))-E/F; }
+vec3 agx(vec3 v){
+  const mat3 m = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336,
+                      0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+  const mat3 mi = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+                       -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+  v = clamp(log2(max(m*v, 1e-10)), -12.47393, 4.026069); v = (v + 12.47393)/16.500999;
+  vec3 x2 = v*v, x4 = x2*x2;
+  v = 15.5*x4*x2 - 40.14*x4*v + 31.96*x4 - 6.868*x2*v + 0.4298*x2 + 0.1191*v - 0.00232;
+  return mi*v;                                     // schon fürs Display (sRGB-ähnlich)
+}
+vec3 tonemap(vec3 c){
+  if(uTm==1){ float mx = max(c.r, max(c.g, c.b)); if(mx > 1e-6) c *= (mx*(1. + mx/(uW*uW))/(1. + mx))/mx; return linToS(min(c, 1.)); }   // Reinhard über das hellste Teil: Farbton bleibt
+  if(uTm==2) return linToS(hable(2.*c)/hable(vec3(2.*uW)));
+  if(uTm==3) return agx(c*4./uW);
+  return linToS(min(c, 1.));
+}
+void main(){
+  vec3 c = texture(uSrc, vUv).rgb;
+  if(uLin==0) c = sToLin(c);
+  c *= exp2(uEV + (uAuto==1 ? texture(uAE, vec2(0.5)).r : 0.));
+  if(uBloomOn==1) c += (0.55*texture(uB1, vUv).rgb + 0.45*texture(uB2, vUv).rgb)*uBloom;
+  c = clamp(tonemap(c*uMid), 0., 1.);
+  if(uLutOn==1){ vec3 k = c*((uLutN - 1.)/uLutN) + 0.5/uLutN; c = mix(c, texture(uLut, k).rgb, uLutAmt); }
+  vec2 q = gl_FragCoord.xy;
+  float n = fract(sin(dot(q, vec2(12.9898, 78.233)))*43758.5453) + fract(sin(dot(q, vec2(39.3468, 11.1351)))*24634.6345) - 1.;
+  o = vec4(c + n/255., 1.);
+}`,
+
   // Tiefenkamera: Person über das Tiefenfenster freistellen. Tiefe kommt als 16 Bit in zwei Bytes (RG8, ungefiltert).
   camRS: `uniform sampler2D uDepth, uColor; uniform vec2 uScale, uDTexel, uDSize, uColSize, uCCal;
 uniform float uMirror, uNear, uFar, uSoft, uFill, uRad, uDScale, uDepthG, uDebug, uMaskT, uLod, uFillLv; uniform sampler2D uPrevMask, uMaskM;
-uniform int uImg, uHasColor, uYuyv, uAlignGpu, uOutDepth, uNoDepth; uniform vec3 uSilCol, uExT; uniform vec4 uDK, uCK; uniform mat3 uExR;
+uniform int uImg, uHasColor, uYuyv, uAlignGpu, uOutDepth, uNoDepth, uDbgRaw; uniform vec3 uSilCol, uExT; uniform vec4 uDK, uCK; uniform mat3 uExR;
 float depthAt(vec2 uv){ vec2 b = texture(uDepth, uv).rg; return (b.r*255. + b.g*65280.)*uDScale; }
 vec3 turbo(float x){     // Farbskala (Näherung von Google Turbo): 0 blau … 1 rot
   x = clamp(x, 0., 1.);
@@ -2243,7 +2328,22 @@ void main(){
   float dc = depthAt(uv);
   if(dc <= 0.){ vec4 q = textureLod(uMaskM, uv, 1.); for(int k = 0; k < 6 && q.y < 0.3; k++) q = textureLod(uMaskM, uv, 2. + float(k)); dc = q.y > 1e-4 ? q.w/q.y : 3.; }
   vec3 col = uHasColor==1 ? colorAt(depthToColor(uv, dc)) : uSilCol;
-  if(uDebug>0.5){        // Tiefenbild zum Einstellen: im Fenster farbig (nah warm, fern kalt), sonst grau, ohne Messung dunkelrot
+  if(uDebug>0.5 && uDbgRaw==0){   // Tiefenbild zum Einstellen, Ergebnis: Tiefe nach Löcher füllen und Dynamik, außerhalb der fertigen Maske abgedunkelt
+    vec4 q = textureLod(uMaskM, uv, 0.);
+    float l = 0.;
+    for(int k = 0; k < 7; k++){ if(q.y > 0.4 || float(k) >= uFillLv) break; l += 1.; q = textureLod(uMaskM, uv, l); }
+    float dv = q.y > 1e-4 ? q.w/q.y : 0.;
+    vec3 c;
+    if(outside) c = vec3(0.);
+    else if(uNoDepth == 1) c = col*0.5;
+    else if(dv <= 0.) c = vec3(0.3,0.,0.04);                                      // trotz Füllen noch ein Loch
+    else if(dv > uNear && dv < uFar) c = turbo(pow(clamp(1. - (dv-uNear)/max(uFar-uNear,0.01), 0., 1.), uDepthG));
+    else c = vec3(0.12 + 0.35*clamp(1. - dv/8., 0., 1.));
+    c *= mix(0.3, 1., a);                                                          // was die Maske wegschneidet, nur gedämpft
+    o = vec4(c, a);
+    return;
+  }
+  if(uDebug>0.5){        // Tiefenbild zum Einstellen (Rohdaten): im Fenster farbig (nah warm, fern kalt), sonst grau, ohne Messung dunkelrot
     float d = depthAt(uv);
     vec3 c;
     if(outside) c = vec3(0.);
@@ -3683,8 +3783,19 @@ uniform vec3 uBg, uEchoTint;
 uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKind, uEchoMode, uPartOn, uPartMode, uExpoOn, uElOn, uElMode;
 uniform sampler2D uEl, uDl; uniform float uElAmt, uDlAmt; uniform int uDlOn, uDlMode, uLutOn; uniform highp sampler3D uLut; uniform float uLutAmt, uLutN;
 uniform float uCamAmt, uFluidAmt, uFluidClear, uEchoAmt, uEchoTintOn, uPartAmt, uExpoAmt, uExpoTone, uExpoOnly;
+uniform int uHdr, uStage; uniform float uDensP, uDensE, uDensX;
 const vec3 LUM = vec3(0.299,0.587,0.114);
-vec3 sToLin(vec3 c){ return mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+vec3 sToLin(vec3 c){ c = max(c, 0.); return mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+// HDR-Mischung: Ebenen ins lineare Licht (auch über Weiß hinaus)
+vec3 Lin(vec3 c){ return uHdr==1 ? sToLin(c) : c; }
+vec3 LinP(vec3 p, float a){ return uHdr==1 ? sToLin(p) : p; }     // leuchtende Ebenen (addiert) direkt: sonst würden schwach deckende hell aufgeblasen
+// Dichte-Ausgleich: logarithmisch – Feines bleibt sichtbar, Dichtes wächst nur noch langsam (wie bei Fraktal-Flammen)
+vec3 dens(vec3 x, float k){
+  if(k <= 0.) return x;
+  float m = max(x.r, max(x.g, x.b)); if(m <= 1e-6) return x;
+  float a = exp2(k*9.) - 1.;
+  return x*(log2(1. + a*m)/log2(1. + a))/m;
+}
 vec3 linToS(vec3 c){ c = max(c, 0.); return mix(c*12.92, 1.055*pow(c, vec3(1./2.4)) - 0.055, step(vec3(0.0031308), c)); }
 // Ebene p (mit Deckung a vormultipliziert) mit Anteil k und Mischart m auf b legen
 vec3 blendL(vec3 b, vec3 p, float a, float k, int m){
@@ -3703,12 +3814,14 @@ vec3 blendL(vec3 b, vec3 p, float a, float k, int m){
   if(m==10) return b*(1.-t);
   return b;
 }
-vec4 soft(vec3 p){ float pm = max(p.r, max(p.g, p.b)); float a = 1.-exp(-pm); return vec4(p*a/max(pm, 1e-4), a); }
+vec4 soft(vec3 p){ float pm = max(p.r, max(p.g, p.b)); if(uHdr==1) return vec4(p, clamp(pm, 0., 1.));     // HDR: nicht vorab stauchen
+  float a = 1.-exp(-pm); return vec4(p*a/max(pm, 1e-4), a); }
 uniform float uCamDisp;
 vec3 cam(vec3 c){
   // Verzerren: das Kamerabild an der Stelle holen, von der die Strömung hierher zeigt (ein Schritt Mittragen)
   vec2 uv = uCamDisp != 0. ? vUv - velLin(uVel, vUv, 1./uSimSize)/uSimSize*uCamDisp : vUv;
   vec4 ci = inputAt(uOrigSel, uv);
+  ci.rgb = Lin(ci.rgb);
   vec3 p = ci.rgb*ci.a;
   if(uCamMode==5){                     // nur wo das Fluid ruhig ist
     float sp = length(velLin(uVel, vUv, 1./uSimSize))/uSimSize.y;
@@ -3717,31 +3830,36 @@ vec3 cam(vec3 c){
   return blendL(c, p, ci.a, uCamAmt, uCamMode);
 }
 void main(){
-  vec3 c = uBg;
+  vec3 c = Lin(uBg);
   if(uCamOn==1 && uCamOrder==0) c = cam(c);
   if(uFluidAmt > 0.){
-    vec3 f = texture(uFluid, vUv).rgb;
+    vec3 f = Lin(texture(uFluid, vUv).rgb);
     float a = uFluidClear > 0. ? clamp(max(f.r, max(f.g, f.b))/uFluidClear, 0., 1.) : 1.;
     c = blendL(c, f*a, a, uFluidAmt, uFluidMode);
   }
   if(uCamOn==1 && uCamOrder==1) c = cam(c);
-  if(uDlOn==1){ vec4 e = texture(uDl, vUv); c = blendL(c, e.rgb, e.a, uDlAmt, uDlMode); }    // Zeitversatz / Stroboskop
-  if(uElOn==1){ vec4 e = texture(uEl, vUv); c = blendL(c, e.rgb, e.a, uElAmt, uElMode); }   // Elemente (Tropfen, Gitter …)
-  if(uTimeOn==1){ vec4 t = texture(uTime3, vUv); c = blendL(c, t.rgb, t.a, uTAmt, uTMode); }   // Zeit-Raum (3D)
+  if(uDlOn==1){ vec4 e = texture(uDl, vUv); c = blendL(c, LinP(e.rgb, e.a), e.a, uDlAmt, uDlMode); }    // Zeitversatz / Stroboskop
+  if(uElOn==1){ vec4 e = texture(uEl, vUv); c = blendL(c, LinP(e.rgb, e.a), e.a, uElAmt, uElMode); }   // Elemente (Tropfen, Gitter …)
+  if(uTimeOn==1){ vec4 t = texture(uTime3, vUv); c = blendL(c, LinP(t.rgb, t.a), t.a, uTAmt, uTMode); }   // Zeit-Raum (3D)
   if(uExpoOn==1){                     // Langzeitbelichtung: im linearen Licht dazuaddieren
-    vec3 L = (uExpoOnly > 0.5 ? vec3(0.) : sToLin(clamp(c, 0., 1.))) + texture(uExpo, vUv).rgb*uExpoAmt;
-    if(uExpoTone > 0.5) L = mix(L, 1. - 0.2*exp(-(L-0.8)/0.2), step(0.8, L));      // ab 80 % sanfte Schulter
-    c = linToS(L);
+    vec3 X = dens(texture(uExpo, vUv).rgb*uExpoAmt, uDensX);
+    if(uHdr==1){ c = (uExpoOnly > 0.5 ? vec3(0.) : c) + X; if(uExpoTone > 0.5) c = mix(c, 1. - 0.2*exp(-(c-0.8)/0.2), step(0.8, c)); }
+    else {
+      vec3 L = (uExpoOnly > 0.5 ? vec3(0.) : sToLin(clamp(c, 0., 1.))) + X;
+      if(uExpoTone > 0.5) L = mix(L, 1. - 0.2*exp(-(L-0.8)/0.2), step(0.8, L));      // ab 80 % sanfte Schulter
+      c = linToS(L);
+    }
   }
   if(uEchoOn==1){
     vec3 e = texture(uEcho, vUv).rgb;
     if(uEchoKind==1) e = max(e - texture(uPLayer, vUv).rgb, 0.);     // Nachleuchten enthält die frische Ebene: nur der Nachhall
     if(uEchoTintOn > 0.5) e = uEchoTint*(dot(e, LUM)/max(dot(uEchoTint, LUM), 0.05));
-    vec4 s = soft(e);
+    vec4 s = soft(dens(Lin(e), uDensE));
     c = blendL(c, s.rgb, s.a, uEchoAmt, uEchoMode);
   }
-  if(uPartOn==1){ vec4 p = texture(uPart, vUv); c = blendL(c, p.rgb, p.a, uPartAmt, uPartMode); }
+  if(uPartOn==1){ vec4 p = texture(uPart, vUv); c = blendL(c, dens(LinP(p.rgb, p.a), uDensP), p.a, uPartAmt, uPartMode); }
   if(uCamOn==1 && uCamOrder==2) c = cam(c);
+  if(uStage==1){ o = vec4(max(c, 0.), 1.); return; }       // HDR: Rohbild (Lichter über Weiß bleiben), Belichtung und Tonemapping danach
   if(uLutOn==1){                       // Farb-Look: 3D-Tabelle, Mitte der Randzellen treffen
     vec3 k = clamp(c, 0., 1.)*((uLutN - 1.)/uLutN) + 0.5/uLutN;
     c = mix(c, texture(uLut, k).rgb, uLutAmt);
@@ -4340,7 +4458,7 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
+    for (const k of ['aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
   }
@@ -4824,7 +4942,8 @@ function ingestFrame(time) {
     i1('uOutDepth', 1); draw(R.frameD);                                                        // Tiefenbild für die Eingänge
     if (!mapEditing && ((params.view | 0) === 5 || pipView === 5)) {                         // Tiefenbild zum Einstellen (eigenes Bild)
       if (!R.rsDbg) R.rsDbg = target(R.frame.w, R.frame.h, false);
-      i1('uOutDepth', 0); f1('uDebug', 1); f1('uMaskT', 0); draw(R.rsDbg);
+      // Maske mit zeitlicher Glättung wie im fertigen Bild (die vorige Maske liegt noch in maskPrev)
+      i1('uOutDepth', 0); f1('uDebug', 1); i1('uDbgRaw', params.rsDbgView === 'raw' ? 1 : 0); draw(R.rsDbg); i1('uDbgRaw', 0);
     }
     use(P.copyA); tex('uSrc', R.frame); draw(R.maskPrev);                                   // Maske für die zeitliche Glättung merken
   } else if (source === 'video') {
@@ -5773,6 +5892,60 @@ function dropUniforms(kind, now, dt) {
   return n;
 }
 
+// ---------------------------------------------------------------- HDR: Auto-Belichtung, Glühen, Tonemapping
+let aeInit = true;
+const TM = { off: 0, soft: 1, film: 2, agx: 3 };
+// Mitten-Ausgleich: Grau (18 %) soll mit jedem Tonemapping so hell bleiben wie ohne – nur die Lichter werden abgefangen
+const tmGray = (() => {
+  const l2s = c => c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+  const hab = x => { const A = 0.15, B = 0.5, C = 0.1, D = 0.2, E = 0.02, F = 0.3; return ((x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F)) - E / F; };
+  const M = [[0.842479062253094, 0.0784335999999992, 0.0792237451477643], [0.0423282422610123, 0.878468636469772, 0.0791661274605434], [0.0423756549057051, 0.0784336, 0.879142973793104]];
+  const Mi = [[1.19687900512017, -0.0980208811401368, -0.0990297440797205], [-0.0528968517574562, 1.15190312990417, -0.0989611768448433], [-0.0529716355144438, -0.0980434501171241, 1.15107367264116]];
+  const agx = x => { const v = M.map(r => { let t = Math.log2(Math.max((r[0] + r[1] + r[2]) * x, 1e-10)); t = (Math.min(4.026069, Math.max(-12.47393, t)) + 12.47393) / 16.500999;
+      const x2 = t * t, x4 = x2 * x2; return 15.5 * x4 * x2 - 40.14 * x4 * t + 31.96 * x4 - 6.868 * x2 * t + 0.4298 * x2 + 0.1191 * t - 0.00232; });
+    return Mi[1][0] * v[0] + Mi[1][1] * v[1] + Mi[1][2] * v[2]; };
+  const op = (m, W, x) => m === 1 ? l2s(Math.min(1, x * (1 + x / (W * W)) / (1 + x))) : m === 2 ? l2s(hab(2 * x) / hab(2 * W)) : m === 3 ? agx(x * 4 / W) : l2s(Math.min(1, x));
+  const cache = {};
+  return (m, W) => {
+    const k = m + '|' + W; if (k in cache) return cache[k];
+    if (m === 0) return cache[k] = 1;
+    const want = l2s(0.18); let lo = -4, hi = 6;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (op(m, W, 0.18 * 2 ** mid) < want) lo = mid; else hi = mid; }
+    return cache[k] = 2 ** ((lo + hi) / 2);
+  };
+})();
+function hdrPost(now, rdt) {
+  const p = params, lin = p.hdrMix ? 1 : 0;
+  if (p.aeOn) {                                     // Helligkeit messen (klein, Mipmaps = Mittelwert) und langsam nachführen
+    if (!R.aeL) { R.aeL = target(128, 72); gl.bindTexture(gl.TEXTURE_2D, R.aeL.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+    if (!R.ae) { R.ae = { read: target(1, 1), write: target(1, 1), swap() { const t = this.read; this.read = this.write; this.write = t; } }; aeInit = true; }
+    const P4 = p.aeMode === 'hi' ? 4 : 1;
+    use(P.aeLum); tex('uSrc', R.hdr); i1('uLin', lin); f1('uP', P4); f2('uStep', 1 / 128, 1 / 72); draw(R.aeL);
+    gl.bindTexture(gl.TEXTURE_2D, R.aeL.tex); gl.generateMipmap(gl.TEXTURE_2D);
+    use(P.aeAdapt); tex('uPrev', R.ae.read); tex('uLum', R.aeL); f1('uP', P4); f1('uTarget', p.aeTarget); f1('uRange', p.aeRange);
+    f1('uK', 1 - Math.exp(-rdt / Math.max(0.05, p.aeSpeed / 3))); f1('uInit', aeInit ? 1 : 0); draw(R.ae.write); R.ae.swap(); aeInit = false;
+  } else aeInit = true;
+  if (p.bloom > 0) {                                // Lichter über der Schwelle (weicher Übergang), in zwei Größen weichgezeichnet
+    const w = Math.ceil(R.hdr.w / 2), h = Math.ceil(R.hdr.h / 2);
+    if (!R.brt || R.brt.w !== w || R.brt.h !== h) { free(R.brt); R.brt = target(w, h); }
+    use(P.bright); tex('uSrc', R.hdr); tex('uAE', R.ae ? R.ae.read : R.hdr); i1('uLin', lin); i1('uAuto', p.aeOn && R.ae ? 1 : 0);
+    f1('uEV', p.hdrEV); f1('uThr', p.bloomThr); f1('uKnee', p.bloomKnee); gl.uniform3fv(cur.u.uTint, hexToRgb(p.bloomTint)); draw(R.brt);
+    const sg = p.bloomSize * h;
+    R.blm1 = softBlur('blmA', R.brt, Math.max(0.6, sg)); R.blm2 = softBlur('blmB', R.brt, Math.max(0.6, sg * 0.3));
+    blurStats.blmA.used = true;
+  }
+}
+function hdrFinal(dst) {
+  const p = params;
+  use(P.post); tex('uSrc', R.hdr); tex('uAE', p.aeOn && R.ae ? R.ae.read : R.hdr); i1('uLin', p.hdrMix ? 1 : 0); i1('uAuto', p.aeOn && R.ae ? 1 : 0);
+  f1('uEV', p.hdrEV); i1('uTm', TM[p.tmMode] ?? 2); f1('uW', p.tmWhite); f1('uMid', tmGray(TM[p.tmMode] ?? 2, p.tmWhite));
+  i1('uBloomOn', p.bloom > 0 && R.blm1 ? 1 : 0); tex('uB1', R.blm1 || R.hdr); tex('uB2', R.blm2 || R.hdr); f1('uBloom', p.bloom);
+  { const on = p.mLut && p.lutKind !== 'none' && lutTex(); i1('uLutOn', on ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE0 + texUnit); gl.bindTexture(gl.TEXTURE_3D, on ? LUT.tex : lutDummy()); gl.uniform1i(cur.u.uLut, texUnit); texUnit++;
+    f1('uLutAmt', p.lutAmt); f1('uLutN', on ? LUT.n : 2); }
+  draw(dst);
+}
+
 // ---------------------------------------------------------------- Weichzeichnen ohne Raster
 // Große Radien: erst verkleinern (jeder Punkt mittelt seine ganze Fläche), dann auf der kleinen Fläche gaußsch
 // weichzeichnen – mit Schritten von höchstens 1,5 Punkten, sonst entsteht ein Raster. Vergrößert wird beim Lesen.
@@ -5812,7 +5985,7 @@ function blurHint() {                     // Hinweis unter „Qualität“: wie 
   let el = c.row.querySelector('.bhint');
   if (!el) { el = document.createElement('div'); el.className = 'bhint'; c.row.appendChild(el); }
   const part = [];
-  for (const [k, n] of [['glw', 'Glow'], ['hgt', 'Relief']]) { const b = blurStats[k]; if (b && b.used) part.push(`${n}: ${b.levels} Stufen (1/${Math.round(b.k)} Auflösung, ${b.n}× weichgezeichnet)`); }
+  for (const [k, n] of [['glw', 'Glow'], ['hgt', 'Relief'], ['blmA', 'Glühen']]) { const b = blurStats[k]; if (b && b.used) part.push(`${n}: ${b.levels} Stufen (1/${Math.round(b.k)} Auflösung, ${b.n}× weichgezeichnet)`); }
   el.textContent = part.length ? part.join(' · ') + (params.blurQ === 'auto' ? ' – automatisch optimal' : '') : 'Gerade wird nichts weichgezeichnet.';
   for (const k in blurStats) blurStats[k].used = false;
 }
@@ -6499,6 +6672,7 @@ function step(now) {
     const tOnly = P_.mTime && P_.tOnly && view === 0;      // 3D: nur der Raum (und Partikel im Raum), kein flaches Bild
     const pal = palette(), only = expoOn && P_.expoOnly, camOn = P_.mOrig && view === 0 && !only && !tOnly;
     const echoOn = showPart && P_.mEcho && !only && !tOnly, partOn = showPart && !only && (!tOnly || P_.pSpace);
+    if (P_.mHdr && (!R.hdr || R.hdr.w !== canvas.width || R.hdr.h !== canvas.height)) { free(R.hdr); R.hdr = target(canvas.width, canvas.height); }   // vorher anlegen (bindet sonst mitten im Zeichnen)
     use(P.compose); bindInput('uInSel', 'def'); i1('uOrigSel', mapEditing ? 0 : inputSel(P_.origIn)); f1('uCamDisp', mapEditing ? 0 : P_.origDisp * 0.25);
     tex('uFluid', R.comp); tex('uPart', R.pc); tex('uPLayer', R.pLayer); tex('uEcho', R.echo.read); tex('uExpo', R.expo.read); tex('uVel', R.vel.read);
     f2('uSimSize', R.simW, R.simH);
@@ -6517,16 +6691,23 @@ function step(now) {
     i1('uDlOn', dlOn && !only && !tOnly ? 1 : 0); tex('uDl', dlOn ? R.dl : R.pc); i1('uDlMode', P_.dlBlend | 0); f1('uDlAmt', P_.dlAmt);
     i1('uElOn', elOn && !only && !tOnly ? 1 : 0); tex('uEl', elOn ? R.el : R.pc); i1('uElMode', P_.elBlend | 0); f1('uElAmt', P_.elAmt);
     i1('uTimeOn', timeOn && !only ? 1 : 0); tex('uTime3', timeOn ? R.t3d : R.pc); i1('uTMode', P_.tBlend | 0); f1('uTAmt', P_.tAmt);
+    const hdrOn = !!P_.mHdr && !mapEditing && !special;
+    i1('uHdr', hdrOn && P_.hdrMix ? 1 : 0); i1('uStage', hdrOn ? 1 : 0);
+    f1('uDensP', hdrOn ? P_.densP : 0); f1('uDensE', hdrOn ? P_.densE : 0); f1('uDensX', hdrOn ? P_.densX : 0);
+    if (hdrOn) {                                // Rohbild (linear, über Weiß) -> Messen, Glühen -> Belichtung + Tonemapping ins Ziel
+      draw(R.hdr); hdrPost(now, rdt);
+    }
     if (!special) {
       if (toFinal) {                            // erst in ein Bild, dann ans Gerät angepasst (oder in die Vorschau)
         if (!R.final || R.final.w !== canvas.width || R.final.h !== canvas.height) {
           free(R.final); R.final = target(canvas.width, canvas.height, false);
           gl.bindTexture(gl.TEXTURE_2D, R.final.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         }
-        draw(R.final); gl.bindTexture(gl.TEXTURE_2D, R.final.tex); gl.generateMipmap(gl.TEXTURE_2D);
+        if (hdrOn) hdrFinal(R.final); else draw(R.final);
+        gl.bindTexture(gl.TEXTURE_2D, R.final.tex); gl.generateMipmap(gl.TEXTURE_2D);
         if (instView) { setupInst(now); draw(null); }
         else { setupPresent(); draw(null); }
-      } else draw(null);
+      } else if (hdrOn) hdrFinal(null); else draw(null);
     }
     else {                                    // Nur Elemente / Nur Zeitversatz: diese Ebene allein zeigen
       const on = view === 9 ? elOn : dlOn, t = view === 9 ? R.el : R.dl;
