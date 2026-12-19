@@ -158,6 +158,25 @@
   body.mobile #panel button, body.mobile #panel select { min-height: 40px; font-size: 15px; }
   body.mobile #panel input[type=range] { height: 32px; }
   body.mobile .card > h2, body.mobile summary { font-size: 14px; padding: 6px 0; }
+  /* Mischpult */
+  .mixer { grid-column: 1 / -1; display: flex; gap: 6px; overflow-x: auto; padding: 8px 6px 10px; margin: 4px -4px 8px; background: linear-gradient(#0c0e12, #12151b); border: 1px solid #262c36;
+    border-radius: 8px; scroll-snap-type: x proximity; }
+  .mixer .strip { flex: 0 0 58px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 4px 6px; border-radius: 6px;
+    background: #171b22; border: 1px solid #262c36; scroll-snap-align: start; transition: opacity .15s; }
+  .mixer .strip.off { opacity: 0.42; }
+  .mixer canvas { width: 54px; height: 34px; border-radius: 3px; background: #0b0d11; display: block; box-shadow: inset 0 0 0 1px #2b323d; }
+  .mixer b { font-size: 10.5px; font-weight: 600; color: #dfe6f0; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56px; }
+  .mixer output { font: 10px ui-monospace, Menlo, monospace; color: #9fb4cc; }
+  .mixer .fader { position: relative; width: 22px; height: 120px; border-radius: 11px; background: #0b0d11; box-shadow: inset 0 0 0 1px #2b323d; cursor: ns-resize; touch-action: none; }
+  .mixer .fill { position: absolute; left: 8px; right: 8px; bottom: 0; border-radius: 3px; background: linear-gradient(to top, #2f6fb0, #5fb2ff); }
+  .mixer .knob { position: absolute; left: 1px; right: 1px; height: 12px; border-radius: 4px; background: #e8edf5; box-shadow: 0 1px 3px #000; }
+  .mixer .strip.off .fill { background: #3a4456; }
+  .mixer select { width: 56px; font-size: 10px; padding: 2px 0 2px 3px; min-height: 0; background-position: right 2px center; }
+  .mixer .nobl { font-size: 10px; color: #7f8ea3; height: 20px; line-height: 20px; }
+  .mixer .mute { width: 56px; padding: 3px 0; font-size: 10.5px; font-weight: 650; letter-spacing: 0.04em; background: #1d3a24; color: #8ff0a4; border-color: #2c5a37; }
+  .mixer .strip.off .mute { background: #2a1c1c; color: #f0a0a0; border-color: #5a2c2c; }
+  .mixExtra { grid-column: 1 / -1; margin-bottom: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: inherit; }
+  .mixExtra > .row { grid-column: 1 / -1; }
   #instH { position: fixed; inset: 0; pointer-events: none; z-index: 6; display: none; }
   #instH .ih { position: fixed; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid #fff; background: rgba(95,178,255,0.55);
     box-shadow: 0 0 0 2px rgba(0,0,0,0.5); pointer-events: auto; cursor: grab; touch-action: none; }
@@ -268,6 +287,20 @@ const INPUTS = [['def', 'wie bei der Kamera eingestellt'], ['0', 'Kamerabild kom
 // Mischarten der Ebenen (Werte = Code im Shader). „Nur in ruhigen Bereichen“ gibt es nur für das Kamerabild.
 const BLENDS = [['0', 'Normal (deckend)'], ['1', 'Addieren (Licht)'], ['2', 'Aufhellen (Screen)'], ['3', 'Multiplizieren'], ['6', 'Ineinanderkopieren (Overlay)'],
   ['7', 'Weiches Licht'], ['8', 'Nur Helleres (Maximum)'], ['9', 'Nur Dunkleres (Minimum)'], ['4', 'Differenz'], ['10', 'Schatten (dunkelt ab)']];
+// Mischpult: Kanäle (siehe „Mischpult“ weiter unten)
+const MIX = [
+  { n: 'Kamera', on: 'mOrig', amt: 'origAmt', bl: 'origMode', tex: () => R.frame, extra: ['camOrder', 'origIn', 'origDisp'] },
+  { n: 'Fluid', on: 'mInk', amt: 'fluidAmt', bl: 'fluidBlend', tex: () => R.comp, extra: ['fluidClear'] },
+  { n: 'Zeitversatz', on: 'mDelay', amt: 'dlAmt', bl: 'dlBlend', tex: () => R.dl },
+  { n: 'Elemente', on: 'mEl', amt: 'elAmt', bl: 'elBlend', tex: () => R.el },
+  { n: 'Zeit-Raum', on: 'mTime', amt: 'tAmt', bl: 'tBlend', tex: () => R.t3d },
+  { n: 'Belichtung', on: 'mExpo', amt: 'expoAmt', bl: null, tex: () => R.expo && R.expo.read },
+  { n: 'Echo', on: 'mEcho', amt: 'echoAmt', bl: 'echoLBlend', tex: () => R.echo && R.echo.read },
+  { n: 'Partikel', on: 'mPart', amt: 'partAmt', bl: 'partBlend', tex: () => R.pc },
+];
+const MIX_IDS = new Set(MIX.flatMap(m => [m.amt, m.bl]).filter(Boolean).concat(['mOrig']));
+const BL_SHORT = { 0: 'Normal', 1: 'Add', 2: 'Screen', 3: 'Mult', 6: 'Overlay', 7: 'Weich', 8: 'Max', 9: 'Min', 4: 'Diff', 10: 'Schatten', 5: 'Ruhig' };
+let mixEl = null, mixThumbT = 0;
 // Verläufe: eigener oder aus der Farbharmonie
 const HARM_GRADS = [['h1', 'Harmonie: dunkel → Hauptfarbe → hell'], ['h2', 'Harmonie: Hauptfarbe → Zweitfarbe'], ['h3', 'Harmonie: durch alle Farben'],
   ['h4', 'Harmonie: dunkel → Zweitfarbe → hell'], ['h5', 'Harmonie: dunkel → Akzent → hell']];
@@ -539,7 +572,7 @@ const GROUPS = [
     S_('pCount', 'Anzahl', [['128', '16 000'], ['256', '65 000'], ['512', '262 000'], ['1024', '1 Million'], ['2048', '4 Millionen']], '256'),
     S_('pIn', 'Eingang (Helligkeit, Videofarbe)', INPUTS, 'def'),
     S_('pSrc', 'Entstehen bei', [['0', 'Helligkeit'], ['1', 'Bewegung (je schneller, desto mehr)'], ['2', 'Helligkeit und Bewegung'],
-      ['3', 'Umriss der Person'], ['4', 'Ganze Person (Maske)']], '1'),
+      ['3', 'Umriss der Person (ohne Maske: Kanten im Bild)'], ['4', 'Ganze Person (ohne Maske: helle Stellen)']], '1'),
     R_('pThr', 'Schwelle', 0, 1, 0.01, 0.15),
     R_('pEmit', 'Menge', 0, 1, 0.01, 0.4),
     R_('pEmitG', 'Dynamik (Gamma)', 0.2, 5, 0.01, 1),
@@ -1645,6 +1678,8 @@ const RELEVANT = {
 function updateRelevance() {
   for (const id in RELEVANT) { const row = controls[id] ? controls[id].row : buttons[id] && buttons[id].parentElement;
     if (row) row.style.display = RELEVANT[id](params) ? '' : 'none'; }
+  for (const id of MIX_IDS) if (controls[id] && controls[id].row) controls[id].row.style.display = 'none';   // stehen im Mischpult
+  if (typeof mixSync === 'function') mixSync();
   if (histRow) histRow.style.display = ['1', '2', '6', '7', '8'].includes(params.pColMode) ? '' : 'none';
 }
 function getState(withSetup = false) {
@@ -2991,7 +3026,7 @@ void main(){
 uniform float uBrKickT;
 ${BR_GLSL}
 uniform float uDt, uThr, uEmit, uEmitG, uAspect, uAttract, uOrbit, uAttR, uMagOn; uniform vec2 uLifeR, uFollowR, uJitterR, uDriftR, uDirV; uniform vec4 uEnvV, uEnvF, uEnvJ, uEnvAt;
-uniform sampler2D uMV;
+uniform sampler2D uMV; uniform float uKeyedP;
 ${ENV_GLSL}
 const vec3 LUM = vec3(0.299,0.587,0.114);
 // Richtung zur Person: Maske auf einem Kreis abgetastet (Radius = Reichweite) -> zeigt zur dichteren Seite
@@ -3047,11 +3082,15 @@ void main(){
       vec3 fl = texture(uFlow,r.xy).xyz;
       float motion = clamp(length(fl.xy)*fl.z*50., 0., 1.)*fr.a;      // Kamerabewegung an dieser Stelle
       float m;
-      if(uSrc==3){                                    // Umriss: wo die Maske kippt
+      if(uSrc==3){                                    // Umriss: wo die Maske kippt – ohne Maske die Kanten im Bild
         vec2 e = 2.5/vec2(textureSize(uFrame,0));
-        m = clamp((abs(texture(uFrame,r.xy+vec2(e.x,0.)).a - texture(uFrame,r.xy-vec2(e.x,0.)).a)
-                 + abs(texture(uFrame,r.xy+vec2(0.,e.y)).a - texture(uFrame,r.xy-vec2(0.,e.y)).a))*1.5, 0., 1.);
-      } else if(uSrc==4) m = fr.a;
+        if(uKeyedP > 0.5)
+          m = clamp((abs(texture(uFrame,r.xy+vec2(e.x,0.)).a - texture(uFrame,r.xy-vec2(e.x,0.)).a)
+                   + abs(texture(uFrame,r.xy+vec2(0.,e.y)).a - texture(uFrame,r.xy-vec2(0.,e.y)).a))*1.5, 0., 1.);
+        else
+          m = clamp((abs(dot(texture(uFrame,r.xy+vec2(e.x,0.)).rgb - texture(uFrame,r.xy-vec2(e.x,0.)).rgb, LUM))
+                   + abs(dot(texture(uFrame,r.xy+vec2(0.,e.y)).rgb - texture(uFrame,r.xy-vec2(0.,e.y)).rgb, LUM)))*4., 0., 1.);
+      } else if(uSrc==4) m = uKeyedP > 0.5 ? fr.a : bright;           // ganze Person – ohne Maske die hellen Stellen
       else m = uSrc==0 ? bright : uSrc==1 ? motion : clamp(bright*motion*2., 0., 1.);
       float pr = pow(clamp((m-uThr)/max(1.-uThr,0.02),0.,1.), uEmitG);
       if(r.z < pr*uEmit){
@@ -4068,7 +4107,7 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
+    for (const k of ['mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
   }
@@ -4209,6 +4248,7 @@ loadFolder();
 { const last = lsGet(LS_LAST); if (last) applyState(last, 0, true); }
 if (!HAS32) { controls.mPart.el.disabled = true; controls.mPart.el.title = 'Diese Grafikkarte unterstützt keine Partikel'; }
 
+mixBuild();
 for (const c of Object.values(controls)) if (c.row) {
   const f = () => controlPreview(c.id, c.row);
   c.row.addEventListener('pointerdown', f); c.row.addEventListener('focusin', f);
@@ -5337,6 +5377,74 @@ function magParticles(dt) {
   return true;
 }
 
+// ---------------------------------------------------------------- Mischpult (Ebenen mischen)
+// Jede Ebene ist ein Kanal: kleines Live-Bild, Fader für den Anteil, Mischart, An/Aus. Von unten (links) nach oben
+// (rechts) in der Reihenfolge, in der die Ebenen übereinanderliegen. Die Werte sind dieselben Regler wie bisher.
+function mixBuild() {
+  const card = controls.fluidAmt && controls.fluidAmt.row.closest('details');
+  if (!card || mixEl) return;
+  mixEl = document.createElement('div'); mixEl.className = 'mixer';
+  const body = controls.fluidAmt.row.parentElement;
+  body.insertBefore(mixEl, controls.mOrig ? controls.mOrig.row : controls.fluidAmt.row);
+  for (const m of MIX) {
+    const st = document.createElement('div'); st.className = 'strip'; m.el = st;
+    st.innerHTML = `<canvas width="64" height="40"></canvas><b>${m.n}</b><output></output><div class="fader"><div class="fill"></div><div class="knob"></div></div>`
+      + (m.bl ? `<select title="Mischart">${(m.bl === 'origMode' ? [...BLENDS, ['5', '']] : BLENDS).map(([v]) => `<option value="${v}">${BL_SHORT[v]}</option>`).join('')}</select>` : '<span class="nobl">Licht</span>')
+      + `<button class="mute" title="Ebene an/aus">AN</button>`;
+    mixEl.appendChild(st);
+    const fd = st.querySelector('.fader'), c = () => controls[m.amt];
+    const setV = v => { const cc = c(); setControl(m.amt, Math.min(cc.max, Math.max(cc.min, +v.toFixed(2)))); onChange(m.amt); mixSync(); };
+    let drag = null;
+    fd.addEventListener('pointerdown', e => { fd.setPointerCapture(e.pointerId); drag = { y: e.clientY, v: params[m.amt] };
+      if (!e.shiftKey) { const r = fd.getBoundingClientRect(), cc = c(); setV(cc.min + (1 - (e.clientY - r.top) / r.height) * (cc.max - cc.min)); drag.v = params[m.amt]; drag.y = e.clientY; } });
+    fd.addEventListener('pointermove', e => { if (!drag) return; const r = fd.getBoundingClientRect(), cc = c();
+      setV(drag.v - (e.clientY - drag.y) / r.height * (cc.max - cc.min) * (e.shiftKey ? 0.1 : 1)); });
+    fd.addEventListener('pointerup', () => { if (drag) saveLast(); drag = null; });
+    fd.addEventListener('dblclick', () => { setV(controls[m.amt].def); saveLast(); });
+    fd.addEventListener('wheel', e => { e.preventDefault(); const cc = c(); setV(params[m.amt] - Math.sign(e.deltaY) * (cc.max - cc.min) * (e.shiftKey ? 0.005 : 0.025)); saveLast(); }, { passive: false });
+    if (m.bl) st.querySelector('select').addEventListener('change', e => { setControl(m.bl, e.target.value); onChange(m.bl); saveLast(); });
+    st.querySelector('.mute').addEventListener('click', () => { setControl(m.on, !params[m.on]); onChange(m.on); updateRelevance(); saveLast(); });
+  }
+  // Zusatz für Kamera und Fluid: unter dem Pult, klein
+  const ex = document.createElement('div'); ex.className = 'mixExtra'; mixEl.after(ex);
+  for (const id of ['camOrder', 'origIn', 'origDisp', 'fluidClear']) if (controls[id]) { ex.appendChild(controls[id].row); }
+  mixSync();
+}
+function mixSync() {
+  if (!mixEl) return;
+  for (const m of MIX) {
+    const cc = controls[m.amt]; if (!cc) continue;
+    const v = params[m.amt], k = (v - cc.min) / (cc.max - cc.min), on = !!params[m.on];
+    m.el.querySelector('output').textContent = Math.round(v * 100) + ' %';
+    m.el.querySelector('.fill').style.height = (k * 100) + '%';
+    m.el.querySelector('.knob').style.bottom = `calc(${k * 100}% - 6px)`;
+    const sel = m.el.querySelector('select'); if (sel && sel.value !== params[m.bl]) sel.value = params[m.bl];
+    m.el.classList.toggle('off', !on);
+    m.el.querySelector('.mute').textContent = on ? 'AN' : 'AUS';
+  }
+  const ex = mixEl.nextElementSibling;
+  if (ex) for (const id of ['camOrder', 'origIn', 'origDisp']) if (controls[id]) controls[id].row.style.display = params.mOrig ? '' : 'none';
+  if (ex && controls.fluidClear) controls.fluidClear.row.style.display = params.mInk ? '' : 'none';
+}
+function mixThumbs(now) {               // kleine Live-Bilder der Ebenen (zweimal pro Sekunde, nur wenn das Pult offen ist)
+  if (!mixEl || now - mixThumbT < 0.5) return;
+  const card = mixEl.closest('details'); if (!card || !card.open || $('panel').classList.contains('hidden')) return;
+  mixThumbT = now;
+  if (!R.mixT) R.mixT = target(64, 40, false);
+  const buf = mixThumbs.buf || (mixThumbs.buf = new Uint8Array(64 * 40 * 4)), img = mixThumbs.img || (mixThumbs.img = new ImageData(64, 40));
+  for (const m of MIX) {
+    const t = params[m.on] ? m.tex() : null, cv = m.el.querySelector('canvas'), cx = cv.getContext('2d');
+    if (!t) { cx.fillStyle = '#0b0d11'; cx.fillRect(0, 0, 64, 40); continue; }
+    use(P.scale); tex('uSrc', t); f1('uK', m.amt === 'expoAmt' ? 0.3 : 1); draw(R.mixT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, R.mixT.fbo); gl.readPixels(0, 0, 64, 40, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 64; x++) {       // umdrehen (WebGL zählt von unten)
+      const i = ((39 - y) * 64 + x) * 4, j = (y * 64 + x) * 4;
+      img.data[j] = buf[i]; img.data[j + 1] = buf[i + 1]; img.data[j + 2] = buf[i + 2]; img.data[j + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0);
+  }
+}
+
 // ---------------------------------------------------------------- Ausgabe und Installations-Vorschau
 function setupPresent() {
   const p = params, N = Math.max(4, p.outPixN | 0);
@@ -5696,7 +5804,7 @@ function step(now) {
   const dirZ = Math.sqrt(Math.max(0, 1 - params.pDir.x ** 2 - params.pDir.y ** 2)) * (params.pDir.back ? -1 : 1);
   if (PT) {
     const magOn = magParticles(dt);
-    use(P.pUpdate); tex('uMV', PT.mv.read); f1('uMagOn', magOn ? 1 : 0); tex('uState', PT.state.read); tex('uVel', R.vel.read); bindInput('uInSel', params.pIn); tex('uFlow', R.flow.read);
+    use(P.pUpdate); tex('uMV', PT.mv.read); f1('uMagOn', magOn ? 1 : 0); f1('uKeyedP', frameKeyed ? 1 : 0); tex('uState', PT.state.read); tex('uVel', R.vel.read); bindInput('uInSel', params.pIn); tex('uFlow', R.flow.read);
     f2('uInvSim', tx, ty); f2('uSeed', Math.random(), Math.random()); i1('uSrc', params.pSrc | 0);
     f1('uDt', dt); f1('uThr', params.pThr); f2('uLifeR', params.pLife.lo, params.pLife.hi);
     f1('uEmit', Math.min(1, params.pEmit * params.pEmit * rdt * 30)); f1('uEmitG', params.pEmitG);
@@ -5934,6 +6042,7 @@ function step(now) {
 
   perfFrame(performance.now() - cpu0, rawIv); perfShow(now);
   if ((now - (step.ihT || 0)) > 0.25) { step.ihT = now; instHandles(); }
+  mixThumbs(now);
   fpsAcc += rawIv > 0 && rawIv < 1 ? rawIv : rdt; fpsN++;          // echte Bildabstände, nicht die für die Rechnung begrenzten
   if (fpsAcc > 0.5) {
     if (source === 'rs') { const t = performance.now() / 1000; rs.fps = rs.n / Math.max(t - rs.fpsT, 1e-3); rs.n = 0; rs.fpsT = t; }
