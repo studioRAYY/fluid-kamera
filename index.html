@@ -369,7 +369,7 @@ const GROUPS = [
   ]],
   '§Eingang',
   ['Quelle (Kamera, Tiefenkamera, Video, Testbild)', true, [
-    S_('srcKind', 'Quelle', [['cam', 'Kamera (Webcam)'], ['rs', 'Tiefenkamera (RealSense)'], ['video', 'Video-Datei'], ['test', 'Testbild (Animation)']], 'cam'),
+    S_('srcKind', 'Quelle', [['cam', 'Kamera (Webcam)'], ['rs', 'Tiefenkamera (RealSense)'], ['video', 'Video-Datei'], ['test', 'Testbild (Animation)'], ['drops', 'Tropfen & Klang (statt Kamera)']], 'cam'),
     B_('bCamRestart', 'Kamera neu starten', () => startCamera()),
     B_('bVideoPick', 'Video-Datei wählen …', () => $('file').click()),
     V_('pvSrc', 'Kamerabild (Standard-Eingang) ansehen', () => 1),
@@ -408,6 +408,39 @@ const GROUPS = [
     S_('keyImg', 'Standard-Eingang (was die Kamera liefert)', [['0', 'Bild × Maske (nur die Person)'], ['1', 'Bild komplett (Maske steuert nur das Fluid)'],
       ['2', 'Nur die Maske (eine Farbe)']], '0'),
     K_('keyCol', 'Masken-Farbe', '#ffffff'),
+  ]],
+  ['Tropfen & Klang (Quelle „Tropfen“)', false, [
+    B_('bDropsOn', 'Als Quelle nehmen (statt Kamera)', () => { setControl('srcKind', 'drops'); onChange('srcKind'); saveLast(); }),
+    L_('Wann es tropft'),
+    S_('dropTrig', 'Auslöser', [['rand', 'Zufällig (gleichmäßig verteilt)'], ['beat', 'Auf Schläge im Klang (Kick, Snare, Klatschen)'],
+      ['level', 'Je lauter, desto mehr (Regen)'], ['both', 'Zufällig und auf Schläge'], ['click', 'Nur per Klick ins Bild']], 'rand'),
+    R_('dropRate', 'Tropfen pro Sekunde', 0, 30, 0.1, 1.5, ' /s', 1),
+    R_('dropPerBeat', 'Tropfen je Schlag', 1, 8, 1, 1, '', 0),
+    L_('Tropfen'),
+    N_('dropSize', 'Größe (× Bildhöhe)', 0.005, 0.3, 0.001, 0.03, 0.08, '', 3),
+    S_('dropPos', 'Wo', [['rand', 'Überall'], ['mid', 'Um die Mitte'], ['top', 'Oben'], ['bottom', 'Unten'], ['click', 'Um den letzten Klick']], 'rand'),
+    R_('dropSpread', 'Streuung', 0, 1, 0.01, 0.3),
+    S_('dropMove', 'Bewegung im Wasser', [['fall', 'Fallen in eine Richtung (Pilz, wie Tinte im Wasserglas)'], ['rand', 'Jeder in eine zufällige Richtung'],
+      ['burst', 'Nach außen spritzen (Stern)'], ['swirl', 'Wirbel (dreht sich)'], ['none', 'Keine (nur Farbe)']], 'fall'),
+    D_('dropDir', 'Richtung', { x: 0, y: -1 }, v => Math.round(Math.atan2(v.x, v.y) * 180 / Math.PI) + '°'),
+    R_('dropPush', 'Stoß (wie kräftig der Tropfen das Wasser bewegt)', 0, 4, 0.01, 1),
+    R_('dropSwirl', 'Drall dazu', -2, 2, 0.01, 0, '', 2, true),
+    R_('dropPour', 'Dauer des Eintropfens', 0.02, 2, 0.01, 0.25, ' s'),
+    R_('dropInk', 'Farbmenge', 0, 3, 0.01, 1),
+    S_('dropCol', 'Farbe', [['pal', 'Aus der Farbharmonie'], ['rand', 'Zufällig bunt'], ['one', 'Eine Farbe'], ['two', 'Zwischen zwei Farben'],
+      ['freq', 'Nach Tonhöhe (tief = Farbe 1, hoch = Farbe 2)']], 'pal'),
+    K_('dropCol1', 'Farbe 1', '#ff5a36'),
+    K_('dropCol2', 'Farbe 2', '#36a2ff'),
+    C_('dropCamIn', 'Tropfen auch wie ein Kamerabild nutzen (Optical Flow, Tinte aus dem Bild)', false),
+    L_('Klang'),
+    B_('bSnd', 'Mikrofon / Audio-Eingang starten', () => startAudio(true)),
+    S_('sndDev', 'Audio-Eingang', [['default', 'Standard-Eingang']], 'default'),
+    S_('sndBand', 'Worauf hören', [['bass', 'Bässe (Kick)'], ['mid', 'Mitten (Stimme, Snare)'], ['high', 'Höhen (Hi-Hat, Klatschen)'], ['all', 'Alles']], 'bass'),
+    R_('sndGain', 'Empfindlichkeit', 0.1, 8, 0.01, 1, '×'),
+    R_('sndThr', 'Schwelle für Schläge (über dem Durchschnitt)', 0.02, 1, 0.01, 0.3),
+    R_('sndGap', 'Mindestabstand zwischen Schlägen', 0.05, 1, 0.01, 0.15, ' s'),
+    R_('sndSize', 'Lautstärke macht Tropfen größer', 0, 1, 0.01, 0.6),
+    R_('sndPush', 'Lautstärke macht den Stoß stärker', 0, 1, 0.01, 0.6),
   ]],
   ['Kamera-Mapping (4 Ecken)', false, [
     B_('bMapEdit', 'Ecken im Kamerabild setzen', () => mapEdit(true)),
@@ -690,6 +723,10 @@ const GROUPS = [
     S_('echoMode', 'Art', [['0', 'Nachleuchten (fließend)'], ['1', 'Standbilder (Stroboskop)']], '0'),
     R_('echoDecay', 'Nachhall', 0.05, 10, 0.05, 1.5, ' s'),
     R_('echoEvery', 'Abstand der Standbilder', 0.03, 2, 0.01, 0.25, ' s'),
+    S_('echoLine', 'Partikel zeichnen als', [['pts', 'Punkte (wie bisher, bei schneller Bewegung mit Lücken)'], ['line', 'Linien – gerade vom letzten zum neuen Punkt'],
+      ['curve', 'Linien – Kurve, folgt der Strömung (am rundesten)']], 'pts'),
+    R_('echoLineB', 'Linien: Helligkeit (0 = so hell wie die Punkte, 1 = ganzer Strich leuchtet)', 0, 1, 0.01, 0.3),
+    S_('echoLineQ', 'Linien: Zwischenpunkte je Partikel', [['auto', 'Automatisch (so viele, wie die Leistung erlaubt)'], ['4', '4 (schnell)'], ['8', '8'], ['16', '16'], ['32', '32'], ['64', '64 (sehr fein)']], 'auto'),
     S_('echoBlend', 'Echo mischen', [['0', 'Addieren'], ['1', 'Hellstes bleibt (Maximum)']], '0'),
     R_('echoZoom', 'Zoom', 0, 100, 0.5, 0, ' %/s', 1, true),
     R_('echoRot', 'Drehen', 0, 180, 1, 0, ' °/s', 0, true),
@@ -919,12 +956,12 @@ const BUILTIN = {
     pAlpha: 0.2, pColMode: '1', pGradSrc: '0', pDrift: 0.4, pDir: { x: 0, y: 0, back: false }, pEnvV: { a: 0.2, b: 2, g: 2 }, pGlow: 0.9, pTwinkle: 0.6 },
   'Echo: Tunnel': { mInk: false, mOrig: true, origMode: '0', origAmt: 0.35, mPart: true, pCount: '512', pSrc: '1', pThr: 0.15, pEmit: 0.4, pLife: 1.6,
     pStyle: '0', pSize: 2.2, pAlpha: 0.25, pColMode: '2', pGradSrc: '0', grad: gradOf('Neon'), pGlow: 0.6, mEcho: true, echoMode: '0', echoDecay: 1.8, echoAmt: 0.9,
-    echoZoom: 18, echoRot: 12, echoHue: 40 },
+    echoZoom: 18, echoRot: 12, echoHue: 40, echoLine: 'curve' },
   'Echo: Standbilder': { mInk: false, mOrig: true, origMode: '0', origAmt: 0.25, mPart: true, pSrc: '1', pThr: 0.15, pEmit: 0.45, pLife: 1.2,
     pStyle: '2', pSize: 4, pAlpha: 0.2, pCol: '#bfe3ff', pImg: 0.3, mEcho: true, echoMode: '1', echoEvery: 0.18, echoDecay: 0.9, echoAmt: 0.8,
     echoDir: { x: 0, y: 1 }, echoDrift: 0.25 },
   'Echo: Nachglühen': { ...ORIG_BASE, origAmt: 0.6, pSrc: '1', pThr: 0.1, pEmit: 0.5, pLife: 2, pStyle: '1', pSize: 10, pAlpha: 0.05, pImg: 0.8,
-    mEcho: true, echoMode: '0', echoDecay: 4, echoAmt: 1, echoBlend: '1', echoHue: -25 },
+    mEcho: true, echoMode: '0', echoDecay: 4, echoAmt: 1, echoBlend: '1', echoHue: -25, echoLine: 'curve' },
   // aus den studioRAYY-Shows: Performer vor der LED-Wand, Licht folgt dem Körper
   'Show: Aura': { mInk: false, mOrig: true, origMode: '0', origAmt: 0.3, mPart: true, pCount: '512', pSrc: '3', pThr: 0.05, pEmit: 0.6,
     pLife: 2.5, pLifeVar: 0.6, pFollow: 0.35, pAttract: 0.25, pOrbit: 0.7, pAttR: 0.06, pStyle: '2', pSize: 2.5, pAlpha: 0.3,
@@ -1679,11 +1716,18 @@ function buildUI() {
   }
 }
 // Einstellungen, die zum Aufbau vor Ort gehören und nicht zu einem Look: bleiben beim Preset-Wechsel stehen
-const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset']);
+const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset']);
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
+const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol === 'freq';
 const RELEVANT = {
+  bDropsOn: p => p.srcKind !== 'drops',
+  dropRate: p => ['rand', 'level', 'both'].includes(p.dropTrig), dropPerBeat: p => ['beat', 'both'].includes(p.dropTrig),
+  dropSpread: p => p.dropPos !== 'rand', dropDir: p => p.dropMove === 'fall', dropPush: p => p.dropMove !== 'none',
+  dropCol1: p => ['one', 'two', 'freq'].includes(p.dropCol), dropCol2: p => ['two', 'freq'].includes(p.dropCol),
+  bSnd: SND_ON, sndDev: SND_ON, sndBand: SND_ON, sndGain: SND_ON, sndThr: p => ['beat', 'both'].includes(p.dropTrig), sndGap: p => ['beat', 'both'].includes(p.dropTrig),
+  sndSize: SND_ON, sndPush: SND_ON,
   incomp: p => p.pressMode !== '1', pressCycles: p => p.pressMode !== '1',
   waveSpeed: p => p.pressMode !== '0', waveDamp: p => p.pressMode !== '0', waveDiff: p => p.pressMode !== '0',
   driveRate: p => p.forceMode !== '2',
@@ -1699,7 +1743,7 @@ const RELEVANT = {
   keyThr: p => p.srcKind !== 'rs' && p.mKey, keySoft: p => p.srcKind !== 'rs' && p.mKey, keyInv: p => p.srcKind !== 'rs' && p.mKey,
   keyImg: p => p.srcKind !== 'rs' && p.mKey,
   flowIters: p => p.flowMethod !== '1', flowWin: p => p.flowMethod !== '1', flowNorm: p => p.flowMethod !== '1',
-  echoEvery: p => p.echoMode === '1',
+  echoEvery: p => p.echoMode === '1', echoLineQ: p => p.echoLine !== 'pts', echoLineB: p => p.echoLine !== 'pts',
   expoIn: p => p.expoCam, dlIn: p => p.dlSrc === 'cam', dlNow: p => p.dlMode === 'delay', dlAmt: p => p.mDelay, dlBlend: p => p.mDelay,
   pAttR: p => p.pAttract !== 0 || p.pOrbit !== 0,
   pImg: p => p.pColMode === '0',
@@ -1800,6 +1844,8 @@ function applySource(kind, fromUser) {
     else { source = 'test'; havePrev = false; statusEl.textContent = 'Video-Datei wählen (Karte „Quelle“). Bis dahin läuft das Testbild.'; }
     return;
   }
+  if (kind === 'drops') { video.pause(); source = 'drops'; havePrev = false; statusEl.textContent = 'Tropfen laufen. Ein Klick ins Bild setzt einen Tropfen.';
+    if (fromUser && SND_ON(params)) startAudio(true); return; }
   video.pause(); source = 'test'; havePrev = false; statusEl.textContent = 'Testbild läuft.';
 }
 function rsSync() {               // nach einem geladenen Stand: Quelle angleichen
@@ -2659,6 +2705,43 @@ void main(){ o = vec4(at(vUv + vec2(0.5*uTexel.x,0.)).x, at(vUv + vec2(0.,0.5*uT
 float g(vec2 q){ vec2 p = q-uPoint; p.x *= uAspect; return exp(-dot(p,p)/uRadius); }
 void main(){
   o = vec4(texture(uVel,vUv).xy + uValue*vec2(g(vUv + vec2(0.5*uTexel.x,0.)), g(vUv + vec2(0.,0.5*uTexel.y))), 0., 1.);
+}`,
+
+  // Tropfen: Bild (Farbe, Deckung in a), Stoß ins Wasser, Farbe in die Tinte
+  dropsImg: `uniform int uN; uniform vec4 uD[32]; uniform vec4 uC[32]; uniform float uAspect;
+void main(){
+  vec4 r = vec4(0.);
+  for(int i=0;i<32;i++){ if(i>=uN) break;
+    vec2 p = (vUv-uD[i].xy)*vec2(uAspect,1.);
+    float m = smoothstep(1., 0.7, length(p)/uD[i].z)*uC[i].a;
+    r.rgb = mix(r.rgb, uC[i].rgb, m); r.a = max(r.a, m);
+  }
+  o = r;
+}`,
+  dropKick: `uniform sampler2D uVel; uniform vec2 uTexel; uniform float uAspect; uniform int uN; uniform vec4 uD[32], uE[32];
+vec2 kick(vec2 q){
+  vec2 s = vec2(0.);
+  for(int i=0;i<32;i++){ if(i>=uN) break;
+    vec2 p = (q-uD[i].xy)*vec2(uAspect,1.); float r = uD[i].z;
+    float g = exp(-dot(p,p)/(r*r)); vec2 n = p/r; vec2 v = vec2(0.);
+    int m = int(uE[i].w + 0.5);
+    if(m==0) v = uE[i].xy*g;                                                    // Strahl in eine Richtung: wird zum Pilz
+    else if(m==1){ float a = atan(n.y,n.x); v = n*g*pow(0.5+0.5*cos(6.*a+uE[i].x), 3.)*3.; }   // Stern: Strahlen nach außen
+    v += uE[i].z*vec2(-n.y,n.x)*g*1.6;                                         // Drall
+    s += uD[i].w*v;
+  }
+  return s;
+}
+void main(){ o = vec4(texture(uVel,vUv).xy + vec2(kick(vUv+vec2(0.5*uTexel.x,0.)).x, kick(vUv+vec2(0.,0.5*uTexel.y)).y), 0., 1.); }`,
+  dropInk: `uniform sampler2D uSrc; uniform int uN; uniform vec4 uD[32]; uniform vec4 uC[32]; uniform float uAspect;
+void main(){
+  vec4 r = texture(uSrc, vUv);
+  for(int i=0;i<32;i++){ if(i>=uN) break;
+    vec2 p = (vUv-uD[i].xy)*vec2(uAspect,1.);
+    float m = smoothstep(1., 0.55, length(p)/uD[i].z);
+    r.rgb = mix(r.rgb, uC[i].rgb, clamp(m*uD[i].w, 0., 1.));
+  }
+  o = r;
 }`,
 
   // MacCormack Schritt 1: Rückwärtsverfolgung (Semi-Lagrange)
@@ -3696,7 +3779,20 @@ float gPos = -1., gRaw = 0.;            // Lage auf dem Verlauf und Rohwert davo
 vec3 gradAt(float g){ gRaw = g; gPos = clamp(pow(clamp(g*uColScale + uColOff, 0., 1.), uColG), 0., 1.);
   return textureLod(uGrad, vec2(gPos*(255./256.)+0.5/256., 0.5), 0.).rgb; }
 uniform mat3 uCamRot; uniform float uCamD, uAspect;
+uniform int uK, uCurve; uniform vec2 uLayerPx; uniform float uLineB;
 out vec4 vCol;
+// Linien aus Zwischenpunkten: Strömung am Ort (Richtung) und eine Kurve zwischen altem und neuem Punkt
+vec2 velAtP(vec2 q){ vec2 vtx = 1./vec2(textureSize(uVel,0)); return vec2(textureLod(uVel, q-vec2(0.5*vtx.x,0.), 0.).x, textureLod(uVel, q-vec2(0.,0.5*vtx.y), 0.).y); }
+vec2 curveAt(vec2 a, vec2 b, float f){
+  vec2 A = vec2(uAspect, 1.), c = (b-a)*A; float L = length(c);
+  if(L < 1e-6) return mix(a, b, f);
+  vec2 cn = c/L, v0 = velAtP(a), v1 = velAtP(b);
+  vec2 d0 = length(v0) > 1e-4 ? normalize(v0) : cn, d1 = length(v1) > 1e-4 ? normalize(v1) : cn;
+  d0 = normalize(mix(cn, d0, smoothstep(0., 0.6, dot(d0, cn))) + 1e-7);      // Strömung nur, wo sie zur Bewegung passt
+  d1 = normalize(mix(cn, d1, smoothstep(0., 0.6, dot(d1, cn))) + 1e-7);
+  float f2 = f*f, f3 = f2*f;                                                    // Hermite-Kurve (wie Bezier mit Tangenten)
+  return a + ((f3-2.*f2+f)*d0*L + (-2.*f3+3.*f2)*c + (f3-f2)*d1*L)/A;
+}
 // Perspektive: Bildebene bei z = 0 füllt genau den Bildschirm; z > 0 kommt auf die Kamera zu
 vec4 project(vec2 uv, float z){
   vec3 p = uCamRot*vec3((uv.x-0.5)*2.*uAspect, (uv.y-0.5)*2., z);
@@ -3712,6 +3808,34 @@ void main(){
   bool bad = s.z>=s.w || s.w<=0. || p.w<=0. || p.z>=p.w || s.z<p.z;     // tot oder gerade neu entstanden
   vec2 pos = (gl_VertexID % 2 == 0) ? p.xy : s.xy;
   float ageV = (gl_VertexID % 2 == 0) ? p.z : s.z;
+  vec2 sEnd = s.xy;
+#elif defined(STAMPS)
+  // lückenlos: je Partikel bis zu uK Punkte auf dem Weg vom letzten zum neuen Ort, Werte (Alter, Farbe am Ort) mitgeführt
+  int id = gl_VertexID / uK, j = gl_VertexID % uK;
+  ivec2 tc = ivec2(id % uN, id / uN);
+  vec4 s = texelFetch(uState, tc, 0), p = texelFetch(uPrev, tc, 0);
+  float zT = 0., aMul = 1.;
+  float T = texelFetch(uTemp, tc, 0).r;
+  bool bad = s.z>=s.w || s.w<=0.;
+  vec2 sEnd = s.xy;
+  bool nw = p.w <= 0. || p.z >= p.w || s.z < p.z;
+  if(!nw && !bad){
+    float Lpx = length((s.xy - p.xy)*uLayerPx);
+    float sk0 = clamp(length((s.xy-p.xy)*vec2(uAspect,1.))/max(uFrameDt,1e-4)/uSpdRef, 0., 1.);
+    float szE = max(1., spanP(uSizeR, float(id), 5.)*envAt(uEnvS, s.z/s.w)*max(0., 1. + uSpdSize*sk0));
+    float spc = max(0.75, szE*0.35);
+    int need = int(clamp(ceil(Lpx/spc), 1., float(uK)));
+    if(j >= need) bad = true;
+    else {
+      float f = float(j+1)/float(need);
+      s.xy = uCurve==1 ? curveAt(p.xy, s.xy, f) : mix(p.xy, s.xy, f);
+      s.z = mix(p.z, s.z, f);
+      // 0: gesamt so hell wie ein einzelner Punkt (wie Bewegungsunschärfe), 1: der ganze Strich so hell wie ein Punkt
+      if(need > 1) aMul = mix(1./float(need), clamp(Lpx/float(need)/spc, 0., 1.), uLineB);
+    }
+  } else if(j > 0) bad = true;
+  vec2 pos = s.xy;
+  float ageV = s.z;
 #else
   int id = gl_VertexID;
   vec4 s = texelFetch(uState, ivec2(id % uN, id / uN), 0);
@@ -3723,12 +3847,13 @@ void main(){
   float ageV = s.z;
   vec4 p = texelFetch(uPrev, ivec2(id % uN, id / uN), 0);
   if(uTrailLife > 0.) p.w = p.x < 0. ? 0. : uTrailLife;
+  vec2 sEnd = s.xy;
 #endif
   vStr = vec3(1., 0., 1.);
   if(s.z < 0.) bad = true;
   if(bad){ gl_Position = vec4(2.,2.,2.,1.); gl_PointSize = 0.; vCol = vec4(0.); return; }
   // Tempo des Partikels (Bildhöhen/s) aus der Strecke seit dem letzten Bild; frisch entstandene: Strömung am Ort
-  vec2 dsc = (s.xy - p.xy)*vec2(uAspect, 1.);
+  vec2 dsc = (sEnd - p.xy)*vec2(uAspect, 1.);
   bool fresh = p.w <= 0. || p.z >= p.w || s.z < p.z;
   float spd = fresh ? 0. : length(dsc)/max(uFrameDt, 1e-4);
   float sk = clamp(spd/uSpdRef, 0., 1.);
@@ -3755,6 +3880,9 @@ void main(){
   c *= mix(1., max(T, 0.)*uTempGain, uTempBright);                            // heiße Partikel leuchten, kalte verglimmen
   float gen = uBranchT > 1 ? floor(log2(float(id % uBranchT) + 1.) + 1e-4) : 0.;
   vCol = vec4(c, fade*uAlpha*max(0., 1. + uSpdBright*sk)*pow(uBrBright, gen));
+#ifdef STAMPS
+  vCol.a *= aMul;
+#endif
   float rnd2 = fract(sin(float(id)*78.233)*12543.137);
   float tv = clamp(ageV/s.w, 0., 1.);
   // zurückgelegte Tiefe = Integral des Tempo-Verlaufs über die bisherige Lebenszeit
@@ -3943,6 +4071,7 @@ P.scatter = program(FS_SCATTER, '', VS_SCATTER);
 P.advectHi = program(FS.advect, '#define BICUBIC\n');
 P.pDraw = program(FS_PARTICLE, '', VS_PARTICLE);
 P.pLines = program(FS_PARTICLE, '#define LINES\n', VS_PARTICLE);
+P.pStamps = program(FS_PARTICLE, '#define STAMPS\n', VS_PARTICLE);
 P.elSplat = program(FS_EL, '#define SPLAT\n', VS_EL);
 P.elField = program(FS_EL, '#define FIELD\n', VS_EL);
 P.elDot = program(FS_EL, '', VS_EL);
@@ -4321,14 +4450,17 @@ async function startCamera(deviceId) {
     statusEl.textContent = 'Warte auf Kamerafreigabe …';
     stream = await navigator.mediaDevices.getUserMedia({
       video: { ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: facing }), width: { ideal: IS_MOBILE ? 1280 : 1920 }, height: { ideal: IS_MOBILE ? 720 : 1080 }, frameRate: { ideal: 60 } }, audio: false });
+    if (curKind && curKind !== 'cam') { stopStream(); return; }      // inzwischen eine andere Quelle gewählt
     video.srcObject = stream;
     await video.play();
+    if (curKind && curKind !== 'cam') { stopStream(); return; }
     source = 'video'; havePrev = false; lastMediaTime = -1;
     const s = stream.getVideoTracks()[0].getSettings();
     statusEl.textContent = `Kamera ${s.width || video.videoWidth}×${s.height || video.videoHeight}` + (s.frameRate ? ` @ ${Math.round(s.frameRate)} fps` : '');
     listCameras(); keepAwake();
     if (IS_MOBILE) $('mobStart').style.display = 'none';
   } catch (e) {
+    if (curKind && curKind !== 'cam') return;
     source = 'test';
     statusEl.textContent = 'Kamera nicht verfügbar (' + (e.name || e.message) + '). Testbild läuft.';
     if ($('mHint')) $('mHint').textContent = e.name === 'NotAllowedError' ? 'Kamerazugriff wurde abgelehnt. In den Einstellungen des Browsers für diese Seite erlauben.' : 'Kamera nicht verfügbar (' + (e.name || e.message) + ').';
@@ -4405,7 +4537,8 @@ addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setT
 
 // Zeiger schiebt das Fluid
 const splats = []; let ptr = null;
-canvas.addEventListener('pointerdown', e => { ptr = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerdown', e => { ptr = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId);
+  if (source === 'drops') { const r = canvas.getBoundingClientRect(); dropClick = { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height }; dropAt(dropClick.x, dropClick.y, AU.on ? AU.lv[params.sndBand] : null); } });
 canvas.addEventListener('pointermove', e => {
   if (!ptr) return;
   const r = canvas.getBoundingClientRect(), w = r.width, h = r.height;
@@ -4653,7 +4786,7 @@ function bindInput(selName, v) {          // Kamerabild, Tiefenbild und Auswahl 
 
 function ingestFrame(time) {
   perf.camN++;
-  frameKeyed = source === 'rs' && !rs.noDepth || keyActive() > 0;
+  frameKeyed = source === 'rs' && !rs.noDepth || keyActive() > 0 || source === 'drops';
   // 1. Quelle ins Bildformat rendern
   if (source === 'rs') {
     const ra = rs.noDepth && rs.cw ? rs.cw / rs.ch : rs.w / rs.h;
@@ -4716,6 +4849,8 @@ function ingestFrame(time) {
     f1('uMirror', params.mirror ? 1 : 0); setMapUniforms();
     if (mapEditing) { i1('uKey', 0); f1('uKeyMaskOnly', 0); }
     draw(R.frame);
+  } else if (source === 'drops') {
+    use(P.dropsImg); if (!dropUniforms('img', dropNow, 0)) { i1('uN', 0); f1('uAspect', R.aspect); } draw(R.frame);
   } else {
     use(P.test); tex('uFrame', gradTex); tex('uFrameD', gradTex); f1('uTime', time); f1('uAspect', R.aspect); i1('uKey', keyActive()); draw(R.frame);
   }
@@ -4888,7 +5023,7 @@ function simStep(dt, first, flowFresh, rdt) {
 
   // 3. Antrieb durch die Kamerabewegung
   const mode = p.forceMode | 0;
-  if (p.mDrive && flowFresh && (mode < 5 || (first && impulsePending))) {
+  if (p.mDrive && flowFresh && !(source === 'drops' && !p.dropCamIn) && (mode < 5 || (first && impulsePending))) {
     use(P.force); tex('uVel', R.vel.read); tex('uFlow', R.flow.read); tex('uFlowPrev', R.flow.write); tex('uFrame', R.frame);
     i1('uMode', mode); f1('uFlowG', p.flowG); f2('uFlowSize', R.flow.w, R.flow.h); f1('uKeyDrive', p.keyDrive && frameKeyed ? 1 : 0);
     f1('uAlpha', 1 - Math.exp(-p.driveRate * dt)); f1('uAddK', Math.min(1, p.driveRate * dt)); f1('uImpulse', p.driveRate / 10);
@@ -4905,6 +5040,11 @@ function simStep(dt, first, flowFresh, rdt) {
     f2('uValue', s.dx * R.simW / rdt * 0.5, s.dy * R.simH / rdt * 0.5);
     f1('uAspect', R.aspect); f1('uRadius', 0.002);
     draw(R.vel.write); R.vel.swap();
+  }
+
+  if (source === 'drops' && drops.length) {        // Tropfen stoßen das Wasser an
+    use(P.dropKick); tex('uVel', R.vel.read); f2('uTexel', tx, ty);
+    if (dropUniforms('kick', dropNow, 0)) { draw(R.vel.write); R.vel.swap(); }
   }
 
   // 4. Wärme, Auftrieb, Gewicht der Tinte, Wind
@@ -5492,6 +5632,143 @@ function magParticles(dt) {
   return true;
 }
 
+// ---------------------------------------------------------------- Tropfen & Klang (Quelle statt Kamera)
+// Tropfen: Farbe und Stoß ins Wasser, zufällig, per Klick oder auf den Klang (Mikrofon / Audio-Eingang).
+const drops = []; let dropAcc = 0, dropClick = { x: 0.5, y: 0.5 }, dropNow = 0, dropSubK = 1;      // dropNow: Uhr des Bildtakts
+const AU = { ctx: null, an: null, stream: null, f: null, lv: { all: 0, bass: 0, mid: 0, high: 0 }, slow: 0, prevE: 0, last: -9, beat: 0, cent: 0.5, on: false, err: '' };
+async function startAudio(user) {
+  try {
+    if (AU.ctx && AU.stream && AU.devKey === params.sndDev) { await AU.ctx.resume(); return; }
+    if (AU.stream) AU.stream.getTracks().forEach(t => t.stop());
+    const dev = params.sndDev && params.sndDev !== 'default' ? { deviceId: { exact: params.sndDev } } : {};
+    AU.stream = await navigator.mediaDevices.getUserMedia({ audio: { ...dev, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (!AU.ctx) AU.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (AU.src) AU.src.disconnect();
+    AU.src = AU.ctx.createMediaStreamSource(AU.stream);
+    AU.an = AU.ctx.createAnalyser(); AU.an.fftSize = 2048; AU.an.smoothingTimeConstant = 0.2;
+    AU.src.connect(AU.an); AU.f = new Float32Array(AU.an.frequencyBinCount); AU.devKey = params.sndDev;
+    await AU.ctx.resume(); AU.on = true; AU.err = '';
+    statusEl.textContent = 'Klang: Eingang läuft.';
+    // Liste der Eingänge (erst nach der Erlaubnis mit Namen)
+    const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    const sel = controls.sndDev && controls.sndDev.el;
+    if (sel) {
+      const keep = params.sndDev; sel.innerHTML = '';
+      for (const [v, n] of [['default', 'Standard-Eingang'], ...list.filter(d => d.deviceId !== 'default').map((d, i) => [d.deviceId, d.label || 'Eingang ' + (i + 1)])]) {
+        const o = document.createElement('option'); o.value = v; o.textContent = n; sel.appendChild(o);
+      }
+      sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'default';
+    }
+  } catch (e) { AU.on = false; AU.err = e.name === 'NotAllowedError' ? 'Mikrofon nicht erlaubt' : 'kein Audio-Eingang'; if (user) statusEl.textContent = 'Klang: ' + AU.err + '.'; }
+}
+addEventListener('pointerdown', () => { if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); }, true);
+function audioTick(now, dt) {
+  const L = AU.lv; AU.beat = Math.max(0, AU.beat - dt * 4);
+  if (!AU.on || !AU.an) { for (const k in L) L[k] *= 0.9; return false; }
+  AU.an.getFloatFrequencyData(AU.f);
+  const sr = AU.ctx.sampleRate, hz = sr / AU.an.fftSize, gdb = 20 * Math.log10(params.sndGain);
+  const band = (a, b) => { let s = 0, n = 0; for (let i = Math.max(1, Math.floor(a / hz)); i <= Math.min(AU.f.length - 1, Math.ceil(b / hz)); i++) { s += 10 ** (AU.f[i] / 10); n++; }
+    const db = 10 * Math.log10(s / Math.max(n, 1) + 1e-12) + gdb; return Math.min(1, Math.max(0, (db + 80) / 55)); };
+  const up = (k, v) => { L[k] = v > L[k] ? v : L[k] + (v - L[k]) * Math.min(1, dt * 12); };   // schnell rauf, etwas langsamer runter
+  up('bass', band(30, 160)); up('mid', band(160, 2500)); up('high', band(2500, 12000)); up('all', band(30, 12000));
+  let cs = 0, cw = 0;                                  // Klangschwerpunkt (für die Farbe nach Tonhöhe), logarithmisch 60 Hz – 8 kHz
+  for (let i = Math.floor(60 / hz); i < Math.min(AU.f.length, 8000 / hz); i++) { const w = 10 ** (AU.f[i] / 10); cs += w * Math.log2(i * hz / 60); cw += w; }
+  if (cw > 0) AU.cent += (Math.min(1, Math.max(0, cs / cw / Math.log2(8000 / 60))) - AU.cent) * Math.min(1, dt * 8);
+  // Schlag: deutlich über dem gleitenden Durchschnitt, gerade steigend, nicht zu dicht hintereinander
+  const e = L[params.sndBand] ?? L.bass;
+  AU.slow += (e - AU.slow) * Math.min(1, dt / 0.7);
+  const hit = e - AU.slow > params.sndThr * 0.5 && e > 0.06 && e >= AU.prevE && now - AU.last > params.sndGap;
+  AU.prevE = e;
+  if (hit) { AU.last = now; AU.beat = 1; }
+  return hit;
+}
+let sndMeter = null;
+function drawSndMeter(now) {
+  const c = controls.sndBand; if (!c || !c.row || !c.row.offsetParent) return;
+  if (!sndMeter) { sndMeter = document.createElement('canvas'); sndMeter.width = 300; sndMeter.height = 54;
+    sndMeter.style.cssText = 'width:100%;height:54px;display:block;margin-top:6px;border-radius:6px;background:#0d1016;border:1px solid var(--line)'; c.row.appendChild(sndMeter); }
+  const g = sndMeter.getContext('2d'), W = 300, H = 54; g.clearRect(0, 0, W, H);
+  const ks = [['bass', 'Bass'], ['mid', 'Mitten'], ['high', 'Höhen'], ['all', 'Alles']], bw = 62;
+  g.font = '10px system-ui'; g.textBaseline = 'top';
+  ks.forEach(([k, n], i) => {
+    const x = 8 + i * (bw + 10), v = AU.lv[k], sel = params.sndBand === k;
+    g.fillStyle = '#1b2029'; g.fillRect(x, 16, bw, 30);
+    g.fillStyle = sel ? (AU.beat > 0 ? `rgba(255,${190 - 120 * AU.beat},80,1)` : '#5aa9ff') : '#3a4658'; g.fillRect(x, 46 - 30 * v, bw, 30 * v);
+    if (sel) { const t = Math.min(1, AU.slow + params.sndThr * 0.5); g.fillStyle = '#ffffffaa'; g.fillRect(x, 46 - 30 * t, bw, 1.5); }
+    g.fillStyle = sel ? '#e8eef7' : '#8a96a8'; g.fillText(n, x, 3);
+  });
+  if (!AU.on) { g.fillStyle = '#0d1016cc'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9d4e3'; g.fillText(AU.err ? 'Klang: ' + AU.err : 'Klang aus – „Audio-Eingang starten“', 10, 22); }
+}
+function dropColor(l) {
+  const p = params, r = Math.random();
+  if (p.dropCol === 'pal') { const cs = palette().cols; return cs[Math.floor(r * cs.length) % cs.length].slice(0, 3); }
+  if (p.dropCol === 'rand') { const h = r * 6, x = 1 - Math.abs(h % 2 - 1), k = [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]][Math.floor(h) % 6]; return k.map(v => 0.15 + 0.85 * v); }
+  const a = hexToRgb(p.dropCol1), b = hexToRgb(p.dropCol2);
+  if (p.dropCol === 'one') return a;
+  const t = p.dropCol === 'freq' ? AU.cent : r;
+  return a.map((v, i) => v + (b[i] - v) * t);
+}
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function dropAt(x, y, l = null) {
+  const p = params, snd = l !== null && AU.on;
+  const u = snd ? Math.min(1, Math.max(0, Math.random() + (l * 1.2 - Math.random()) * p.sndSize)) : Math.random();
+  const r = p.dropSize.lo + (p.dropSize.hi - p.dropSize.lo) * u;
+  const push = p.dropPush * (snd ? 1 + (l * 1.6 - 0.5) * p.sndPush : 1);
+  let dir = [0, 0], mode = 2, sw = p.dropSwirl, amp = push * 10 * r;
+  if (p.dropMove === 'fall') { const L = Math.hypot(p.dropDir.x, p.dropDir.y) || 1; dir = [p.dropDir.x / L, p.dropDir.y / L]; mode = 0; }
+  else if (p.dropMove === 'rand') { const a = Math.random() * 6.2832; dir = [Math.cos(a), Math.sin(a)]; mode = 0; }
+  else if (p.dropMove === 'burst') { dir = [Math.random() * 6.2832, 0]; mode = 1; amp *= 0.7; }
+  else if (p.dropMove === 'swirl') { sw += Math.random() < 0.5 ? -1 : 1; mode = 2; }
+  else if (sw === 0) amp = 0;                       // keine Bewegung (Drall darf trotzdem drehen)
+  drops.push({ x, y, r, c: dropColor(l), dir, mode, sw, amp, t0: null, pour: p.dropPour, done: 0, give: 0 });   // t0: Geburt beim nächsten Bild
+  while (drops.length > 32) drops.shift();
+}
+function dropSpawn(l) {
+  const p = params, sp = p.dropSpread, A = R ? R.aspect : 16 / 9, cl = v => Math.min(0.97, Math.max(0.03, v));
+  let x = 0.05 + 0.9 * Math.random(), y = 0.08 + 0.84 * Math.random();
+  if (p.dropPos === 'mid') { x = 0.5 + gauss() * sp * 0.25 / A; y = 0.5 + gauss() * sp * 0.25; }
+  else if (p.dropPos === 'top') y = 0.9 - Math.random() * sp * 0.4;
+  else if (p.dropPos === 'bottom') y = 0.1 + Math.random() * sp * 0.4;
+  else if (p.dropPos === 'click') { x = dropClick.x + gauss() * sp * 0.12 / A; y = dropClick.y + gauss() * sp * 0.12; }
+  dropAt(cl(x), cl(y), l);
+}
+function dropsTick(now, dt) {
+  const p = params, needSnd = SND_ON(p); dropNow = now;
+  if (needSnd && !AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
+  if (needSnd && AU.on && AU.devKey !== p.sndDev) startAudio(false);
+  const hit = audioTick(now, dt), l = AU.lv[p.sndBand] ?? 0, snd = AU.on ? l : null;
+  if (['rand', 'both'].includes(p.dropTrig)) dropAcc += p.dropRate * dt;
+  if (p.dropTrig === 'level' && AU.on) dropAcc += p.dropRate * dt * 2.5 * Math.max(0, l - 0.12) ** 1.3;
+  if (hit && ['beat', 'both'].includes(p.dropTrig)) for (let i = 0; i < p.dropPerBeat; i++) dropSpawn(snd);
+  // Zufall: Abstände wie bei echten Regentropfen (nicht im Takt)
+  while (dropAcc > 0) { if (Math.random() < Math.min(1, dropAcc)) dropSpawn(snd); dropAcc -= 1; }
+  dropAcc = Math.max(dropAcc, -2);
+  // Jeder Tropfen gibt seinen Stoß und seine Farbe vollständig ab, auch wenn ein Bild länger dauert
+  for (const d of drops) { if (d.t0 === null) d.t0 = now; const f = Math.min(1, (now - d.t0 + dt) / d.pour); d.give = f - d.done; d.done = f; }
+  for (let i = drops.length - 1; i >= 0; i--) if (drops[i].done >= 1 && drops[i].give <= 0 && now - drops[i].t0 > drops[i].pour * 1.6 + 0.1) drops.splice(i, 1);
+  drawSndMeter(now);
+}
+// Gerade eintropfende Tropfen als Uniform-Listen
+function dropUniforms(kind, now, dt) {
+  const D = new Float32Array(128), E = new Float32Array(128), C = new Float32Array(128); let n = 0;
+  for (const d of drops) {
+    const age = d.t0 === null ? 0 : now - d.t0, k = n * 4;
+    if (kind === 'img') {
+      if (age > d.pour * 1.6 + 0.1) continue;
+      D.set([d.x, d.y, d.r, 0], k); C.set([...d.c, 1 - Math.max(0, (age - d.pour) / (d.pour * 0.6 + 0.1))], k);
+    } else {
+      if (!(d.give > 0)) continue;
+      if (kind === 'kick') { D.set([d.x, d.y, d.r, d.amp * R.simH * d.give * dropSubK], k); E.set([d.dir[0], d.dir[1], d.sw, d.mode], k); }
+      else { D.set([d.x, d.y, d.r, 1 - Math.exp(-4 * d.give)], k); C.set(d.c.map(v => v * params.dropInk), k); C[k + 3] = 1; }
+    }
+    n++;
+  }
+  if (!n) return 0;
+  i1('uN', n); gl.uniform4fv(cur.u['uD[0]'], D); if (cur.u['uE[0]']) gl.uniform4fv(cur.u['uE[0]'], E); if (cur.u['uC[0]']) gl.uniform4fv(cur.u['uC[0]'], C);
+  f1('uAspect', R.aspect);
+  return n;
+}
+
 // ---------------------------------------------------------------- Weichzeichnen ohne Raster
 // Große Radien: erst verkleinern (jeder Punkt mittelt seine ganze Fläche), dann auf der kleinen Fläche gaußsch
 // weichzeichnen – mit Schritten von höchstens 1,5 Punkten, sonst entsteht ein Raster. Vergrößert wird beim Lesen.
@@ -5518,6 +5795,13 @@ function softBlur(name, src, sigma) {
   }
   blurStats[name] = { k, n, levels: (k > 6 ? 2 : 1) + n };
   return L;
+}
+let echoStampK = 0;
+function echoHint() {
+  const c = controls.echoLineQ; if (!c || !c.row || !c.row.offsetParent) return;
+  let el = c.row.querySelector('.bhint'); if (!el) { el = document.createElement('div'); el.className = 'bhint'; c.row.appendChild(el); }
+  const N = PT ? PT.n * PT.n : 0;
+  el.textContent = echoStampK ? `Bis zu ${echoStampK} Punkte je Partikel und Bild (${Math.round(N / 1000)}k Partikel). Mehr Partikel = weniger Zwischenpunkte, damit es flüssig bleibt.` : 'Echo und Partikel einschalten.';
 }
 function blurHint() {                     // Hinweis unter „Qualität“: wie viele Stufen gerade laufen
   const c = controls.blurQ; if (!c || !c.row) return;
@@ -5983,6 +6267,7 @@ function step(now) {
   const toFinal = instView || pipView === 12 || outAdj;
   if ((params.bound | 0) !== R.wrapMode) applyWrap(params.bound | 0);
 
+  if (source === 'drops') dropsTick(now, rdt); else if (AU.on) audioTick(now, rdt);
   // 1.–5. Geschwindigkeitsfeld, optional in Unterschritten (ruhiger bei schnellen Bewegungen)
   pMark('Fluid');
   if (params.mMag) magUpdate();
@@ -5990,6 +6275,7 @@ function step(now) {
   const flowFresh = havePrev && now - lastFrameAt < 0.2 && params.gain !== 0;
   // Die Tinte wird in jedem Unterschritt mit der gerade gültigen Strömung mitgetragen (reißt bei schnellen Bewegungen nicht ab)
   const aI = adv(params, 'ink'), adt = params.mInk && params.mAdv ? dt * aI.k : 0;
+  dropSubK = 1 / nSub;
   for (let i = 0; i < nSub; i++) {
     simStep(dt / nSub, i === 0, flowFresh, rdt);
     if (adt !== 0) advectField(R.dye, R.dyeHat, adt / nSub, aI.mode, true);
@@ -6001,10 +6287,14 @@ function step(now) {
     const relax = dyeInit || params.inject === 0 ? 1 - Math.exp(-params.inject * dt) : 1;
     dyeInit = true;
     use(P.inkSrc); tex('uSrc', R.dye.read); tex('uVel', R.vel.read); bindInput('uInSel', params.inkIn); f1('uFull', imageFull());
-    f2('uVelTexel', tx, ty); f1('uDt', adt); f1('uInject', relax); f1('uAdd', params.add * dt); f1('uFade', Math.exp(-params.fade * dt));
+    const camInk = !(source === 'drops' && !params.dropCamIn);
+    f2('uVelTexel', tx, ty); f1('uDt', adt); f1('uInject', camInk ? relax : 0); f1('uAdd', camInk ? params.add * dt : 0); f1('uFade', Math.exp(-params.fade * dt));
     f1('uCompress', aI.mode < 2 ? params.compress : 0);
     f1('uInMin', params.inMin); f1('uInMax', params.inMax); f1('uInGamma', params.inGamma);
     draw(R.dye.write); R.dye.swap();
+    if (source === 'drops' && drops.length) {     // Farbe der Tropfen in die Tinte
+      use(P.dropInk); tex('uSrc', R.dye.read); if (dropUniforms('ink', dropNow, 0)) { draw(R.dye.write); R.dye.swap(); }
+    }
     if (params.mVisc) diffuseV3(R.dye, params.diffInk, dt, (R.dyeH / R.simH) ** 2);
     if (params.mVisc && params.inkDiff > 0) {
       use(P.scale); tex('uSrc', R.dye.read); f1('uK', 1); draw(R.dyeHat);
@@ -6057,7 +6347,12 @@ function step(now) {
   }
   if (showPart) {
     const drawParticles = (lines, gain, hist = false, trail = null) => {
-      use(hist ? P.pHist : lines ? P.pLines : P.pDraw); tex('uState', trail ? trail.state.read : PT.state.read); bindInput('uInSel', params.pIn); tex('uGrad', params.pGradSrc === '0' ? gradTex : pGradTex); tex('uVel', R.vel.read); tex('uDye', R.dye.read);
+      const NP = trail ? trail.n * trail.n : PT.n * PT.n, stamps = !lines && !hist && !trail && params.mEcho && params.echoLine !== 'pts';
+      const KS = stamps ? (params.echoLineQ === 'auto' ? Math.max(4, Math.min(32, Math.floor(4e6 / NP))) : +params.echoLineQ) : 1;
+      if (stamps) echoStampK = KS;
+      use(hist ? P.pHist : lines ? P.pLines : stamps ? P.pStamps : P.pDraw);
+      if (stamps) { i1('uK', KS); i1('uCurve', params.echoLine === 'curve' ? 1 : 0); f2('uLayerPx', R.pLayer.w, R.pLayer.h); f1('uLineB', params.echoLineB); }
+      tex('uState', trail ? trail.state.read : PT.state.read); bindInput('uInSel', params.pIn); tex('uGrad', params.pGradSrc === '0' ? gradTex : pGradTex); tex('uVel', R.vel.read); tex('uDye', R.dye.read);
       f1('uSpdMax', params.pSpdMax); f1('uColG', params.pColG); f1('uColGain', params.pColGain); f1('uColScale', params.pColScale); f1('uColOff', params.pColOff);
       tex('uPrev', trail ? trail.state.write : PT.state.write);   // nach dem Tausch liegt dort der vorherige Zustand
       f1('uFrameDt', dt); f1('uSpdRef', params.pSpdRef); f1('uSpdSize', params.pSpdSize); f1('uSpdBright', params.pSpdBright); f1('uSpdStretch', params.pSpdStretch);
@@ -6074,7 +6369,7 @@ function step(now) {
       bindTarget(hist ? R.hist : R.pLayer);
       gl.bindVertexArray(vaoEmpty);
       const cnt = trail ? trail.n * trail.n : PT.n * PT.n;
-      gl.drawArrays(lines ? gl.LINES : gl.POINTS, 0, cnt * (lines ? 2 : 1));
+      gl.drawArrays(lines ? gl.LINES : gl.POINTS, 0, cnt * (lines ? 2 : KS));
       gl.bindVertexArray(vaoQuad);
     };
     // Wandernde Spur: eigener Vorrat an Spur-Partikeln, an den Partikeln ausgesandt, dann vom Fluid getragen
@@ -6268,7 +6563,7 @@ function step(now) {
   perfFrame(performance.now() - cpu0, rawIv); perfShow(now);
   if ((now - (step.ihT || 0)) > 0.25) { step.ihT = now; instHandles();
     const cr = canvas.getBoundingClientRect(); $('fsIcon').style.left = (cr.left + 14) + 'px';
-    if ((now - (step.bhT || 0)) > 1) { step.bhT = now; blurHint(); } }     // Vollbild-Knopf unten links im Bild
+    if ((now - (step.bhT || 0)) > 1) { step.bhT = now; blurHint(); echoHint(); } }     // Vollbild-Knopf unten links im Bild
   mixThumbs(now);
   fpsAcc += rawIv > 0 && rawIv < 1 ? rawIv : rdt; fpsN++;          // echte Bildabstände, nicht die für die Rechnung begrenzten
   if (fpsAcc > 0.5) {
