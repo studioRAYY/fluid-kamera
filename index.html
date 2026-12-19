@@ -19,6 +19,12 @@
   #panel.hidden ~ canvas#c { left: 0; width: 100%; }
   @media (max-width: 820px) { :root { --pw: min(92vw, 420px); } canvas#c { left: 0; width: 100%; } #panel { background: rgba(13,15,19,0.9); z-index: 2; } }
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  /* Kopf bleibt beim Blättern oben stehen: Name, echte Bildrate, aktives Preset, Status */
+  #top { position: sticky; top: -14px; z-index: 3; margin: -14px -14px 8px; padding: 14px 14px 6px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  #top #status { margin: 4px 0 0; }
+  #curPreset { font-size: 13px; margin-top: 3px; color: #e8edf5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #curPreset i { color: #ffd36b; font-style: normal; }
+  body.mobile #top { top: calc(-12px - env(safe-area-inset-top)); margin-top: calc(-12px - env(safe-area-inset-top)); padding-top: calc(12px + env(safe-area-inset-top)); }
   h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: 0.01em; }
   #fps { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
   #status { color: var(--dim); margin: 4px 0 10px; min-height: 1.4em; }
@@ -157,8 +163,11 @@
 </head>
 <body>
 <div id="panel">
-  <header><h1>Fluid-Kamera</h1><span id="fps"></span></header>
-  <p id="status">Starte …</p>
+  <div id="top">
+    <header><h1>Fluid-Kamera</h1><span id="fps"></span></header>
+    <div id="curPreset"></div>
+    <p id="status">Starte …</p>
+  </div>
 
   <div class="btns">
     <button id="bCam">Kamera starten</button>
@@ -320,7 +329,7 @@ const GROUPS = [
     S_('rsPreset', 'Tiefe: Voreinstellung der Kamera', [['4', 'Hohe Dichte (wenig Löcher)'], ['5', 'Mittlere Dichte'], ['1', 'Standard'], ['3', 'Hohe Genauigkeit (mehr Löcher)']], '4'),
     B_('bRsRestart', 'Tiefenkamera neu starten (z. B. wenn das Farbbild fehlt)', () => { rsSend({ cmd: 'restart' }); statusEl.textContent = 'Tiefenkamera: Hilfsprogramm startet neu …'; }),
     C_('mKey', 'Person freistellen', false),
-    S_('keyMode', 'Methode', [['1', 'Hintergrund-Referenz'], ['2', 'KI-Personenerkennung']], '1'),
+    S_('keyMode', 'Methode', [['1', 'Hintergrund-Referenz'], ['2', 'KI-Personenerkennung']], '2'),
     B_('bBg', 'Hintergrund in 3 s merken', () => captureBackground()),
     R_('keyThr', 'Schwelle', 0, 1, 0.01, 0.3),
     R_('keySoft', 'Weiche Kante', 0, 1, 0.01, 0.25),
@@ -1656,6 +1665,7 @@ function rsSync() {               // nach einem geladenen Stand: Quelle angleich
   if (want !== curKind) applySource(want, false);
 }
 function onChange(id) {
+  if (booted && !SETUP.has(id) && !presetDirty && controls[id] && controls[id].type !== 'button') { presetDirty = true; showPreset(); }
   morph = null;
   updateRelevance();
   if (['expoSrc', 'expoIn', 'mExpo'].includes(id)) expoClear = true;
@@ -1756,9 +1766,19 @@ function refreshPresetList(selected) {
   }
   markPreset();
 }
+let presetDirty = false;
 function markPreset() {
   const v = $('presetSel').value;
   for (const b of $('presetGrid').children) b.classList.toggle('on', b.dataset.v === v);
+  showPreset();
+}
+function showPreset() {
+  const v = $('presetSel').value, el = $('curPreset');
+  if (!el) return;
+  el.innerHTML = '';
+  el.append(v ? 'Preset: ' + v.slice(2) : 'Kein Preset gewählt');
+  if (v && presetDirty) { const i = document.createElement('i'); i.textContent = ' · verändert'; el.append(i); }
+  el.title = el.textContent;
 }
 function choosePreset(v) { const sel = $('presetSel'); sel.value = v; sel.dispatchEvent(new Event('change')); }
 function stepPreset(dir) {
@@ -1773,7 +1793,7 @@ function initPresets() {
     const v = e.target.value, name = v.slice(2);
     applyState(v[0] === 'u' ? userPresets[name] : BUILTIN[name], +$('morph').value);
     $('presetName').value = v[0] === 'u' ? name : '';
-    markPreset();
+    presetDirty = false; markPreset();
     if (morph) statusEl.textContent = `Blende über zu „${name}“ (${morph.T.toFixed(1)} s). Schalter und Auswahlen springen sofort.`;
   });
   $('bSave').onclick = () => {
@@ -5581,7 +5601,7 @@ function step(now) {
   }
 
   perfFrame(performance.now() - cpu0, rawIv); perfShow(now);
-  fpsAcc += rdt; fpsN++;
+  fpsAcc += rawIv > 0 && rawIv < 1 ? rawIv : rdt; fpsN++;          // echte Bildabstände, nicht die für die Rechnung begrenzten
   if (fpsAcc > 0.5) {
     if (source === 'rs') { const t = performance.now() / 1000; rs.fps = rs.n / Math.max(t - rs.fpsT, 1e-3); rs.n = 0; rs.fpsT = t; }
     $('fps').textContent = `${Math.round(fpsN / fpsAcc)} fps · Bild ${R.dyeW}×${R.dyeH} · Gitter ${R.simW}×${R.simH}` + (source === 'rs' ? ` · Tiefe ${Math.round(rs.fps)} fps` : '');
