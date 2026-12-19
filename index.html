@@ -219,9 +219,6 @@
   </div>
 
   <div class="btns">
-    <button id="bCam">Kamera starten</button>
-    <select id="camSel" title="Kamera wählen" style="width:auto; max-width:150px; margin:0; display:none"></select>
-    <button id="bFile">Video-Datei</button>
     <button id="bReset" title="Fluid und Partikel leeren">Leeren</button>
     <button id="bShot" title="Aktuelles Bild als PNG speichern">Foto</button>
     <button id="bFull">Vollbild</button>
@@ -370,7 +367,7 @@ const GROUPS = [
   '§Eingang',
   ['Quelle (Kamera, Tiefenkamera, Video, Testbild)', true, [
     S_('srcKind', 'Quelle', [['cam', 'Kamera (Webcam)'], ['rs', 'Tiefenkamera (RealSense)'], ['video', 'Video-Datei'], ['test', 'Testbild (Animation)'], ['drops', 'Tropfen & Klang (statt Kamera)']], 'cam'),
-    B_('bCamRestart', 'Kamera neu starten', () => startCamera()),
+    B_('bCamRestart', 'Kamera starten / neu starten', () => startCamera(camChoice())),
     B_('bVideoPick', 'Video-Datei wählen …', () => $('file').click()),
     V_('pvSrc', 'Kamerabild (Standard-Eingang) ansehen', () => 1),
     V_('pvDepth', 'Tiefenbild zum Einstellen ansehen', () => 5),
@@ -1792,9 +1789,11 @@ const RELEVANT = {
   viscRef: p => p.viscLaw !== '0',
 };
 function updateRelevance() {
-  for (const id in RELEVANT) { const row = controls[id] ? controls[id].row : buttons[id] && buttons[id].parentElement;
-    if (row) row.style.display = RELEVANT[id](params) ? '' : 'none'; }
+  for (const id in RELEVANT) { const row = controls[id] ? controls[id].row : buttons[id] && buttons[id].parentElement, on = RELEVANT[id](params);
+    if (row) row.style.display = on ? '' : 'none';
+    for (const c of previews || []) if (c.id === id && c.row) { if (on) c.row.style.removeProperty('display'); else c.row.style.setProperty('display', 'none', 'important'); } }
   for (const id of MIX_IDS) if (controls[id] && controls[id].row) controls[id].row.style.display = 'none';   // stehen im Mischpult
+  { const cr = document.getElementById('camRow'); if (cr) cr.style.display = params.srcKind === 'cam' ? '' : 'none'; }
   if (typeof mixSync === 'function') mixSync();
   if (histRow) histRow.style.display = ['1', '2', '6', '7', '8'].includes(params.pColMode) ? '' : 'none';
 }
@@ -1836,7 +1835,7 @@ function applySource(kind, fromUser) {
   if (params.mRS !== (kind === 'rs')) setControl('mRS', kind === 'rs');
   rsUpdate();
   if (kind === 'rs') { stopStream(); return; }
-  if (kind === 'cam') { if (!stream) startCamera(); else if (source !== 'video') { source = 'video'; havePrev = false; } return; }
+  if (kind === 'cam') { if (!stream) startCamera(IS_MOBILE ? undefined : camChoice()); else if (source !== 'video') { source = 'video'; havePrev = false; } return; }
   stopStream();
   if (kind === 'video') {
     if (video.src && !video.srcObject) { video.play().catch(() => {}); source = 'video'; havePrev = false; }
@@ -4431,7 +4430,8 @@ async function listCameras() {
     const sel = $('camSel'), curId = stream ? stream.getVideoTracks()[0].getSettings().deviceId : '';
     sel.textContent = '';
     cams.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Kamera ' + (i + 1); sel.appendChild(o); });
-    sel.value = curId; sel.style.display = cams.length > 1 ? '' : 'none';
+    if (!cams.length) { const o = document.createElement('option'); o.value = ''; o.textContent = 'Standardkamera'; sel.appendChild(o); }
+    sel.value = curId || (cams[0] ? cams[0].deviceId : '');
   } catch (e) { /* ohne Liste geht es mit der Standardkamera weiter */ }
 }
 let wakeLock = null;
@@ -4461,6 +4461,7 @@ async function startCamera(deviceId) {
     if (IS_MOBILE) $('mobStart').style.display = 'none';
   } catch (e) {
     if (curKind && curKind !== 'cam') return;
+    if (deviceId && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) { try { localStorage.removeItem('fkCam'); } catch (er) { } return startCamera(); }   // gemerkte Kamera fehlt: Standardkamera
     source = 'test';
     statusEl.textContent = 'Kamera nicht verfügbar (' + (e.name || e.message) + '). Testbild läuft.';
     if ($('mHint')) $('mHint').textContent = e.name === 'NotAllowedError' ? 'Kamerazugriff wurde abgelehnt. In den Einstellungen des Browsers für diese Seite erlauben.' : 'Kamera nicht verfügbar (' + (e.name || e.message) + ').';
@@ -4478,6 +4479,11 @@ $('file').addEventListener('change', async e => {
 // ---------------------------------------------------------------- Bedienung
 
 buildUI();
+// Kamera-Auswahl in der Karte „Quelle“ (nur bei Quelle Webcam sichtbar)
+const camRow = document.createElement('div'); camRow.className = 'row wide'; camRow.id = 'camRow';
+camRow.innerHTML = '<label><span class="name">Welche Kamera</span></label><select id="camSel" title="Kamera wählen"><option value="">Standardkamera</option></select>';
+buttons.bCamRestart.parentElement.before(camRow);
+function camChoice() { const v = $('camSel') && $('camSel').value; if (v) return v; try { return localStorage.getItem('fkCam') || undefined; } catch (e) { return undefined; } }
 loadRanges();
 updateRelevance();
 initPresets();
@@ -4510,12 +4516,10 @@ if (IS_MOBILE) {
     const d = document.documentElement; if (document.fullscreenEnabled && d.requestFullscreen) d.requestFullscreen().catch(() => {}); };
   $('mobStart').addEventListener('click', e => { if (e.target === $('mobStart')) $('mGo').click(); });
 }
-$('bCam').onclick = () => { setControl('srcKind', 'cam'); applySource('cam', true); startCamera(); updateRelevance(); saveLast(); };
-$('camSel').onchange = e => startCamera(e.target.value);
+$('camSel').onchange = e => { try { localStorage.setItem('fkCam', e.target.value); } catch (er) { } startCamera(e.target.value); };
 $('bShot').onclick = () => { wantShot = true; };
 { const m = $('morph'), upd = () => { $('oMorph').textContent = +m.value ? (+m.value).toFixed(1) + ' s' : 'sofort'; m.style.setProperty('--p', (m.value / 12 * 100) + '%'); lsSet('fluidkamera.morph', +m.value); };
   const saved = lsGet('fluidkamera.morph'); if (typeof saved === 'number') m.value = saved; m.oninput = upd; upd(); }
-$('bFile').onclick = () => { setControl('srcKind', 'video'); curKind = 'video'; setControl('mRS', false); rsUpdate(); updateRelevance(); saveLast(); $('file').click(); };
 $('bReset').onclick = () => alloc();
 $('bPres').onclick = () => presentMode(true);
 $('fsIcon').onclick = () => presentMode(true);
