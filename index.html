@@ -158,6 +158,11 @@
   body.mobile #panel button, body.mobile #panel select { min-height: 40px; font-size: 15px; }
   body.mobile #panel input[type=range] { height: 32px; }
   body.mobile .card > h2, body.mobile summary { font-size: 14px; padding: 6px 0; }
+  /* Präsentation: nur das Bild */
+  body.present #panel, body.present #show, body.present #pvBox, body.present #pvHist, body.present #perfHud, body.present #mobBar,
+  body.present #rsUI, body.present #mobStart, body.present #ctxMenu { display: none !important; }
+  body.present canvas#c { left: 0 !important; width: 100% !important; }
+  body.nocursor, body.nocursor * { cursor: none !important; }
   #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 24px; text-align: center; font-size: 15px; z-index: 4; }
 </style>
 </head>
@@ -176,6 +181,7 @@
     <button id="bReset" title="Fluid und Partikel leeren">Leeren</button>
     <button id="bShot" title="Aktuelles Bild als PNG speichern">Foto</button>
     <button id="bFull">Vollbild</button>
+    <button id="bPres" title="Vollbild ohne jede Anzeige (Taste P, Esc beendet)">Präsentation</button>
     <button id="bHide">Ausblenden (H)</button>
   </div>
   <input id="file" type="file" accept="video/*" hidden>
@@ -284,7 +290,7 @@ const gradOf = name => GRADIENTS[name].map(([p, c]) => ({ p, c }));
 const GROUPS = [
   ['Ansicht', true, [
     S_('view', 'Ansicht', [['0', 'Komposition (alle aktiven Module)'], ['4', 'Nur Partikel'], ['1', 'Kamera (freigestellt)'],
-      ['2', 'Optical Flow'], ['3', 'Fluid-Geschwindigkeit'], ['6', 'Wärme'], ['7', 'Druck'], ['9', 'Nur Elemente (Tropfen, Gitter …)'], ['10', 'Nur Zeitversatz / Stroboskop'], ['11', 'Magnetfeld'], ['5', 'Tiefenkamera einstellen (Tiefenbild)']], '0'),
+      ['2', 'Optical Flow'], ['3', 'Fluid-Geschwindigkeit'], ['6', 'Wärme'], ['7', 'Druck'], ['9', 'Nur Elemente (Tropfen, Gitter …)'], ['10', 'Nur Zeitversatz / Stroboskop'], ['11', 'Magnetfeld'], ['12', 'Installations-Vorschau (im Raum)'], ['5', 'Tiefenkamera einstellen (Tiefenbild)']], '0'),
     C_('mirror', 'Spiegeln', true),
     R_('viewGain', 'Prüf-Ansichten verstärken (Flow, Geschwindigkeit, Wärme, Druck)', 0.1, 20, 0.1, 1, '×', 1),
     S_('pvCmap', 'Prüf-Ansichten einfärben', [['std', 'Richtung als Farbton / Vorzeichen warm–kalt'], ['inferno', 'Glut (schwarz – rot – gelb)'],
@@ -739,6 +745,26 @@ const GROUPS = [
     S_('elBlend', 'Elemente: Mischart', BLENDS, '0'),
     R_('partAmt', 'Partikel: Anteil', 0, 2, 0.01, 1),
     S_('partBlend', 'Partikel: Mischart', BLENDS, '1'),
+  ]],
+  ['Installation & Ausgabe', false, [
+    V_('pvInst', 'Installations-Vorschau ansehen', () => 12),
+    L_('Vorschau: wie es im Raum wirkt'),
+    S_('instScene', 'Raum', [['hotel', 'Hotelzimmer (über dem Bett)'], ['fair', 'Messe (frei stehendes Exponat)'], ['store', 'Store (Lichtwand hinter der Ware)'],
+      ['lobby', 'Lobby (große Wand, Menschen davor)'], ['plain', 'Nur das Gerät']], 'hotel'),
+    S_('instDev', 'Gerät', [['box', 'Lichtbox: LED-Wand hinter mattem Stoff (pixelfrei)'], ['led', 'LED-Wand (sichtbare Bildpunkte)'], ['screen', 'Bildschirm / Monitor']], 'box'),
+    R_('instPitch', 'LED-Wand: Bildpunkte über die Breite', 24, 480, 1, 160, '', 0),
+    R_('instDiff', 'Lichtbox: Stoff streut (Weichheit)', 0, 1, 0.01, 0.6),
+    R_('instDepth', 'Lichtbox: Abstand Stoff – LEDs (Rand dunkler)', 0, 1, 0.01, 0.35),
+    R_('instSpill', 'Licht fällt auf den Raum', 0, 3, 0.01, 1),
+    R_('instAmb', 'Raumlicht', 0, 1.5, 0.01, 0.35),
+    L_('Ausgabe für das Gerät (wirkt auf das echte Bild)'),
+    C_('outPix', 'Auf das LED-Raster abbilden (ein Bildpunkt je LED)', false),
+    R_('outPixN', 'LED-Raster: Bildpunkte über die Breite', 16, 1920, 1, 192, '', 0),
+    R_('outBright', 'Höchste Helligkeit', 0.1, 1.5, 0.01, 1),
+    R_('outBlack', 'Schwarz anheben (dunkle Stufen der LEDs sichtbar halten)', 0, 0.25, 0.005, 0, '', 3),
+    R_('outGamma', 'Gamma der Ausgabe', 0.4, 2.5, 0.01, 1),
+    R_('outSat', 'Sättigung der Ausgabe (Stoff schluckt Farbe)', 0, 2, 0.01, 1),
+    B_('bPresent', 'Präsentation starten (Vollbild ohne Anzeigen, Taste P)', () => presentMode(true)),
   ]],
   ['Farb-Look (LUT)', false, [
     S_('lutKind', 'Look', [['none', 'aus'], ['film', 'Film (warm, weiche Lichter)'], ['teal', 'Teal & Orange'], ['bleach', 'Bleach Bypass (entsättigt, hart)'],
@@ -1581,7 +1607,8 @@ const RELEVANT = {
   partAmt: p => p.mPart, partBlend: p => p.mPart, elAmt: p => p.mEl, elBlend: p => p.mEl,
   elRad: p => p.elRep > 0, elCohR: p => p.elCoh > 0, elTear: p => p.elCoh > 0, elThr: p => p.elLook === 'drop', elSoft: p => p.elLook === 'drop',
   elShine: p => p.elLook === 'drop', lutDuoA: p => p.lutKind === 'duo', lutDuoB: p => p.lutKind === 'duo', bLutFile: p => p.lutKind === 'file',
-  lutAmt: p => p.lutKind !== 'none', elColor: p => p.elCol === 'one', elFilm: p => p.elCol === 'film',
+  lutAmt: p => p.lutKind !== 'none',
+  instPitch: p => p.instDev === 'led', instDiff: p => p.instDev === 'box', instDepth: p => p.instDev === 'box', outPixN: p => p.outPix, elColor: p => p.elCol === 'one', elFilm: p => p.elCol === 'film',
   pGradSrc: p => ['1', '2', '6', '7', '8'].includes(p.pColMode),
   pGrad: p => ['1', '2', '6', '7', '8'].includes(p.pColMode) && p.pGradSrc === '1',
   pSpdMax: p => p.pColMode === '2' || p.pColMode === '5',
@@ -2699,6 +2726,122 @@ void main(){
     else acc = vec4(max(acc.rgb, s.rgb*w), max(acc.a, s.a*w));
   }
   o = acc;
+}`,
+  // Ausgabe: fertiges Bild an das Gerät anpassen
+  present: `uniform sampler2D uSrc; uniform vec2 uPix; uniform float uPixOn, uBri, uBlack, uGam, uSat;
+void main(){
+  vec2 uv = uPixOn > 0.5 ? (floor(vUv*uPix) + 0.5)/uPix : vUv;
+  vec3 c = uPixOn > 0.5 ? textureLod(uSrc, uv, log2(max(1., float(textureSize(uSrc,0).x)/uPix.x))).rgb : texture(uSrc, uv).rgb;
+  c = pow(max(c, 0.), vec3(1./uGam));
+  c = mix(vec3(dot(c, vec3(0.299,0.587,0.114))), c, uSat);
+  c = uBlack + (1. - uBlack)*clamp(c*uBri, 0., 1.);
+  o = vec4(c, 1.);
+}`,
+  // Installations-Vorschau: das fertige Bild in einem gezeichneten Raum, als Lichtbox, LED-Wand oder Bildschirm
+  inst: `uniform sampler2D uSrc; uniform int uScene, uDev; uniform float uAsp, uSrcAsp, uPitch, uDiff, uDepthB, uSpill, uAmb, uTime;
+float rbox(vec2 p, vec2 c, vec2 h, float r){ vec2 d = abs(p - c) - h + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); }
+vec4 R;          // Gerät: Mitte xy, halbe Größe zw (in Bildhöhen, x mit Seitenverhältnis)
+vec3 lightAt(vec2 p, float k){          // Licht, das von der Fläche an diesen Punkt fällt (weich, nimmt mit dem Abstand ab)
+  vec2 q = clamp((p - R.xy)/(2.*R.zw) + 0.5, 0., 1.);
+  float d = max(rbox(p, R.xy, R.zw, 0.), 0.);
+  vec3 c = textureLod(uSrc, q, 6.).rgb*0.6 + textureLod(uSrc, vec2(0.5), 10.).rgb*0.4;
+  return c*k*exp(-d/(0.18 + 0.25*R.w))*uSpill;
+}
+vec3 device(vec2 p, out float inside){
+  vec2 q = (p - R.xy)/(2.*R.zw) + 0.5;
+  float sd = rbox(p, R.xy, R.zw, 0.004);
+  inside = step(sd, 0.);
+  if(uDev==0){                         // Lichtbox: Stoff streut, Rand fällt ab, feines Gewebe
+    float lod = uDiff*6.5;
+    vec3 c = mix(textureLod(uSrc, q, lod).rgb, textureLod(uSrc, q, lod + 1.5).rgb, 0.5);
+    vec2 e = min(q, 1. - q)*vec2(uSrcAsp, 1.);
+    float edge = smoothstep(0., 0.02 + 0.2*uDepthB, min(e.x, e.y));
+    c *= mix(0.55, 1., edge)*1.08;
+    c *= 0.97 + 0.03*hash(floor(p*900.));
+    float frame = smoothstep(0.0, 0.004, sd + 0.006) - smoothstep(0.004, 0.006, sd + 0.006);
+    return mix(c, vec3(0.75), frame*0.6);
+  }
+  if(uDev==1){                         // LED-Wand: Bildpunkte als Leuchtpunkte, dazwischen schwarz
+    vec2 N = vec2(uPitch, floor(uPitch/uSrcAsp + 0.5));
+    vec2 cell = (floor(q*N) + 0.5)/N, f = fract(q*N) - 0.5;
+    vec3 c = textureLod(uSrc, cell, log2(max(1., float(textureSize(uSrc,0).x)/N.x))).rgb;
+    float dot_ = smoothstep(0.42, 0.22, length(f));
+    return c*dot_*1.6 + c*0.08;
+  }
+  vec3 c = texture(uSrc, q).rgb;      // Bildschirm: scharf, schwarzer Rand, Glas spiegelt leicht
+  float bez = step(-0.008, sd);
+  c = mix(c, vec3(0.02), bez);
+  c += vec3(0.05)*smoothstep(0.35, 0.0, abs(q.x - q.y*0.6 - 0.15))*(1. - bez);
+  return c;
+}
+float person(vec2 p, vec2 at, float h){    // Silhouette: Kopf und Körper
+  float head = length((p - at - vec2(0., h*0.88))*vec2(1., 0.9)) - h*0.09;
+  float body = rbox(p, at + vec2(0., h*0.42), vec2(h*0.13, h*0.4), h*0.1);
+  return min(head, body);
+}
+void main(){
+  vec2 p = vec2(vUv.x*uAsp, vUv.y);       // Bildhöhen-Einheiten
+  float W = uAsp, floorY = 0.2;
+  vec3 wall, flo; float refl = 0.;
+  // Gerät und Raum
+  if(uScene==0){ R = vec4(W*0.5, 0.66, 0.0, 0.17); wall = vec3(0.62,0.53,0.43); flo = vec3(0.30,0.24,0.20); floorY = 0.18; }
+  else if(uScene==1){ R = vec4(W*0.5, 0.56, 0.0, 0.33); wall = vec3(0.10,0.11,0.13); flo = vec3(0.22,0.22,0.24); refl = 0.35; }
+  else if(uScene==2){ R = vec4(W*0.5, 0.6, 0.0, 0.27); wall = vec3(0.86,0.85,0.82); flo = vec3(0.72,0.71,0.69); refl = 0.18; floorY = 0.16; }
+  else if(uScene==3){ R = vec4(W*0.5, 0.6, 0.0, 0.36); wall = vec3(0.34,0.32,0.30); flo = vec3(0.16,0.15,0.15); refl = 0.25; floorY = 0.14; }
+  else { R = vec4(W*0.5, 0.5, 0.0, 0.42); wall = vec3(0.02); flo = vec3(0.02); floorY = -1.; }
+  R.z = R.w*uSrcAsp;
+  if(R.z > W*0.46){ R.zw *= W*0.46/R.z; }
+  vec3 c;
+  bool isFloor = p.y < floorY;
+  float amb = uAmb;
+  if(!isFloor){
+    c = wall*amb*(0.75 + 0.25*p.y) + wall*lightAt(p, 1.);
+    if(uScene==2) c += vec3(1.)*0.35*amb*smoothstep(0.02, 0., abs(p.y - 0.97));           // Lichtleiste an der Decke
+  } else {
+    float d = floorY - p.y;
+    c = flo*amb*(0.6 + 0.6*d) + flo*lightAt(vec2(p.x, floorY + d*0.5), 0.8);
+    if(refl > 0.){                                                                    // glänzender Boden spiegelt die Fläche
+      vec2 m = vec2(p.x, 2.*floorY - p.y + 0.02); float ins; vec3 dv = device(m, ins);
+      c += dv*ins*refl*exp(-d*6.);
+    }
+  }
+  // Einrichtung
+  if(uScene==0){
+    float head = rbox(p, vec2(W*0.5, 0.33), vec2(0.36, 0.11), 0.01);              // Kopfteil
+    if(head < 0.){ c = vec3(0.18,0.12,0.08)*amb*1.6 + vec3(0.18,0.12,0.08)*lightAt(p, 1.2); }
+    float bed = rbox(p, vec2(W*0.5, 0.15), vec2(0.42, 0.09), 0.02);               // Bett
+    if(bed < 0.){ vec3 lin = vec3(0.9,0.88,0.84); c = lin*amb*(0.7 + 0.5*(p.y - 0.06)) + lin*lightAt(p, 0.9); }
+    for(int i = 0; i < 2; i++){                                                    // Nachttischlampen
+      vec2 lp = vec2(W*0.5 + (i==0 ? -0.55 : 0.55), 0.36);
+      c += vec3(1.,0.72,0.42)*0.55*amb*exp(-length(p - lp)/0.07);
+      if(rbox(p, lp + vec2(0., -0.12), vec2(0.07, 0.08), 0.01) < 0.) c = vec3(0.14,0.1,0.07)*amb*2.;
+    }
+  }
+  if(uScene==2){                                                                   // Podeste mit Ware
+    for(int i = 0; i < 3; i++){
+      vec2 bp = vec2(W*0.5 + (float(i) - 1.)*0.55, 0.1);
+      if(rbox(p, bp, vec2(0.14, 0.1), 0.005) < 0.) c = vec3(0.95)*amb*1.1 + lightAt(p, 0.5)*0.9;
+      if(rbox(p, bp + vec2(0., 0.15), vec2(0.035, 0.05 + 0.02*float(i)), 0.01) < 0.) c = vec3(0.2,0.2,0.22)*amb + lightAt(p, 0.6)*0.4;
+    }
+  }
+  // die Fläche selbst
+  float ins; vec3 dv = device(p, ins);
+  c = mix(c, dv, ins);
+  if(uScene==1){                                                                   // Ständer unter dem Exponat
+    if(rbox(p, vec2(R.x, (floorY + R.y - R.w)*0.5), vec2(0.015, (R.y - R.w - floorY)*0.5), 0.) < 0.) c = vec3(0.05);
+  }
+  // Menschen davor (Messe, Lobby): dunkel, mit Licht von der Fläche am Rand
+  if(uScene==1 || uScene==3){
+    for(int i = 0; i < 4; i++){
+      float fi = float(i);
+      vec2 at = vec2(W*(0.18 + 0.22*fi) + 0.04*sin(uTime*0.3 + fi*2.1), uScene==1 ? 0.02 : 0.0);
+      float h = (uScene==1 ? 0.42 : 0.5) + 0.05*sin(fi*1.7);
+      float sd = person(p, at, h);
+      if(sd < 0.) c = vec3(0.015) + lightAt(p, 1.)*0.12*smoothstep(-0.012, 0., sd);
+    }
+  }
+  o = vec4(c, 1.);
 }`,
   // Elemente: Anfangsverteilung (xy = Ort, zw = eigener Platz)
   elInit: `uniform int uMode, uN, uMaskSel; uniform float uSeed, uAsp;
@@ -3863,7 +4006,7 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
+    for (const k of ['final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
   }
@@ -4035,6 +4178,7 @@ $('bShot').onclick = () => { wantShot = true; };
   const saved = lsGet('fluidkamera.morph'); if (typeof saved === 'number') m.value = saved; m.oninput = upd; upd(); }
 $('bFile').onclick = () => { setControl('srcKind', 'video'); curKind = 'video'; setControl('mRS', false); rsUpdate(); updateRelevance(); saveLast(); $('file').click(); };
 $('bReset').onclick = () => alloc();
+$('bPres').onclick = () => presentMode(true);
 $('bFull').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).catch(() => {}); };
 let resizeTimer = 0;
 const togglePanel = () => { $('panel').classList.toggle('hidden'); clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { alloc(); if (mapEditing) mapLayout(); }, 60); };
@@ -4043,7 +4187,9 @@ addEventListener('keydown', e => {
   if (mapEditing) { mapKey(e); return; }
   if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  if (e.key === 'h' || e.key === 'H') togglePanel();
+  if (e.key === 'h' || e.key === 'H') { if (presenting) presentMode(false); else togglePanel(); }
+  if (e.key === 'p' || e.key === 'P') presentMode(!presenting);
+  if (e.key === 'Escape' && presenting) presentMode(false);
   if (e.key === 'ArrowRight') stepPreset(1);
   if (e.key === 'ArrowLeft') stepPreset(-1);
 });
@@ -4767,7 +4913,7 @@ function setPreview(v, how) {
   else { if ((params.view | 0) === v) setControl('view', '0'); if (pipView === v) pipView = null; }
   refreshPreviews(); saveLast();
 }
-const PV_NAMES = { 1: 'Kamerabild', 2: 'Optical Flow', 3: 'Fluid-Geschwindigkeit', 4: 'Nur Partikel', 5: 'Tiefenbild', 6: 'Wärme', 7: 'Druck', 9: 'Elemente', 10: 'Zeitversatz', 11: 'Magnetfeld' };
+const PV_NAMES = { 1: 'Kamerabild', 2: 'Optical Flow', 3: 'Fluid-Geschwindigkeit', 4: 'Nur Partikel', 5: 'Tiefenbild', 6: 'Wärme', 7: 'Druck', 9: 'Elemente', 10: 'Zeitversatz', 11: 'Magnetfeld', 12: 'Installation' };
 function pipButtons(rect) {             // Knöpfe am Bild: Vorschau schließen oder groß machen; bei großer Ansicht zurück
   let el = $('pvBox');
   if (!el) {
@@ -5129,6 +5275,39 @@ function magParticles(dt) {
   return true;
 }
 
+// ---------------------------------------------------------------- Ausgabe und Installations-Vorschau
+function setupPresent() {
+  const p = params, N = Math.max(4, p.outPixN | 0);
+  use(P.present); tex('uSrc', R.final); f1('uPixOn', p.outPix ? 1 : 0); f2('uPix', N, Math.max(1, Math.round(N / R.aspect)));
+  f1('uBri', p.outBright); f1('uBlack', p.outBlack); f1('uGam', p.outGamma); f1('uSat', p.outSat);
+}
+function setupInst(now) {
+  const p = params;
+  use(P.inst); tex('uSrc', R.final); i1('uScene', ['hotel', 'fair', 'store', 'lobby', 'plain'].indexOf(p.instScene)); i1('uDev', ['box', 'led', 'screen'].indexOf(p.instDev));
+  f1('uAsp', R.aspect); f1('uSrcAsp', R.aspect); f1('uPitch', p.instPitch); f1('uDiff', p.instDiff); f1('uDepthB', p.instDepth);
+  f1('uSpill', p.instSpill); f1('uAmb', p.instAmb); f1('uTime', now % 1000);
+}
+
+// ---------------------------------------------------------------- Präsentation
+// Vollbild ohne jede Anzeige: Regler, Vorschau, Knöpfe, Leistung und Zeiger verschwinden. P oder Esc beendet.
+let presenting = false, presentCursorT = 0;
+function presentMode(on) {
+  presenting = on;
+  document.body.classList.toggle('present', on);
+  if (on) { pipView = null; refreshPreviews(); }
+  const d = document;
+  if (on && !d.fullscreenElement && d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {});
+  if (!on && d.fullscreenElement) d.exitFullscreen().catch(() => {});
+  clearTimeout(resizeTimer); resizeTimer = setTimeout(() => alloc(), 120);
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && presenting) presentMode(false); });
+canvas.addEventListener('dblclick', () => { if (presenting) presentMode(false); });      // Doppelklick / Doppeltipp beendet
+addEventListener('pointermove', () => {
+  if (!presenting) return;
+  document.body.classList.remove('nocursor'); clearTimeout(presentCursorT);
+  presentCursorT = setTimeout(() => presenting && document.body.classList.add('nocursor'), 1500);
+});
+
 // ---------------------------------------------------------------- Farb-Look (3D-LUT)
 // Eingebaute Looks werden als Tabelle (33³) gerechnet; eine eigene .cube-Datei (Resolve, Premiere, Photoshop …) wird
 // gelesen und genauso benutzt. Die Tabelle wird am Ende des Zusammensetzens auf das fertige Bild angewandt.
@@ -5330,7 +5509,10 @@ function step(now) {
   }
 
   const tx = 1 / R.simW, ty = 1 / R.simH;
-  const view = mapEditing ? 8 : params.view | 0;
+  const instView = !mapEditing && (params.view | 0) === 12;          // Installations-Vorschau: wie die Komposition rechnen
+  const view = mapEditing ? 8 : instView ? 0 : params.view | 0;
+  const outAdj = !mapEditing && (params.outPix || params.outBright !== 1 || params.outBlack !== 0 || params.outGamma !== 1 || params.outSat !== 1);
+  const toFinal = instView || pipView === 12 || outAdj;
   if ((params.bound | 0) !== R.wrapMode) applyWrap(params.bound | 0);
 
   // 1.–5. Geschwindigkeitsfeld, optional in Unterschritten (ruhiger bei schnellen Bewegungen)
@@ -5564,14 +5746,24 @@ function step(now) {
     i1('uDlOn', dlOn && !only && !tOnly ? 1 : 0); tex('uDl', dlOn ? R.dl : R.pc); i1('uDlMode', P_.dlBlend | 0); f1('uDlAmt', P_.dlAmt);
     i1('uElOn', elOn && !only && !tOnly ? 1 : 0); tex('uEl', elOn ? R.el : R.pc); i1('uElMode', P_.elBlend | 0); f1('uElAmt', P_.elAmt);
     i1('uTimeOn', timeOn && !only ? 1 : 0); tex('uTime3', timeOn ? R.t3d : R.pc); i1('uTMode', P_.tBlend | 0); f1('uTAmt', P_.tAmt);
-    if (!special) draw(null);
+    if (!special) {
+      if (toFinal) {                            // erst in ein Bild, dann ans Gerät angepasst (oder in die Vorschau)
+        if (!R.final || R.final.w !== canvas.width || R.final.h !== canvas.height) {
+          free(R.final); R.final = target(canvas.width, canvas.height, false);
+          gl.bindTexture(gl.TEXTURE_2D, R.final.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        }
+        draw(R.final); gl.bindTexture(gl.TEXTURE_2D, R.final.tex); gl.generateMipmap(gl.TEXTURE_2D);
+        if (instView) { setupInst(now); draw(null); }
+        else { setupPresent(); draw(null); }
+      } else draw(null);
+    }
     else {                                    // Nur Elemente / Nur Zeitversatz: diese Ebene allein zeigen
       const on = view === 9 ? elOn : dlOn, t = view === 9 ? R.el : R.dl;
       use(P.scale); tex('uSrc', on && t ? t : R.pc); f1('uK', on && t ? 1 : 0); draw(null);
     }
   }
   // Vorschau nebenher (Bild im Bild, rechts unten): die Ausgabe eines Moduls neben dem ganzen Bild
-  if (pipView !== null && pipView !== view && !mapEditing) {
+  if (pipView !== null && pipView !== view && !mapEditing && !presenting && !(instView && pipView === 12)) {
     const W = canvas.width, H = canvas.height, w = Math.round(W * 0.3), h = Math.round(w * H / W), m = Math.round(Math.min(W, H) * 0.02);
     const x = W - w - m, y = IS_MOBILE ? H - h - Math.round(H * 0.07) : m;     // am Handy oben (unten liegt die Leiste)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -5579,6 +5771,7 @@ function step(now) {
     gl.scissor(x, y, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
     if (pipView === 4) { use(P.scale); tex('uSrc', PT && P_.mPart ? R.pc : R.frame); f1('uK', PT && P_.mPart ? 1 : 0); }
     else if (pipView === 9) { use(P.scale); tex('uSrc', elOn ? R.el : R.pc); f1('uK', elOn ? 1 : 0); }
+    else if (pipView === 12 && R.final) setupInst(now);
     else if (pipView === 10) { use(P.scale); tex('uSrc', dlOn && R.dl ? R.dl : R.pc); f1('uK', dlOn && R.dl ? 1 : 0); }
     else setupDisplay(pipView);
     gl.viewport(x, y, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
