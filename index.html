@@ -189,6 +189,12 @@
   .mixExtra { grid-column: 1 / -1; margin-bottom: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: inherit; }
   .mixExtra > .row { grid-column: 1 / -1; }
   #instH { position: fixed; inset: 0; pointer-events: none; z-index: 6; display: none; }
+  #instH svg { position: fixed; pointer-events: none; overflow: visible; }
+  #instH .ih.act { background: rgba(255,211,107,0.8); width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+  #instH .ih.other { width: 14px; height: 14px; margin: -7px 0 0 -7px; opacity: 0.7; }
+  .surfs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .surfs button { padding: 4px 9px; font-size: 12px; }
+  .surfs button.on { background: #17324a; border-color: var(--accent); color: #fff; }
   #instH .ih { position: fixed; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid #fff; background: rgba(95,178,255,0.55);
     box-shadow: 0 0 0 2px rgba(0,0,0,0.5); pointer-events: auto; cursor: grab; touch-action: none; }
   /* Präsentation: nur das Bild */
@@ -284,6 +290,7 @@ const B_ = (id, label, fn) => ({ id, label, type: 'button', fn });
 const D_ = (id, label, def, fmt, back = false) => ({ id, label, type: 'pad', def, fmt, back });
 const E_ = (id, label, def, max = 3) => ({ id, label, type: 'env', def: { m: 0, ...def }, max });
 const Q_ = (id, label, def) => ({ id, label, type: 'quad', def });
+const U_ = (id, label, def) => ({ id, label, type: 'surf', def });        // mehrere Flächen (je vier Ecken) im Raumfoto
 const Z_ = (id, label) => ({ id, label, type: 'palette' });
 const H_ = (id, label) => ({ id, label, type: 'hist' });
 const L_ = label => ({ id: '_l' + label, label, type: 'heading' });
@@ -805,7 +812,14 @@ const GROUPS = [
       ['fair', 'Messe: zwei frei stehende Stelen'], ['store', 'Store: hohe Lichtwände links und rechts der Ware'], ['photo', 'Eigenes Raumfoto (Ecken auf das Foto setzen)'],
       ['plain', 'Nur das Gerät (Hochformat)']], 'lobby'),
     B_('bInstPhoto', 'Raumfoto laden …', () => instPhotoPick()),
-    Q_('instQ', 'Wo die Fläche im Foto liegt (die vier Ecken im Bild ziehen)', [{ x: 0.38, y: 0.08 }, { x: 0.62, y: 0.08 }, { x: 0.62, y: 0.92 }, { x: 0.38, y: 0.92 }]),
+    U_('instSurf', 'Flächen im Foto (Ecken im großen Bild ziehen)', [{ q: [{ x: 0.38, y: 0.08 }, { x: 0.62, y: 0.08 }, { x: 0.62, y: 0.92 }, { x: 0.38, y: 0.92 }] }]),
+    S_('instMap', 'Bild auf die Flächen verteilen', [['pos', 'Nach Lage im Raum: ein durchgehendes Bild, Lücken wie im Foto'], ['row', 'Der Reihe nach: Flächen direkt aneinander (von links nach rechts)'],
+      ['same', 'Jede Fläche zeigt das ganze Bild']], 'pos'),
+    L_('Kacheln je Fläche (z. B. LED-Module oder Bildschirme mit Abstand)'),
+    R_('instTX', 'Kacheln nebeneinander', 1, 16, 1, 1, '', 0),
+    R_('instTY', 'Kacheln übereinander', 1, 16, 1, 1, '', 0),
+    R_('instGX', 'Abstand waagerecht (Anteil einer Kachel)', 0, 1, 0.005, 0.05, '', 3),
+    R_('instGY', 'Abstand senkrecht (Anteil einer Kachel)', 0, 1, 0.005, 0.05, '', 3),
     S_('instDev', 'Gerät', [['box', 'Lichtbox: LED-Wand hinter mattem Stoff (pixelfrei)'], ['led', 'LED-Wand (sichtbare Bildpunkte)'], ['screen', 'Bildschirm / Monitor']], 'box'),
     R_('instPitch', 'LED-Wand: Bildpunkte über die Breite', 24, 480, 1, 160, '', 0),
     R_('instDiff', 'Lichtbox: Stoff streut (Weichheit)', 0, 1, 0.01, 0.6),
@@ -988,6 +1002,7 @@ function migrateAdv(st) {
 }
 function migrateSmall0(st) {
   if (st.instScene === 'hotel') st = { ...st, instScene: 'lobby' };
+  if (st.instQ && !st.instSurf) { st = { ...st, instSurf: [{ q: st.instQ }] }; delete st.instQ; }
   if ('expoSrc' in st) {                // Zwischenstand mit einer Auswahl -> einzelne Schalter
     const e = st.expoSrc, has = k => e === 'all' || String(e).split('+').includes(k);
     st = { ...st, expoCam: has('cam'), expoFluid: has('fluid'), expoPart: has('part'), expoEl: has('el') }; delete st.expoSrc;
@@ -1177,7 +1192,7 @@ function harmonizeAll() {              // alle Ebenen auf die Palette: Tinte Hau
   statusEl.textContent = 'Alle Ebenen nutzen jetzt die Farbharmonie. Tinte färbt erst, wenn „Tinte: Farbe“ eingeschaltet ist.';
 }
 function readControl(c) {
-  if (c.type === 'gradient' || c.type === 'pad' || c.type === 'env' || c.type === 'module' || c.type === 'quad' || c.type === 'span') { params[c.id] = c.value; return; }
+  if (c.type === 'gradient' || c.type === 'pad' || c.type === 'env' || c.type === 'module' || c.type === 'quad' || c.type === 'span' || c.type === 'surf') { params[c.id] = c.value; return; }
   const el = c.el;
   params[c.id] = c.type === 'check' ? el.checked : c.type === 'range' ? c.sign * el.value : el.value;
   if (c.type !== 'range') return;
@@ -1197,6 +1212,11 @@ function setControl(id, v) {
   if (c.type === 'pad') {
     c.value = v && typeof v.x === 'number' ? { x: v.x, y: v.y, back: !!v.back } : clone(c.def);
     params[id] = c.value; c.render(); return;
+  }
+  if (c.type === 'surf') {
+    const okQ = q => Array.isArray(q) && q.length === 4 && q.every(p => p && isFinite(p.x) && isFinite(p.y));
+    c.value = Array.isArray(v) && v.length && v.every(s => s && okQ(s.q)) ? v.slice(0, 8).map(s => ({ q: s.q.map(p => ({ x: +p.x, y: +p.y })) })) : clone(c.def);
+    params[id] = c.value; if (c.render) c.render(); return;
   }
   if (c.type === 'quad') {
     c.value = Array.isArray(v) && v.length === 4 && v.every(p => p && isFinite(p.x) && isFinite(p.y)) ? v.map(p => ({ x: +p.x, y: +p.y })) : clone(c.def);
@@ -1502,6 +1522,31 @@ function buildEnv(c, row) {
 }
 
 // Mapping-Vorschau: wo die vier Ecken im Kamerabild liegen
+var instActive = 0;          // welche Fläche gerade bearbeitet wird
+function buildSurf(c, row) {
+  c.value = clone(c.def); params[c.id] = c.value;
+  const label = document.createElement('label'); const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = c.label;
+  const out = document.createElement('output'); label.append(nm, out);
+  const box = document.createElement('div'); box.className = 'surfs';
+  row.append(label, box);
+  const newSurf = () => {                 // neue Fläche: rechts neben der letzten, gleich groß
+    const L = c.value[c.value.length - 1].q, w = Math.max(...L.map(p => p.x)) - Math.min(...L.map(p => p.x));
+    return { q: L.map(p => ({ x: +Math.min(1, p.x + w * 1.25).toFixed(4), y: p.y })) };
+  };
+  c.render = () => {
+    instActive = Math.min(instActive, c.value.length - 1);
+    box.innerHTML = '';
+    c.value.forEach((s, i) => { const b = document.createElement('button'); b.textContent = 'Fläche ' + (i + 1); b.className = i === instActive ? 'on' : '';
+      b.onclick = () => { instActive = i; c.render(); instHandles(); }; box.appendChild(b); });
+    const add = document.createElement('button'); add.textContent = '+ Fläche'; add.disabled = c.value.length >= 8;
+    add.onclick = () => { setControl(c.id, [...c.value, newSurf()]); instActive = c.value.length - 1; c.render(); instHandles(); saveLast(); };
+    const del = document.createElement('button'); del.textContent = '− entfernen'; del.disabled = c.value.length <= 1;
+    del.onclick = () => { const v = c.value.filter((s, i) => i !== instActive); setControl(c.id, v); c.render(); instHandles(); saveLast(); };
+    box.append(add, del);
+    out.textContent = c.value.length + (c.value.length === 1 ? ' Fläche' : ' Flächen');
+  };
+  c.render();
+}
 function buildQuad(c, row) {
   c.value = clone(c.def); params[c.id] = c.value;
   const label = document.createElement('label'); const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = c.label;
@@ -1577,6 +1622,7 @@ function buildUI() {
       if (c.type === 'env') { row.classList.add('wide'); buildEnv(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'span') { buildSpan(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'quad') { row.classList.add('wide'); buildQuad(c, row); controls[c.id] = c; body.appendChild(row); continue; }
+      if (c.type === 'surf') { row.classList.add('wide'); buildSurf(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'range') {
         el = document.createElement('input'); el.type = 'range'; el.min = c.min; el.max = c.max; el.step = c.step; el.value = Math.abs(c.def);
         c.sign = c.def < 0 ? -1 : 1; c.crazy = CRAZY[c.id];
@@ -1663,7 +1709,8 @@ const RELEVANT = {
   elRad: p => p.elRep > 0, elCohR: p => p.elCoh > 0, elTear: p => p.elCoh > 0, elThr: p => p.elLook === 'drop', elSoft: p => p.elLook === 'drop',
   elShine: p => p.elLook === 'drop', lutDuoA: p => p.lutKind === 'duo', lutDuoB: p => p.lutKind === 'duo', bLutFile: p => p.lutKind === 'file',
   lutAmt: p => p.lutKind !== 'none',
-  instPitch: p => p.instDev === 'led', bInstPhoto: p => p.instScene === 'photo', instQ: p => p.instScene === 'photo', instDiff: p => p.instDev === 'box', instDepth: p => p.instDev === 'box', outPixN: p => p.outPix, elColor: p => p.elCol === 'one', elFilm: p => p.elCol === 'film',
+  instPitch: p => p.instDev === 'led', bInstPhoto: p => p.instScene === 'photo', instSurf: p => p.instScene === 'photo', instMap: p => p.instScene === 'photo',
+  instGX: p => p.instTX > 1, instGY: p => p.instTY > 1, instDiff: p => p.instDev === 'box', instDepth: p => p.instDev === 'box', outPixN: p => p.outPix, elColor: p => p.elCol === 'one', elFilm: p => p.elCol === 'film',
   pGradSrc: p => ['1', '2', '6', '7', '8'].includes(p.pColMode),
   pGrad: p => ['1', '2', '6', '7', '8'].includes(p.pColMode) && p.pGradSrc === '1',
   pSpdMax: p => p.pColMode === '2' || p.pColMode === '5',
@@ -2811,11 +2858,19 @@ void main(){
 }`,
   // Installations-Vorschau: das fertige Bild in einem gezeichneten Raum, als Lichtbox, LED-Wand oder Bildschirm
   inst: `uniform sampler2D uSrc, uPhoto; uniform int uScene, uDev, uHasPhoto; uniform float uAsp, uSrcAsp, uPitch, uDiff, uDepthB, uSpill, uAmb, uTime;
-uniform mat3 uHinv; uniform vec2 uPhotoS;
+uniform mat3 uHinvA[8]; uniform vec4 uSrcR[8]; uniform float uSurfA[8]; uniform int uNS; uniform vec2 uPhotoS, uTiles, uGap;
+// Kacheln: Lage q (0..1) auf der Fläche -> 1 auf einer Kachel, 0 im Abstand dazwischen (das Bild läuft über die Lücken weiter)
+float tileMask(vec2 q){
+  vec2 t = q*uTiles, f = fract(t);
+  vec2 cellW = 1./(1. + uGap);                      // Kachel ist um den Abstand kleiner als ihre Zelle
+  vec2 g = 0.5*(1. - cellW)*vec2(uTiles.x > 1.5 ? 1. : 0., uTiles.y > 1.5 ? 1. : 0.);
+  vec2 inside = step(g, f)*step(f, 1. - g);
+  return inside.x*inside.y;
+}
 float rbox(vec2 p, vec2 c, vec2 h, float r){ vec2 d = abs(p - c) - h + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); }
 // Flächen (bodentief, Hochformat): bis zu 3, gemeinsam zeigen sie ein zusammenhängendes Bild
-int NP; vec4 PR[3]; float floorY, ceilY;
+int NP; vec4 PR[3]; float floorY, ceilY; vec2 gScale;     // gScale: wie weit das Quellbild je Flächeneinheit reicht
 void setLayout(float W){
   floorY = 0.13; ceilY = 0.9;
   if(uScene==0){ NP = 3; for(int i = 0; i < 3; i++) PR[i] = vec4(W*0.5 + (float(i) - 1.)*0.42, (floorY + ceilY)*0.5, 0.15, (ceilY - floorY)*0.5); }
@@ -2841,7 +2896,7 @@ vec3 look(vec2 su, vec2 q, float aspP, float sd){   // Gerät an der Stelle q (0
     float n = max(4., uPitch/float(NP));
     vec2 N = vec2(n, floor(n/aspP + 0.5));
     vec2 cell = (floor(q*N) + 0.5)/N, f = fract(q*N) - 0.5;
-    vec3 c = textureLod(uSrc, su + (cell - q)*vec2(min(1., float(NP)*PR[0].z/PR[0].w/uSrcAsp)/float(NP), 1.), log2(max(1., float(textureSize(uSrc,0).y)/N.y))).rgb;
+    vec3 c = textureLod(uSrc, su + (cell - q)*gScale, log2(max(1., float(textureSize(uSrc,0).y)/N.y*gScale.y))).rgb;
     return c*smoothstep(0.42, 0.22, length(f))*1.6 + c*0.08;
   }
   vec3 c = texture(uSrc, su).rgb;      // Bildschirm: scharf, schmaler schwarzer Rand, Glas spiegelt leicht
@@ -2852,7 +2907,8 @@ vec3 panels(vec2 p, out float inside){
   inside = 0.;
   for(int i = 0; i < 3; i++){ if(i >= NP) break;
     float sd = rbox(p, PR[i].xy, PR[i].zw, 0.003);
-    if(sd < 0.){ inside = 1.; vec2 q = (p - PR[i].xy)/(2.*PR[i].zw) + 0.5; return look(srcUV(i, q), q, PR[i].z/PR[i].w, sd); }
+    if(sd < 0.){ vec2 q = (p - PR[i].xy)/(2.*PR[i].zw) + 0.5; if(tileMask(q) < 0.5) return vec3(0.);
+      inside = 1.; return look(srcUV(i, q), q, PR[i].z/PR[i].w, sd); }
   }
   return vec3(0.);
 }
@@ -2875,21 +2931,23 @@ void main(){
   if(uScene==4){
     vec2 pu = (vUv - 0.5)*uPhotoS + 0.5;
     vec3 ph = uHasPhoto==1 ? texture(uPhoto, vec2(pu.x, 1. - pu.y)).rgb : vec3(0.08 + 0.04*step(0.5, fract((vUv.x*uAsp + vUv.y)*12.)));
-    vec3 hq = uHinv*vec3(vUv.x, 1. - vUv.y, 1.); vec2 q = hq.xy/hq.z; q.y = 1. - q.y;
-    float aspP = uSrcAsp*0.35;
-    vec2 e = abs(q - 0.5) - 0.5;
-    if(hq.z > 0. && max(e.x, e.y) < 0.){
-      float ap = aspP, sx = min(1., ap/uSrcAsp);
-      vec2 su = vec2(0.5 + (q.x - 0.5)*sx, q.y);
-      NP = 1; PR[0] = vec4(0.5, 0.5, 0.5*ap, 0.5);
-      o = vec4(look(su, q, ap, max(e.x, e.y)*0.5), 1.); return;
+    vec3 glow = vec3(0.);
+    for(int i = 0; i < 8; i++){ if(i >= uNS) break;
+      vec3 hq = uHinvA[i]*vec3(vUv, 1.); vec2 q = hq.xy/hq.z;
+      vec2 e = abs(q - 0.5) - 0.5;
+      vec2 su = uSrcR[i].xy + clamp(q, 0., 1.)*uSrcR[i].zw;
+      if(hq.z > 0. && max(e.x, e.y) < 0. && tileMask(q) > 0.5){
+        NP = 1; PR[0] = vec4(0.5, 0.5, 0.5*uSurfA[i], 0.5); gScale = uSrcR[i].zw;
+        o = vec4(look(su, q, uSurfA[i], max(e.x, e.y)*0.5), 1.); return;
+      }
+      float d = hq.z > 0. ? length(max(e, 0.)) : 9.;
+      glow += textureLod(uSrc, su, 6.).rgb*exp(-d/0.35);
     }
-    float d = length(max(e, 0.));
-    vec3 g = textureLod(uSrc, clamp(vec2(0.5 + (clamp(q.x, 0., 1.) - 0.5)*0.35, clamp(q.y, 0., 1.)), 0., 1.), 6.).rgb*exp(-d/0.35)*uSpill;
-    o = vec4(ph*(uAmb*2.) + ph*g*1.6, 1.); return;
+    o = vec4(ph*(uAmb*2.) + ph*glow*uSpill*1.6, 1.); return;
   }
   vec2 p = vec2(vUv.x*uAsp, vUv.y);
   float W = uAsp; setLayout(W);
+  gScale = vec2(min(1., float(NP)*PR[0].z/PR[0].w/uSrcAsp)/float(NP), 1.);
   float amb = uAmb;
   vec3 c;
   // Wand, Decke, Boden
@@ -5503,7 +5561,11 @@ function setupInst(now) {
   tex('uPhoto', INST.tex || R.pc); i1('uHasPhoto', INST.tex ? 1 : 0);
   { const ca = canvas.width / canvas.height, pa = INST.tex ? INST.w / INST.h : ca;            // Foto füllt das Bild (wie „cover“)
     f2('uPhotoS', pa > ca ? ca / pa : 1, pa > ca ? 1 : pa / ca); }
-  gl.uniformMatrix3fv(cur.u.uHinv, false, instHinv());
+  { const S = p.instSurf, n = Math.min(8, S.length), M = new Float32Array(72), SR = new Float32Array(32), AS = new Float32Array(8);
+    const rects = surfSrcRects(S, p.instMap);
+    for (let i = 0; i < n; i++) { M.set(homInv(S[i].q), i * 9); SR.set(rects[i], i * 4); AS[i] = surfAsp(S[i].q); }
+    i1('uNS', n); gl.uniformMatrix3fv(cur.u['uHinvA[0]'], false, M); gl.uniform4fv(cur.u['uSrcR[0]'], SR); gl.uniform1fv(cur.u['uSurfA[0]'], AS); }
+  f2('uTiles', Math.max(1, p.instTX | 0), Math.max(1, p.instTY | 0)); f2('uGap', p.instGX, p.instGY);
   f1('uAsp', R.aspect); f1('uSrcAsp', R.aspect); f1('uPitch', p.instPitch); f1('uDiff', p.instDiff); f1('uDepthB', p.instDepth);
   f1('uSpill', p.instSpill); f1('uAmb', p.instAmb); f1('uTime', now % 1000);
 }
@@ -5534,9 +5596,7 @@ function instPhotoPick() {
   inp.click();
 }
 try { const u = localStorage.getItem('fluidkamera.raumfoto'); if (u) { const img = new Image(); img.onload = () => instPhotoSet(img); img.src = u; } } catch (e) { }
-function instHinv() {                   // Abbildung Bildpunkt -> Lage auf der Fläche (0..1), aus den vier Ecken
-  const Q = params.instQ || QUAD0;
-  // Ecken als Bild-uv mit y nach oben: oben links, oben rechts, unten rechts, unten links -> Fläche (0,1) (1,1) (1,0) (0,0)
+function homInv(Q) {                    // Abbildung Bild-uv (y oben) -> Lage auf der Fläche (0..1, y oben), aus vier Ecken (y unten)
   const src = [[0, 1], [1, 1], [1, 0], [0, 0]], dst = Q.map(p => [p.x, 1 - p.y]);
   const A = [], b = [];
   for (let i = 0; i < 4; i++) {
@@ -5544,41 +5604,76 @@ function instHinv() {                   // Abbildung Bildpunkt -> Lage auf der F
     A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
     A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
   }
-  for (let c = 0; c < 8; c++) {           // Gauß-Elimination
+  for (let c = 0; c < 8; c++) {
     let m = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
     [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]];
     for (let r = 0; r < 8; r++) if (r !== c) { const k = A[r][c] / (A[c][c] || 1e-12); for (let k2 = c; k2 < 8; k2++) A[r][k2] -= k * A[c][k2]; b[r] -= k * b[c]; }
   }
   const h = b.map((v, i) => v / (A[i][i] || 1e-12));
-  const H = [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], 1]];
-  // Umkehrung (3×3)
-  const [a, b2, c2] = H[0], [d, e, f] = H[1], [g, hh, ii] = H[2];
+  const [a, b2, c2, d, e, f, g, hh] = h, ii = 1;
   const det = a * (e * ii - f * hh) - b2 * (d * ii - f * g) + c2 * (d * hh - e * g) || 1e-12;
   const I = [[(e * ii - f * hh) / det, (c2 * hh - b2 * ii) / det, (b2 * f - c2 * e) / det],
              [(f * g - d * ii) / det, (a * ii - c2 * g) / det, (c2 * d - a * f) / det],
              [(d * hh - e * g) / det, (b2 * g - a * hh) / det, (a * e - b2 * d) / det]];
   return [I[0][0], I[1][0], I[2][0], I[0][1], I[1][1], I[2][1], I[0][2], I[1][2], I[2][2]];   // spaltenweise für GLSL
 }
-// Ecken im Bild ziehen (nur in der Vorschau mit eigenem Foto)
+// Seitenverhältnis einer Fläche im Bild (mittlere Breite / mittlere Höhe, in Bildpunkten)
+function surfAsp(Q) {
+  const A = canvas.width / canvas.height, d = (p, q) => Math.hypot((p.x - q.x) * A, p.y - q.y);
+  return ((d(Q[0], Q[1]) + d(Q[3], Q[2])) / 2) / Math.max(1e-4, (d(Q[0], Q[3]) + d(Q[1], Q[2])) / 2);
+}
+// Welcher Teil des Bildes auf welche Fläche kommt: Versatz und Größe im Quellbild (uv), Mitte zugeschnitten
+function surfSrcRects(S, mode) {
+  const srcA = canvas.width / canvas.height, A = srcA;
+  const crop = a => a < srcA ? [a / srcA, 1] : [1, srcA / a];          // Ausschnitt mit Seitenverhältnis a
+  if (mode === 'same') return S.map(s => { const [w, h] = crop(surfAsp(s.q)); return [0.5 - w / 2, 0.5 - h / 2, w, h]; });
+  if (mode === 'row') {
+    const order = S.map((s, i) => [i, Math.min(...s.q.map(p => p.x))]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    const as = S.map(s => surfAsp(s.q)), tot = as.reduce((a, b) => a + b, 0), [w, h] = crop(tot);
+    const r = []; let x = 0.5 - w / 2;
+    for (const i of order) { const wi = w * as[i] / tot; r[i] = [x, 0.5 - h / 2, wi, h]; x += wi; }
+    return r;
+  }
+  // nach Lage: gemeinsamer Rahmen aller Flächen im Bild, dessen Mitte in Bildform zugeschnitten
+  const xs = S.flatMap(s => s.q.map(p => p.x)), ys = S.flatMap(s => s.q.map(p => 1 - p.y));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const [w, h] = crop((x1 - x0) * A / Math.max(1e-4, y1 - y0));
+  return S.map(s => { const sx = s.q.map(p => p.x), sy = s.q.map(p => 1 - p.y);
+    const a0 = (Math.min(...sx) - x0) / (x1 - x0 || 1), a1 = (Math.max(...sx) - x0) / (x1 - x0 || 1);
+    const b0 = (Math.min(...sy) - y0) / (y1 - y0 || 1), b1 = (Math.max(...sy) - y0) / (y1 - y0 || 1);
+    return [0.5 - w / 2 + a0 * w, 0.5 - h / 2 + b0 * h, (a1 - a0) * w, (b1 - b0) * h]; });
+}
+// Ecken im Bild ziehen (nur in der Vorschau mit eigenem Foto). Alle Flächen sind zu sehen; die gewählte ist gelb.
 function instHandles() {
   let box = $('instH');
   const show = (params.view | 0) === 12 && params.instScene === 'photo' && !presenting;
-  if (!box) {
-    box = document.createElement('div'); box.id = 'instH'; document.body.appendChild(box);
-    for (let i = 0; i < 4; i++) {
-      const h = document.createElement('div'); h.className = 'ih'; h.dataset.i = i; box.appendChild(h);
-      h.addEventListener('pointerdown', e => { e.preventDefault(); h.setPointerCapture(e.pointerId); h.dataset.drag = '1'; });
-      h.addEventListener('pointermove', e => { if (!h.dataset.drag) return;
-        const r = canvas.getBoundingClientRect(), Q = (params.instQ || QUAD0).map(p => ({ ...p }));
-        Q[i] = { x: +Math.min(1.2, Math.max(-0.2, (e.clientX - r.left) / r.width)).toFixed(4), y: +Math.min(1.2, Math.max(-0.2, (e.clientY - r.top) / r.height)).toFixed(4) };
-        setControl('instQ', Q); instHandles(); });
-      h.addEventListener('pointerup', () => { delete h.dataset.drag; saveLast(); });
-    }
-  }
+  if (!box) { box = document.createElement('div'); box.id = 'instH'; document.body.appendChild(box); box.innerHTML = '<svg></svg>'; }
   box.style.display = show ? 'block' : 'none';
   if (!show) return;
-  const r = canvas.getBoundingClientRect(), Q = params.instQ || QUAD0;
-  [...box.children].forEach((h, i) => { h.style.left = (r.left + Q[i].x * r.width) + 'px'; h.style.top = (r.top + Q[i].y * r.height) + 'px'; });
+  const S = params.instSurf, r = canvas.getBoundingClientRect(), svg = box.querySelector('svg');
+  svg.setAttribute('width', r.width); svg.setAttribute('height', r.height); svg.style.left = r.left + 'px'; svg.style.top = r.top + 'px';
+  svg.innerHTML = S.map((s, i) => `<polygon points="${s.q.map(p => (p.x * r.width).toFixed(1) + ',' + (p.y * r.height).toFixed(1)).join(' ')}" fill="none"
+    stroke="${i === instActive ? '#ffd36b' : '#5fb2ff'}" stroke-width="${i === instActive ? 2 : 1.2}" stroke-dasharray="${i === instActive ? '' : '5 4'}"/>
+    <text x="${(s.q.reduce((a, p) => a + p.x, 0) / 4 * r.width).toFixed(1)}" y="${(s.q.reduce((a, p) => a + p.y, 0) / 4 * r.height).toFixed(1)}" fill="#fff"
+    font-size="16" font-weight="700" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3">${i + 1}</text>`).join('');
+  const need = S.length * 4;
+  while (box.querySelectorAll('.ih').length < need) {
+    const h = document.createElement('div'); h.className = 'ih'; box.appendChild(h);
+    h.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); h.dataset.drag = '1';
+      const si = +h.dataset.s; if (instActive !== si) { instActive = si; controls.instSurf.render(); } });
+    h.addEventListener('pointermove', e => { if (!h.dataset.drag) return;
+      const rr = canvas.getBoundingClientRect(), si = +h.dataset.s, ci = +h.dataset.c, V = clone(params.instSurf);
+      V[si].q[ci] = { x: +Math.min(1.2, Math.max(-0.2, (e.clientX - rr.left) / rr.width)).toFixed(4), y: +Math.min(1.2, Math.max(-0.2, (e.clientY - rr.top) / rr.height)).toFixed(4) };
+      setControl('instSurf', V); instHandles(); });
+    h.addEventListener('pointerup', () => { if (h.dataset.drag) saveLast(); delete h.dataset.drag; });
+  }
+  [...box.querySelectorAll('.ih')].forEach((h, k) => {
+    const si = k >> 2, ci = k & 3;
+    if (si >= S.length) { h.style.display = 'none'; return; }
+    h.style.display = ''; h.dataset.s = si; h.dataset.c = ci;
+    h.className = 'ih ' + (si === instActive ? 'act' : 'other');
+    h.style.left = (r.left + S[si].q[ci].x * r.width) + 'px'; h.style.top = (r.top + S[si].q[ci].y * r.height) + 'px';
+  });
 }
 
 // ---------------------------------------------------------------- Präsentation
