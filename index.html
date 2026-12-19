@@ -686,7 +686,9 @@ const GROUPS = [
     R_('dlCount', 'Anzahl Kopien', 1, 16, 1, 5, '', 0),
     R_('dlStep', 'Abstand zwischen den Kopien', 1, 120, 1, 10, ' Bilder', 0),
     C_('dlNow', 'Das aktuelle Bild mitzeigen', false),
-    S_('dlStack', 'Kopien übereinander', [['over', 'Überdecken (neuere vorne)'], ['under', 'Überdecken (ältere vorne)'], ['add', 'Addieren (Licht)'], ['max', 'Hellstes bleibt']], 'over'),
+    S_('dlStack', 'Kopien übereinander', [['over', 'Überdecken (neuere vorne)'], ['under', 'Überdecken (ältere vorne)'], ['add', 'Addieren (Licht)'],
+      ['screen', 'Screen (aufhellen ohne auszubrennen)'], ['max', 'Hellstes bleibt'], ['min', 'Dunkelstes bleibt'], ['mult', 'Multiplizieren (abdunkeln)'],
+      ['sub', 'Subtrahieren (neuere ziehen ab)'], ['diff', 'Differenz (nur was sich verändert)']], 'over'),
     R_('dlFade', 'Ältere verblassen', 0, 1, 0.01, 0.5),
     R_('dlHue', 'Farbe wandert je Kopie', 0, 180, 1, 0, ' °', 0),
     S_('dlRes', 'Auflösung der gemerkten Bilder', [['1', 'voll (viel Speicher)'], ['2', 'halb'], ['4', 'viertel']], '2'),
@@ -2730,7 +2732,22 @@ void main(){
     if(uStack==0) acc = acc*(1. - s.a*w) + s*w;                                // neuere vorne (Reihenfolge: alt → neu)
     else if(uStack==1) acc = acc + s*w*(1. - acc.a);                           // ältere vorne
     else if(uStack==2) acc = vec4(acc.rgb + s.rgb*w, max(acc.a, s.a*w));
-    else acc = vec4(max(acc.rgb, s.rgb*w), max(acc.a, s.a*w));
+    else if(uStack==3) acc = vec4(max(acc.rgb, s.rgb*w), max(acc.a, s.a*w));
+    else if(uStack==4) acc = vec4(1. - (1. - acc.rgb)*(1. - s.rgb*w), max(acc.a, s.a*w));                 // Screen
+    else {
+      // Dunkelstes, Multiplizieren, Subtrahieren, Differenz: wirken dort, wo schon etwas liegt; sonst kommt die Kopie dazu
+      float k = s.a*w;
+      if(acc.a < 0.01){ acc = s*w; continue; }
+      vec3 a = acc.rgb/max(acc.a, 1e-4), b = s.rgb/max(s.a, 1e-4), r;
+      if(uStack==5) r = min(a, b);
+      else if(uStack==6) r = a*b;
+      else if(uStack==7) r = max(a - b, 0.);
+      else r = abs(a - b);
+      vec3 col = mix(a, r, k);
+      float al = uStack==7 || uStack==8 ? acc.a : max(acc.a, k);
+      if(uStack==5 || uStack==6){ col = mix(a, r, k); al = max(acc.a, k); col = mix(b, col, acc.a/max(al, 1e-4)); }
+      acc = vec4(col*al, al);
+    }
   }
   o = acc;
 }`,
@@ -4927,7 +4944,7 @@ function updateDelay() {
   const pad = a => { const r = new Array(17).fill(0); a.forEach((v, i) => r[i] = v); return r; };
   gl.uniform1iv(cur.u['uIdx[0]'], new Int32Array(pad(idx))); gl.uniform1fv(cur.u['uW[0]'], new Float32Array(pad(wt)));
   gl.uniform1fv(cur.u['uHueK[0]'], new Float32Array(pad(hue)));
-  i1('uN', idx.length); i1('uStack', { over: 0, under: 1, add: 2, max: 3 }[p.dlStack] ?? 0);
+  i1('uN', idx.length); i1('uStack', { over: 0, under: 1, add: 2, max: 3, screen: 4, min: 5, mult: 6, sub: 7, diff: 8 }[p.dlStack] ?? 0);
   draw(R.dl);
 }
 
