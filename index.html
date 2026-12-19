@@ -98,6 +98,12 @@
   #pvBox { position: fixed; z-index: 5; display: none; align-items: center; gap: 4px; padding: 4px; box-sizing: border-box; pointer-events: auto; }
   #pvBox span { flex: 1; font-size: 11px; color: #cfe2ff; text-shadow: 0 1px 2px #000; padding-left: 4px; }
   #pvBox button { padding: 1px 7px; font-size: 13px; background: rgba(20,24,30,0.75); border-color: #3a4456; }
+  #pvHist { position: fixed; z-index: 5; display: none; box-sizing: border-box; pointer-events: auto; }
+  #pvHist canvas { width: 100%; height: 56px; display: block; cursor: ew-resize; border-radius: 3px; }
+  #pvHist div { display: flex; gap: 4px; align-items: center; margin-top: 3px; }
+  #pvHist button { padding: 1px 7px; font-size: 12px; background: rgba(20,24,30,0.8); border-color: #3a4456; }
+  #pvHist b { font: 11px ui-monospace, Menlo, monospace; color: #cfe2ff; text-shadow: 0 1px 2px #000; min-width: 52px; text-align: center; font-weight: 400; }
+  #pvBox i { font: 11px/1 ui-monospace, Menlo, monospace; color: #cfe2ff; text-shadow: 0 1px 2px #000; min-width: 34px; text-align: center; font-style: normal; }
   #pvBox[data-mode=full] button[data-a=full] { display: none; }
   #pvBox[data-mode=pip] button[data-a=side] { display: none; }
   .row.pv { display: flex !important; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -250,7 +256,7 @@ const HARM_GRADS = [['h1', 'Harmonie: dunkel → Hauptfarbe → hell'], ['h2', '
 const HARM_COLS = [['p1', 'Harmonie: Hauptfarbe'], ['p2', 'Harmonie: Zweitfarbe'], ['p3', 'Harmonie: Akzent'], ['p4', 'Harmonie: Akzent 2']];
 const QUAD0 = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];   // oben links, oben rechts, unten rechts, unten links
 // Ab diesem Wert ist ein Regler physikalisch nicht mehr sinnvoll (lila Bereich). Negative Vorzeichen sind immer lila.
-const CRAZY = { velAdv: 1, inkAdv: 1, heatAdvK: 1, pressAdvK: 1, incomp: 1, compress: 1, gain: 2, vort: 15, pFollow: 1, spin: 0, flowAngle: 0, timeScale: 1.5, waveDiff: 0.5 };
+const CRAZY = { magFlAttr: 0, magFlOrbit: 0, magFlCurl: 0, magPAttr: 0, magPCurl: 0, magPMut: 0, advK: 1, velAdv: 1, inkAdv: 1, heatAdvK: 1, pressAdvK: 1, incomp: 1, compress: 1, gain: 2, vort: 15, pFollow: 1, spin: 0, flowAngle: 0, timeScale: 1.5, waveDiff: 0.5 };
 
 const GRADIENTS = {
   'Tinte': [[0, '#000008'], [0.35, '#0b2a6b'], [0.7, '#2fb7e6'], [1, '#ffffff']],
@@ -269,9 +275,13 @@ const gradOf = name => GRADIENTS[name].map(([p, c]) => ({ p, c }));
 const GROUPS = [
   ['Ansicht', true, [
     S_('view', 'Ansicht', [['0', 'Komposition (alle aktiven Module)'], ['4', 'Nur Partikel'], ['1', 'Kamera (freigestellt)'],
-      ['2', 'Optical Flow'], ['3', 'Fluid-Geschwindigkeit'], ['6', 'Wärme'], ['7', 'Druck'], ['9', 'Nur Elemente (Tropfen, Gitter …)'], ['10', 'Nur Zeitversatz / Stroboskop'], ['5', 'Tiefenkamera einstellen (Tiefenbild)']], '0'),
+      ['2', 'Optical Flow'], ['3', 'Fluid-Geschwindigkeit'], ['6', 'Wärme'], ['7', 'Druck'], ['9', 'Nur Elemente (Tropfen, Gitter …)'], ['10', 'Nur Zeitversatz / Stroboskop'], ['11', 'Magnetfeld'], ['5', 'Tiefenkamera einstellen (Tiefenbild)']], '0'),
     C_('mirror', 'Spiegeln', true),
     R_('viewGain', 'Prüf-Ansichten verstärken (Flow, Geschwindigkeit, Wärme, Druck)', 0.1, 20, 0.1, 1, '×', 1),
+    S_('pvCmap', 'Prüf-Ansichten einfärben', [['std', 'Richtung als Farbton / Vorzeichen warm–kalt'], ['inferno', 'Glut (schwarz – rot – gelb)'],
+      ['viridis', 'Viridis (blau – grün – gelb)'], ['turbo', 'Regenbogen (Turbo)'], ['ice', 'Eis (schwarz – blau – weiß)'], ['gray', 'Grau']], 'std'),
+    ...[[2, 'Optical Flow'], [3, 'Geschwindigkeit'], [6, 'Wärme'], [7, 'Druck'], [11, 'Magnetfeld']].flatMap(([v, n]) => [
+      N_('pvLev' + v, n + ': sichtbarer Bereich', 0, 1, 0.005, 0, 1, '', 3), R_('pvGam' + v, n + ': Gamma', 0.2, 5, 0.01, 1)]),
     C_('pvAuto', 'Beim Öffnen einer Karte ihre Ausgabe nebenher zeigen', true),
     C_('perfHud', 'Leistung anzeigen (Bildrate, Rechenzeit, Reserve)', false),
     S_('perfHz', 'Takt des Bildschirms', [['auto', 'automatisch erkennen'], ['60', '60 Hz'], ['90', '90 Hz'], ['120', '120 Hz'], ['144', '144 Hz']], 'auto'),
@@ -295,6 +305,7 @@ const GROUPS = [
     T_('rsUrl', 'Adresse des Hilfsprogramms', 'ws://localhost:8765'),
     S_('rsMode', 'Kamera-Modus (Bildrate der Tiefenkamera)', [['60', 'Tiefe + Farbe · 848×480 · 60 fps'], ['90', 'Tiefe + Farbe · 90 fps (Farbe 640×360)'],
       ['d90', 'Nur Tiefe · 848×480 · 90 fps (ohne Farbbild)'], ['c90', 'Nur Farbe · 640×360 · 90 fps (ohne Tiefe, ohne Maske)'],
+      ['c60', 'Nur Farbe · 848×480 · 60 fps (ohne Tiefe)'], ['c30', 'Nur Farbe · 1280×800 · 30 fps (schärfste Farbe, ohne Tiefe)'],
       ['hd30', 'Tiefe + Farbe · 1280×720 · 30 fps (schärfer)']], '60'),
     S_('rsImg', 'Standard-Eingang (was die Kamera liefert)', [['0', 'Farbbild × Maske (nur die Person)'], ['4', 'Farbbild komplett (Maske steuert nur das Fluid)'],
       ['1', 'Nur die Maske (weiß)'], ['2', 'Maske mit Tiefe als Helligkeit (nah = hell)'], ['3', 'Farbbild × Maske × Tiefe']], '0'),
@@ -306,6 +317,7 @@ const GROUPS = [
     R_('rsTemporal', 'Maske zeitlich glätten (gegen Flackern)', 0, 0.95, 0.01, 0.3),
     R_('rsDepthG', 'Tiefen-Dynamik (Gamma)', 0.2, 5, 0.01, 1),
     C_('rsEmitter', 'IR-Projektor an (bessere Tiefe)', true),
+    S_('rsPreset', 'Tiefe: Voreinstellung der Kamera', [['4', 'Hohe Dichte (wenig Löcher)'], ['5', 'Mittlere Dichte'], ['1', 'Standard'], ['3', 'Hohe Genauigkeit (mehr Löcher)']], '4'),
     B_('bRsRestart', 'Tiefenkamera neu starten (z. B. wenn das Farbbild fehlt)', () => { rsSend({ cmd: 'restart' }); statusEl.textContent = 'Tiefenkamera: Hilfsprogramm startet neu …'; }),
     C_('mKey', 'Person freistellen', false),
     S_('keyMode', 'Methode', [['1', 'Hintergrund-Referenz'], ['2', 'KI-Personenerkennung']], '1'),
@@ -331,7 +343,7 @@ const GROUPS = [
     S_('flowWin', 'Suchfenster', [['1', '3×3 (fein, unruhig)'], ['2', '5×5'], ['3', '7×7 (ruhig, gröber)']], '2'),
     C_('flowNorm', 'Helligkeitsschwankungen ausgleichen (z. B. LED-Wand im Bild)', true),
     C_('flowMed', 'Ausreißer entfernen (Median 3×3)', true),
-    R_('flowConf', 'Mindest-Sicherheit (unsichere Stellen ignorieren)', 0, 1, 0.01, 0.1),
+    R_('flowConf', 'Mindest-Sicherheit (0 = aus; unsichere Stellen ignorieren)', 0, 1, 0.01, 0),
     R_('flowMax', 'Tempolimit (Sprünge kappen)', 0.1, 10, 0.05, 4, ' Bildh./s'),
     R_('flowTime', 'Zeitliche Glättung', 0, 0.99, 0.01, 0.5),
     R_('flowBlur', 'Räumliche Glättung (Radius)', 0, 40, 0.5, 8, ' px', 1),
@@ -357,6 +369,9 @@ const GROUPS = [
     R_('obstacle', 'Person als Hindernis', 0, 1, 0.01, 0),
   ], 'mShape', false],
   ['Advektion (Mittragen)', false, [
+    S_('advMode', 'Art (für alle Felder)', [['0', 'MacCormack (scharf)'], ['1', 'Einfach rückwärts (weich)'], ['2', 'Vorwärts (massenerhaltend, staut sich)'], ['3', 'Vorwärts + rückwärts (wie Fluid V3)']], '0'),
+    R_('advK', 'Stärke (für alle Felder)', 0, 3, 0.01, 1, '×', 2, true),
+    C_('advSep', 'Jedes Feld einzeln einstellen (Geschwindigkeit, Druck, Wärme, Tinte)', false),
     S_('velAdvMode', 'Art für die Geschwindigkeit', [['0', 'MacCormack (scharf)'], ['1', 'Einfach rückwärts (weich)'], ['2', 'Vorwärts (massenerhaltend, staut sich)'], ['3', 'Vorwärts + rückwärts (wie Fluid V3)']], '0'),
     R_('velAdv', 'Stärke Geschwindigkeit', 0, 3, 0.01, 1, '×', 2, true),
     S_('pressAdvMode', 'Art für die Druckwellen', [['0', 'MacCormack (scharf)'], ['1', 'Einfach rückwärts (weich)'], ['2', 'Vorwärts (massenerhaltend, staut sich)'], ['3', 'Vorwärts + rückwärts (wie Fluid V3)']], '0'),
@@ -426,6 +441,25 @@ const GROUPS = [
     R_('windAngle', 'Wind-Richtung', 0, 360, 1, 0, '°', 0),
     V_('pvHeat', 'Wärme ansehen', () => 6),
   ], 'mHeat', false],
+  ['Magnetismus (lila: nicht wie echtes Wasser)', false, [
+    S_('magSrc', 'Der Magnet ist', [['mask', 'Die Person (Maske)'], ['bright', 'Helle Stellen des Kamerabilds'], ['motion', 'Bewegung (Optical Flow)'],
+      ['heat', 'Wärme'], ['center', 'Fester Magnet in der Bildmitte']], 'mask'),
+    R_('magRad', 'Reichweite des Magneten', 0.01, 0.5, 0.005, 0.08, ' Bildhöhe', 3),
+    R_('magGain', 'Stärke des Magneten', 0, 4, 0.01, 1),
+    V_('pvMag', 'Magnetfeld ansehen', () => 11),
+    L_('Fluid'),
+    R_('magFlAttr', 'Fluid: zum Magneten ziehen (− wegdrücken)', -5, 5, 0.01, 0, '', 2, true),
+    R_('magFlOrbit', 'Fluid: um den Magneten herumströmen', -5, 5, 0.01, 0, '', 2, true),
+    R_('magFlCurl', 'Fluid: Strömung im Magnetfeld ablenken (dreht sich ein)', -5, 5, 0.01, 0, '', 2, true),
+    L_('Partikel'),
+    R_('magPAttr', 'Partikel: zum Magneten ziehen (− abstoßen)', -5, 5, 0.01, 0, '', 2, true),
+    R_('magPCurl', 'Partikel: Bahnen im Magnetfeld krümmen (kreisen)', -10, 10, 0.05, 0, '', 2, true),
+    R_('magPMut', 'Partikel untereinander: anziehen (− abstoßen)', -3, 3, 0.01, 0, '', 2, true),
+    R_('magPMutR', 'Reichweite untereinander', 0.005, 0.15, 0.001, 0.02, ' Bildhöhe', 3),
+    R_('magPCharge', 'Anteil mit umgekehrter Ladung (reagieren entgegengesetzt)', 0, 1, 0.01, 0),
+    R_('magPDamp', 'Reibung der eigenen Bewegung', 0, 10, 0.05, 1.5, ' /s', 2),
+    E_('magPEnv', 'Magnetische Wirkung über die Lebenszeit', { a: 1, b: 1, g: 1 }),
+  ], 'mMag', false],
   ['Numerik & Bildrand', false, [
     S_('bound', 'Bildrand', [['1', 'Wand (geschlossen)'], ['0', 'Offen (fließt hinaus)'], ['2', 'Umlaufend (rechts raus, links rein)']], '1'),
     R_('substeps', 'Unterschritte', 1, 4, 1, 1, '', 0),
@@ -680,6 +714,7 @@ const GROUPS = [
     S_('origIn', 'Kamerabild: Eingang', INPUTS, 'def'),
     S_('camOrder', 'Kamerabild liegt', [['0', 'unter dem Fluid'], ['1', 'über dem Fluid'], ['2', 'ganz oben (über den Partikeln)']], '1'),
     R_('origAmt', 'Kamerabild: Anteil', 0, 1, 0.01, 0.5),
+    R_('origDisp', 'Kamerabild: durch die Strömung verzerren (− in Gegenrichtung)', -2, 2, 0.01, 0, ' s', 2),
     S_('origMode', 'Kamerabild: Mischart', [...BLENDS, ['5', 'Nur wo das Fluid ruhig ist']], '0'),
     R_('fluidAmt', 'Fluid: Anteil', 0, 2, 0.01, 1),
     S_('fluidBlend', 'Fluid: Mischart', BLENDS, '0'),
@@ -696,6 +731,14 @@ const GROUPS = [
     R_('partAmt', 'Partikel: Anteil', 0, 2, 0.01, 1),
     S_('partBlend', 'Partikel: Mischart', BLENDS, '1'),
   ]],
+  ['Farb-Look (LUT)', false, [
+    S_('lutKind', 'Look', [['none', 'aus'], ['film', 'Film (warm, weiche Lichter)'], ['teal', 'Teal & Orange'], ['bleach', 'Bleach Bypass (entsättigt, hart)'],
+      ['cross', 'Cross-Entwicklung'], ['cold', 'Kalt (Mondlicht)'], ['sepia', 'Sepia'], ['mono', 'Schwarzweiß kontrastreich'], ['duo', 'Duoton (zwei Farben)'],
+      ['thermal', 'Wärmebild (Helligkeit als Glut)'], ['neon', 'Neon (gesättigte Leuchtfarben)'], ['invert', 'Negativ'], ['file', 'Eigene LUT-Datei (.cube)']], 'none'),
+    R_('lutAmt', 'Stärke', 0, 1, 0.01, 1),
+    K_('lutDuoA', 'Duoton: dunkle Farbe', '#1a1040'), K_('lutDuoB', 'Duoton: helle Farbe', '#ffb35c'),
+    B_('bLutFile', '.cube-Datei laden …', () => lutPick()),
+  ], 'mLut', false],
   ['Auflösung', false, [
     S_('simRes', 'Fluid-Gitter (Höhe)', [['128', '128'], ['192', '192'], ['256', '256'], ['384', '384'], ['512', '512'], ['768', '768']], '192'),
     S_('flowRes', 'Optical-Flow-Auflösung (Höhe)', [['0', 'wie Fluid-Gitter (bis 384)'], ['144', '144'], ['192', '192'], ['256', '256'], ['384', '384']], '0'),
@@ -705,7 +748,7 @@ const GROUPS = [
 
 // "Klassisch" bildet das Verhalten des alten Fluid V3 nach: Tinte als Dichte, die sich aufstaut,
 // nur teilweise Druckprojektion, quadratische Reibung, Viskosität, Gradient und Relief-Licht.
-const CLASSIC = { incomp: 0.6, compress: 0.8, inject: 0, add: 1.6, fade: 0.35, forceMode: '1', driveRate: 4, gain: 1, vort: 0,
+const CLASSIC = { incomp: 0.6, compress: 0.8, inject: 0, add: 1.6, fade: 0.35, forceMode: '0', driveRate: 25, gain: 1, vort: 0,
   visc: 6, brake1: 0, brake2: 12, mGrad: true, gradMode: '0', mTone: true, showScale: 0.8 };
 const ORIG_BASE = { mInk: false, mOrig: true, origMode: '0', origAmt: 1, mPart: true };
 const BUILTIN = {
@@ -751,7 +794,7 @@ const BUILTIN = {
     pGlowSize: 4, pTrail: 0.25, gain: 1.6 },
   'Kreativ: Schwarm': { mInk: false, mOrig: true, origMode: '0', origAmt: 0.25, mPart: true, pCount: '512', pSrc: '2', pThr: 0.05, pEmit: 0.5, pLife: 6,
     pStyle: '0', pSize: 1.8, pAlpha: 0.2, pFollow: 2.4, pEnvF: { a: 0.3, b: 1, g: 0.5 }, pJitter: 0.2, pImg: 1, pTrail: 0.5, pEnvA: { a: 1, b: 0.2, g: 3 },
-    brake1: -0.15, brake3: 6, vort: 14, forceMode: '1', driveRate: 4 },
+    brake1: -0.15, brake3: 6, vort: 14, forceMode: '0', driveRate: 25 },
   'Kreativ: Drall-Galaxie': { mInk: false, mPart: true, pCount: '512', pSrc: '1', pThr: 0.1, pEmit: 0.45, pLife: 5, pStyle: '2', pSize: 2.5, pAlpha: 0.08,
     pTwinkle: 0.7, pColMode: '2', pGradSrc: '0', grad: gradOf('Neon'), pTrail: 1.2, pGlow: 1, pGlowSize: 3.5, spin: 55, brake1: -0.25, brake3: 10, maxSpeed: 2.5,
     velAdv: 1.3, pZSpread: 0.5, pDrift: 0.2, pDir: { x: 0, y: 0, back: true } },
@@ -836,7 +879,24 @@ function migrate(st) {
   if (st.pOn) st.pSrc = '0';
   return st;
 }
-function migrateSmall(st) {
+// Advektion: eine gemeinsame Einstellung für alle Felder – oder jedes Feld einzeln
+const ADV_KEYS = { vel: ['velAdvMode', 'velAdv'], press: ['pressAdvMode', 'pressAdvK'], heat: ['heatAdvMode', 'heatAdvK'], ink: ['inkAdvMode', 'inkAdv'] };
+function adv(p, f) {
+  if (p.advSep) return { mode: p[ADV_KEYS[f][0]] | 0, k: p[ADV_KEYS[f][1]] };
+  return { mode: p.advMode | 0, k: p.advK };
+}
+function migrateSmall(st) { return migrateAdv(migrateSmall0(st)); }
+function migrateAdv(st) {
+  // ältere Stände kennen nur die einzelnen Felder: sind alle gleich, gemeinsam weiter, sonst „einzeln“
+  if (!('advSep' in st) && Object.values(ADV_KEYS).some(([m, k]) => m in st || k in st)) {
+    const dv = id => id in st ? st[id] : (controls[id] ? controls[id].def : undefined);
+    const ms = Object.values(ADV_KEYS).map(([m]) => String(dv(m))), ks = Object.values(ADV_KEYS).map(([, k]) => +dv(k));
+    const same = ms.every(m => m === ms[0]) && ks.every(k => Math.abs(k - ks[0]) < 1e-9);
+    st = { ...st, advSep: !same, advMode: ms[0], advK: ks[0] };
+  }
+  return st;
+}
+function migrateSmall0(st) {
   if (('expoCam' in st || 'expoFluid' in st || 'expoPart' in st) && !('expoSrc' in st)) {
     const c = st.expoCam !== false, fl = !!st.expoFluid, pa = !!st.expoPart;
     const src = c && fl && pa ? 'all' : c && fl ? 'cam+fluid' : c && pa ? 'cam+part' : fl && pa ? 'fluid+part' : fl ? 'fluid' : pa ? 'part' : 'cam';
@@ -1471,19 +1531,21 @@ function buildUI() {
   }
 }
 // Einstellungen, die zum Aufbau vor Ort gehören und nicht zu einem Look: bleiben beim Preset-Wechsel stehen
-const SETUP = new Set(['view', 'viewGain', 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter']);
+const SETUP = new Set(['view', 'viewGain', 'pvCmap', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset']);
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
+const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
+const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
 const RELEVANT = {
   incomp: p => p.pressMode !== '1', pressCycles: p => p.pressMode !== '1',
   waveSpeed: p => p.pressMode !== '0', waveDamp: p => p.pressMode !== '0', waveDiff: p => p.pressMode !== '0',
   driveRate: p => p.forceMode !== '2',
-  compress: p => (p.inkAdvMode | 0) < 2,
-  rsDepthG: p => p.srcKind === 'rs' && (p.rsImg === '2' || p.rsImg === '3'),
+  compress: p => (adv(p, 'ink').mode) < 2,
+  rsDepthG: p => RSD(p) && (p.rsImg === '2' || p.rsImg === '3'),
   keyCol: p => p.srcKind !== 'rs' && p.mKey && p.keyImg === '2',
   mRS: () => false,
   bCamRestart: p => p.srcKind === 'cam', bVideoPick: p => p.srcKind === 'video',
-  rsUrl: p => p.srcKind === 'rs', rsImg: p => p.srcKind === 'rs', rsNear: p => p.srcKind === 'rs', rsFar: p => p.srcKind === 'rs',
-  rsSoft: p => p.srcKind === 'rs', rsTemporal: p => p.srcKind === 'rs', pvDepth: p => p.srcKind === 'rs', rsFill: p => p.srcKind === 'rs', rsRad: p => p.srcKind === 'rs', rsEmitter: p => p.srcKind === 'rs' && p.rsMode !== 'c90', rsMode: p => p.srcKind === 'rs', perfHz: p => p.perfHud,
+  rsUrl: p => p.srcKind === 'rs', rsImg: p => p.srcKind === 'rs' && !/^c/.test(p.rsMode), rsNear: RSD, rsFar: RSD,
+  rsSoft: RSD, rsTemporal: RSD, pvDepth: RSD, rsFill: RSD, rsRad: RSD, rsPreset: RSD, rsEmitter: RSD, rsMode: p => p.srcKind === 'rs', perfHz: p => p.perfHud,
   mKey: p => p.srcKind !== 'rs',
   keyMode: p => p.srcKind !== 'rs' && p.mKey, bBg: p => p.srcKind !== 'rs' && p.mKey && p.keyMode === '1',
   keyThr: p => p.srcKind !== 'rs' && p.mKey, keySoft: p => p.srcKind !== 'rs' && p.mKey, keyInv: p => p.srcKind !== 'rs' && p.mKey,
@@ -1499,7 +1561,7 @@ const RELEVANT = {
   harmSpread: p => p.harmRule === 'analog' || p.harmRule === 'split',
   echoCol: p => p.echoTint === 'own',
   bgCol: p => p.bgSrc === 'own',
-  origIn: p => p.mOrig, camOrder: p => p.mOrig, origAmt: p => p.mOrig, origMode: p => p.mOrig,
+  origIn: p => p.mOrig, camOrder: p => p.mOrig, origAmt: p => p.mOrig, origMode: p => p.mOrig, origDisp: p => p.mOrig,
   fluidAmt: p => p.mInk, fluidBlend: p => p.mInk, fluidClear: p => p.mInk,
   expoAmt: p => p.mExpo,
   tAmt: p => p.mTime, tBlend: p => p.mTime, tIn: p => p.tSrc === 'cam',
@@ -1509,7 +1571,8 @@ const RELEVANT = {
   echoAmt: p => p.mEcho && p.mPart, echoLBlend: p => p.mEcho && p.mPart,
   partAmt: p => p.mPart, partBlend: p => p.mPart, elAmt: p => p.mEl, elBlend: p => p.mEl,
   elRad: p => p.elRep > 0, elCohR: p => p.elCoh > 0, elTear: p => p.elCoh > 0, elThr: p => p.elLook === 'drop', elSoft: p => p.elLook === 'drop',
-  elShine: p => p.elLook === 'drop', elColor: p => p.elCol === 'one', elFilm: p => p.elCol === 'film',
+  elShine: p => p.elLook === 'drop', lutDuoA: p => p.lutKind === 'duo', lutDuoB: p => p.lutKind === 'duo', bLutFile: p => p.lutKind === 'file',
+  lutAmt: p => p.lutKind !== 'none', elColor: p => p.elCol === 'one', elFilm: p => p.elCol === 'film',
   pGradSrc: p => ['1', '2', '6', '7', '8'].includes(p.pColMode),
   pGrad: p => ['1', '2', '6', '7', '8'].includes(p.pColMode) && p.pGradSrc === '1',
   pSpdMax: p => p.pColMode === '2' || p.pColMode === '5',
@@ -1526,7 +1589,12 @@ const RELEVANT = {
   pSpdRef: p => p.pSpdSize !== 0 || p.pSpdBright !== 0 || p.pSpdStretch > 0,
   viscN: p => p.viscLaw !== '0',
   diffIters: p => p.diffVel !== 0 || p.diffPress !== 0 || p.diffHeat !== 0 || p.diffInk !== 0,
-  heatAdvMode: p => p.heatAdvK !== 0, pressAdvMode: p => p.pressMode !== '0' && p.pressAdvK !== 0, pressAdvK: p => p.pressMode !== '0',
+  heatAdvMode: p => p.advSep && p.heatAdvK !== 0, pressAdvMode: p => p.advSep && p.pressMode !== '0' && p.pressAdvK !== 0, pressAdvK: p => p.advSep && p.pressMode !== '0',
+  velAdvMode: p => p.advSep, velAdv: p => p.advSep, heatAdvK: p => p.advSep, inkAdvMode: p => p.advSep, inkAdv: p => p.advSep,
+  advMode: p => !p.advSep, advK: p => !p.advSep,
+  ...Object.fromEntries([2, 3, 6, 7, 11].flatMap(v => [['pvLev' + v, () => PV_SEEN(v)], ['pvGam' + v, () => PV_SEEN(v)]])),
+  magPAttr: p => p.mPart, magPCurl: p => p.mPart, magPMut: p => p.mPart, magPMutR: p => p.mPart && p.magPMut !== 0, magPCharge: p => p.mPart,
+  magPDamp: p => p.mPart, magPEnv: p => p.mPart,
   viscRef: p => p.viscLaw !== '0',
 };
 function updateRelevance() {
@@ -1605,7 +1673,13 @@ function onChange(id) {
   else if (id.startsWith('el') && EL_KIND_KEYS.includes(id) && params.elKind !== 'free' && !elApplying) setControl('elKind', 'free');
   if (id === 'keyMode' || id === 'mKey') onKeyMode();
   if (id === 'mRS' || id === 'rsUrl') rsUpdate(id === 'rsUrl');
-  if (id === 'rsEmitter') rsSend({ cmd: 'emitter', on: params.rsEmitter });
+  if (id === 'rsEmitter') { rsSend({ cmd: 'emitter', on: params.rsEmitter }); if (params.rsEmitter) rsSend({ cmd: 'laser', value: 1 }); }
+  if (id === 'advSep' && params.advSep) {
+    for (const [m, k] of Object.values(ADV_KEYS)) { setControl(m, params.advMode); setControl(k, params.advK); }
+    updateRelevance();
+  }
+  if (['lutKind', 'lutDuoA', 'lutDuoB'].includes(id)) LUT.key = '';
+  if (id === 'rsPreset') rsSend({ cmd: 'preset', value: +params.rsPreset });
   if (id === 'rsMode') { rs.modeAsked = params.rsMode; rsSend({ cmd: 'mode', mode: params.rsMode }); rsModeNote(); }
   if (id === 'perfHud') perfSet();
   saveLast();
@@ -2095,17 +2169,22 @@ void main(){
     for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec3 g = texture(uSrc, vUv + vec2(float(i), float(j))*uTexel).xyz; xs[k] = g.x; ys[k] = g.y; zs[k] = g.z; k++; }
     f = vec3(med9(xs), med9(ys), med9(zs));
   }
-  f.z *= smoothstep(uConf, uConf + 0.1, f.z);
+  // Mindest-Sicherheit: nur wo sie eingestellt ist, und mit weichem Übergang (hartes An/Aus flackert)
+  float keep = uConf > 0. ? smoothstep(uConf*0.5, uConf, f.z) : 1.;
+  f.xy *= keep;
   float l = length(vec2(f.x*uAsp, f.y));
   if(l > uMax) f.xy *= uMax/l;
-  o = vec4(f.xy*f.z, f.z, 1.);             // nach Sicherheit gewichtet (zum Weichzeichnen), geteilt wird danach
+  // zum Weichzeichnen leicht nach Sicherheit gewichtet; unsichere Stellen zählen mit (sonst springt der Flow,
+  // sobald die Sicherheit von Bild zu Bild schwankt). Alpha trägt die Sicherheit mit, geteilt wird danach.
+  float w = 0.25 + 0.75*f.z;
+  o = vec4(f.xy*w, w, f.z*w);
 }`,
 
   // Fluss räumlich (3x3) und zeitlich glätten
   flowSmooth: `uniform sampler2D uNew, uOld; uniform float uMix;
 void main(){            // gewichtete Mittelung auflösen, dann zeitlich glätten
-  vec3 g = texture(uNew, vUv).xyz;
-  vec3 nf = vec3(g.xy/max(g.z, 0.3), g.z);   // wo kaum sichere Bewegung ist, klingt der Flow aus statt sich auszubreiten
+  vec4 g = texture(uNew, vUv);
+  vec3 nf = vec3(g.xy, g.w)/max(g.z, 1e-4);
   o = vec4(mix(texture(uOld,vUv).xyz, nf, uMix), 1.);
 }`,
 
@@ -2197,6 +2276,64 @@ vec2 acc(vec2 p){
 void main(){
   vec2 a = vec2(acc(vUv + vec2(0.5*uTexel.x,0.)).x, acc(vUv + vec2(0.,0.5*uTexel.y)).y);
   o = vec4(texture(uVel,vUv).xy + a, 0., 1.);
+}`,
+
+  // Magnetismus: Quelle des Magnetfelds (danach weichgezeichnet = Reichweite)
+  magSrc: `uniform sampler2D uFlow, uHeatT; uniform int uKind, uMaskSel; uniform float uAsp, uGain;
+void main(){
+  float m;
+  if(uKind==0) m = shapeAt(uMaskSel, vUv);
+  else if(uKind==1){ vec4 c = inputAt(0, vUv); m = dot(c.rgb, vec3(0.299,0.587,0.114)); }
+  else if(uKind==2){ vec3 f = texture(uFlow, vUv).xyz; m = clamp(length(f.xy)*f.z*60., 0., 1.); }
+  else if(uKind==3) m = clamp(texture(uHeatT, vUv).r, 0., 1.);
+  else { vec2 d = (vUv - 0.5)*vec2(uAsp, 1.); m = exp(-dot(d, d)/(2.*0.12*0.12)); }
+  o = vec4(m*uGain, 0., 0., 1.);
+}`,
+  // Magnetismus auf das Fluid: anziehen (Steigung des Felds), herumströmen (quer dazu), ablenken (Strömung dreht sich)
+  magVel: `uniform sampler2D uVel, uMag; uniform vec2 uTexel, uMagT; uniform float uDt, uH, uAsp, uAttr, uOrbit, uCurl, uRad;
+vec2 gradM(vec2 p){
+  return vec2(texture(uMag, p + vec2(uMagT.x,0.)).r - texture(uMag, p - vec2(uMagT.x,0.)).r,
+              texture(uMag, p + vec2(0.,uMagT.y)).r - texture(uMag, p - vec2(0.,uMagT.y)).r)/(2.*vec2(uMagT.x*uAsp, uMagT.y));
+}
+vec2 acc(vec2 p){ vec2 g = gradM(p)*uRad*2.; return (g*uAttr + vec2(-g.y, g.x)*uOrbit)*uDt*uH; }
+vec2 rotAt(vec2 p){                       // Geschwindigkeit an p, um den Winkel gedreht, den das Feld dort vorgibt
+  vec2 v = velLin(uVel, p, uTexel); float a = uCurl*3.*texture(uMag, p).r*uDt, c = cos(a), s = sin(a);
+  return vec2(c*v.x - s*v.y, s*v.x + c*v.y);
+}
+void main(){
+  vec2 px = vUv - vec2(0.5*uTexel.x, 0.), py = vUv - vec2(0., 0.5*uTexel.y);     // Lage der x- und y-Kante dieser Zelle
+  vec2 v = texture(uVel, vUv).xy;
+  if(uCurl != 0.) v = vec2(rotAt(px).x, rotAt(py).y);
+  v += vec2(acc(px).x, acc(py).y);
+  o = vec4(v, 0., 1.);
+}`,
+  // Magnetismus auf die Partikel: eigene Geschwindigkeit (Bildhöhen/s), wird beschleunigt, im Feld gedreht und gebremst
+  pMag: `uniform sampler2D uState, uMV, uVel, uMag, uDens; uniform vec2 uInvSim, uMagT, uDensT; uniform vec4 uEnv;
+uniform float uDt, uAsp, uAttr, uCurl, uMut, uMutR, uF0, uCharge, uDamp, uRad, uFollow;
+${ENV_GLSL}
+vec2 gradT(sampler2D t, vec2 p, vec2 tx){
+  return vec2(texture(t, p + vec2(tx.x,0.)).r - texture(t, p - vec2(tx.x,0.)).r, texture(t, p + vec2(0.,tx.y)).r - texture(t, p - vec2(0.,tx.y)).r)
+         /(2.*vec2(tx.x*uAsp, tx.y));
+}
+void main(){
+  ivec2 ij = ivec2(gl_FragCoord.xy);
+  vec4 s = texelFetch(uState, ij, 0);
+  if(s.w <= 0. || s.z >= s.w || s.z <= uDt*1.5){ o = vec4(0.); return; }      // tot oder gerade geboren: keine eigene Bewegung
+  vec2 u = texelFetch(uMV, ij, 0).xy, p = s.xy;
+  float id = float(ij.x) + float(ij.y)*float(textureSize(uState, 0).x);
+  float q = fract(sin(id*12.9898 + 3.1)*43758.5453) < uCharge ? -1. : 1.;          // Ladung
+  float e = envAt(uEnv, clamp(s.z/max(s.w, 1e-3), 0., 1.))*q;
+  float M = texture(uMag, p).r;
+  vec2 a = gradT(uMag, p, uMagT)*uRad*2.*uAttr*e;
+  if(uMut != 0.) a += uMut*8.*uMutR*uMutR*gradT(uDens, p, uDensT)*uF0*abs(e)*4.;
+  u += a*uDt;
+  // Ablenkung wirkt auf die ganze Bewegung (mitgetragen + eigen): so krümmen sich die Bahnen
+  vec2 fl = velLin(uVel, p, uInvSim)*uInvSim.y*uFollow;
+  vec2 v = fl + u; float ang = uCurl*3.*M*e*uDt, c = cos(ang), sn = sin(ang);
+  v = vec2(c*v.x - sn*v.y, sn*v.x + c*v.y);
+  u = (v - fl)*exp(-uDamp*uDt);
+  float l = length(u); if(l > 3.) u *= 3./l;                                      // höchstens 3 Bildhöhen pro Sekunde
+  o = vec4(u, 0., 1.);
 }`,
 
   // Grundturbulenz: divergenzfreies Rauschfeld (Curl-Noise), hält das Bild lebendig, auch ohne Bewegung
@@ -2496,6 +2633,13 @@ void main(){ o = vec4(texture(uSrc,vUv).x*4.); }`,      // Mittel aus 2×2; ×4,
   prolong: `uniform sampler2D uP, uE;
 void main(){ o = vec4(texture(uP,vUv).x + texture(uE,vUv).x); }`,
 
+  blurA: `uniform sampler2D uSrc; uniform vec2 uDir;
+void main(){            // wie blur, aber mit allen vier Kanälen
+  vec4 c = texture(uSrc,vUv)*0.227;
+  c += (texture(uSrc,vUv+uDir*1.385) + texture(uSrc,vUv-uDir*1.385))*0.316;
+  c += (texture(uSrc,vUv+uDir*3.231) + texture(uSrc,vUv-uDir*3.231))*0.0703;
+  o = c;
+}`,
   scale: `uniform sampler2D uSrc; uniform float uK;
 void main(){ o = texture(uSrc,vUv)*uK; }`,
 
@@ -2621,7 +2765,8 @@ void main(){
   pUpdate: `uniform sampler2D uState, uVel, uFlow, uTemp; uniform int uInSel; uniform vec2 uInvSim, uSeed, uTBuoy; uniform int uSrc;
 uniform float uBrKickT;
 ${BR_GLSL}
-uniform float uDt, uThr, uEmit, uEmitG, uAspect, uAttract, uOrbit, uAttR; uniform vec2 uLifeR, uFollowR, uJitterR, uDriftR, uDirV; uniform vec4 uEnvV, uEnvF, uEnvJ, uEnvAt;
+uniform float uDt, uThr, uEmit, uEmitG, uAspect, uAttract, uOrbit, uAttR, uMagOn; uniform vec2 uLifeR, uFollowR, uJitterR, uDriftR, uDirV; uniform vec4 uEnvV, uEnvF, uEnvJ, uEnvAt;
+uniform sampler2D uMV;
 ${ENV_GLSL}
 const vec3 LUM = vec3(0.299,0.587,0.114);
 // Richtung zur Person: Maske auf einem Kreis abgetastet (Radius = Reichweite) -> zeigt zur dichteren Seite
@@ -2662,6 +2807,7 @@ void main(){
     pos += uDirV*spanP(uDriftR, id, 2.)*vec2(1./uAspect,1.)*uDt*envAt(uEnvV, tl);      // Flug in der Bildebene; die Tiefe kommt beim Zeichnen dazu
     pos += (r.xy-0.5)*vec2(1./uAspect,1.)*spanP(uJitterR, id, 3.)*envAt(uEnvJ, tl)*0.04*sqrt(uDt*60.);
     pos += uTBuoy*vec2(1./uAspect,1.)*texelFetch(uTemp, ivec2(gl_FragCoord.xy), 0).r*uDt;   // warm steigt, kalt sinkt
+    if(uMagOn > 0.5) pos += texelFetch(uMV, ivec2(gl_FragCoord.xy), 0).xy*vec2(1./uAspect,1.)*uDt;  // Magnetismus: eigene Bewegung
     if(uAttract != 0. || uOrbit != 0.){            // Sog zur Person und Kreisen um sie herum (Bildhöhen pro Sekunde)
       vec2 g = towardBody(pos);
       pos += (g*uAttract + vec2(-g.y, g.x)*uOrbit)*vec2(1./uAspect,1.)*uDt*0.35*envAt(uEnvAt, tl);
@@ -2822,7 +2968,18 @@ void main(){
 }`,
 
   // Anzeige: Tonwerte, Gradient-Einfärbung, Relief-Licht, Mischen mit dem Originalbild
-  display: `uniform sampler2D uAux; uniform float uAuxK;
+  display: `uniform sampler2D uAux; uniform float uAuxK; uniform vec2 uVLev; uniform float uVGam; uniform int uRaw;
+float vmap(float t){ return pow(clamp((t - uVLev.x)/max(uVLev.y - uVLev.x, 1e-4), 0., 1.), 1./uVGam); }   // Bereich und Gamma der Prüf-Ansicht
+uniform int uCmap;
+vec3 cmap(float t){                       // Farbskalen (Näherungen mit wenigen Stützpunkten)
+  t = clamp(t, 0., 1.);
+  if(uCmap==1) return clamp(vec3(1.6*t, 1.8*t*t, 0.25*t + 0.4*max(0., t - 0.7)*3.)*vec3(1., 1., 1.) * vec3(1.,1.,1.), 0., 1.)
+                 + vec3(0., 0., 0.35*sin(t*3.14159)*(1. - t));                                                  // Glut
+  if(uCmap==2) return mix(mix(vec3(0.27,0.0,0.33), vec3(0.13,0.56,0.55), smoothstep(0., 0.55, t)), vec3(0.99,0.91,0.14), smoothstep(0.5, 1., t));  // Viridis
+  if(uCmap==3) return clamp(vec3(0.5 + 0.5*cos(6.2832*(t*0.85 - vec3(0.62, 0.36, 0.1)))), 0., 1.)*smoothstep(0., 0.08, t);              // Regenbogen
+  if(uCmap==4) return vec3(t*t*0.9, t*0.85, min(1., t*1.6))*0.6 + vec3(t*t*t)*0.4;                               // Eis
+  return vec3(t);                                                                                                  // Grau
+}
 uniform sampler2D uDye, uFlow, uVel, uGrad, uHeat; uniform int uInSel, uMode, uGradMode, uGradSrc; uniform vec2 uSimSize, uPx, uLightDir;
 uniform float uFThr, uFGain, uFGam, uFKey, uViewK; uniform vec2 uFRot; uniform sampler2D uDbg;
 uniform float uShowScale, uShowOffset, uShowGamma, uGradAmt, uGradInv;
@@ -2899,16 +3056,26 @@ void main(){
     o = vec4(c,1.); return;
   }
   if(uMode==1){ vec4 i1 = inputAt(uInSel, vUv); c = i1.rgb*i1.a; }
-  else if(uMode==6){ float h = texture(uAux,vUv).r*uViewK; c = vec3(1.,0.45,0.1)*(1.-exp(-max(h,0.)*1.5)) + vec3(0.15,0.4,1.)*(1.-exp(-max(-h,0.)*1.5)); }
-  else if(uMode==7){ float p = tanh(texture(uAux,vUv).r*uAuxK*uViewK); c = p > 0. ? vec3(1.,0.4,0.1)*p : vec3(0.15,0.5,1.)*(-p); }
+  else if(uMode==6){ float h = texture(uAux,vUv).r*uViewK, t = 1. - exp(-abs(h)*1.5);
+    if(uRaw==1){ o = vec4(t, 0., 0., 1.); return; }
+    c = uCmap > 0 ? cmap(vmap(t)) : (h > 0. ? vec3(1.,0.45,0.1) : vec3(0.15,0.4,1.))*vmap(t); }
+  else if(uMode==7){ float p = tanh(texture(uAux,vUv).r*uAuxK*uViewK), t = abs(p);
+    if(uRaw==1){ o = vec4(t, 0., 0., 1.); return; }
+    c = uCmap > 0 ? cmap(vmap(t)) : (p > 0. ? vec3(1.,0.4,0.1) : vec3(0.15,0.5,1.))*vmap(t); }
+  else if(uMode==11){ float t = 1. - exp(-max(texture(uAux,vUv).r, 0.)*uViewK*2.);
+    if(uRaw==1){ o = vec4(t, 0., 0., 1.); return; }
+    float m = vmap(t); c = uCmap > 0 ? cmap(m) : mix(vec3(0.), vec3(0.55,0.35,1.), m) + vec3(m*m*0.5); }
   else if(uMode==2){     // Optical Flow, wie er antreibt: Richtung = Farbton, Stärke = Helligkeit; unter der Schwelle dunkel
     vec3 f = texture(uFlow,vUv).xyz; float l = length(f.xy);
     float w = f.z*smoothstep(uFThr, uFThr*3.+1e-6, l)*mix(1., fr.a, uFKey);
     vec2 d = vec2(uFRot.x*f.x - uFRot.y*f.y, uFRot.y*f.x + uFRot.x*f.y);
-    float m = l*60.*abs(uFGain)*min(pow(max(l/0.01, 1e-3), uFGam-1.), 8.);
-    c = hueWheel(d*sign(uFGain + 1e-6), m*uViewK)*(0.12 + 0.88*w);
+    float m = l*60.*abs(uFGain)*min(pow(max(l/0.01, 1e-3), uFGam-1.), 8.), t = clamp(m*uViewK, 0., 1.);
+    if(uRaw==1){ o = vec4(t, 0., 0., 1.); return; }
+    c = uCmap > 0 ? cmap(vmap(t))*(0.12 + 0.88*w) : hueWheel(d*sign(uFGain + 1e-6), vmap(t))*(0.12 + 0.88*w);
   }
-  else if(uMode==3){ vec2 v = velLin(uVel,vUv,1./uSimSize)/uSimSize.y; c = hueWheel(v, length(v)*1.5*uViewK); }
+  else if(uMode==3){ vec2 v = velLin(uVel,vUv,1./uSimSize)/uSimSize.y; float t = clamp(length(v)*1.5*uViewK, 0., 1.);
+    if(uRaw==1){ o = vec4(t, 0., 0., 1.); return; }
+    c = uCmap > 0 ? cmap(vmap(t)) : hueWheel(v, vmap(t)); }
   else {
     vec3 d = tone(vUv);
     float val = dot(d,LUM);
@@ -3063,7 +3230,7 @@ void main(){
   compose: `uniform sampler2D uFluid, uPart, uPLayer, uEcho, uExpo, uVel, uTime3; uniform vec2 uSimSize; uniform int uTimeOn, uTMode; uniform float uTAmt;
 uniform vec3 uBg, uEchoTint;
 uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKind, uEchoMode, uPartOn, uPartMode, uExpoOn, uElOn, uElMode;
-uniform sampler2D uEl, uDl; uniform float uElAmt, uDlAmt; uniform int uDlOn, uDlMode;
+uniform sampler2D uEl, uDl; uniform float uElAmt, uDlAmt; uniform int uDlOn, uDlMode, uLutOn; uniform highp sampler3D uLut; uniform float uLutAmt, uLutN;
 uniform float uCamAmt, uFluidAmt, uFluidClear, uEchoAmt, uEchoTintOn, uPartAmt, uExpoAmt, uExpoTone, uExpoOnly;
 const vec3 LUM = vec3(0.299,0.587,0.114);
 vec3 sToLin(vec3 c){ return mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
@@ -3086,8 +3253,11 @@ vec3 blendL(vec3 b, vec3 p, float a, float k, int m){
   return b;
 }
 vec4 soft(vec3 p){ float pm = max(p.r, max(p.g, p.b)); float a = 1.-exp(-pm); return vec4(p*a/max(pm, 1e-4), a); }
+uniform float uCamDisp;
 vec3 cam(vec3 c){
-  vec4 ci = inputAt(uOrigSel, vUv);
+  // Verzerren: das Kamerabild an der Stelle holen, von der die Strömung hierher zeigt (ein Schritt Mittragen)
+  vec2 uv = uCamDisp != 0. ? vUv - velLin(uVel, vUv, 1./uSimSize)/uSimSize*uCamDisp : vUv;
+  vec4 ci = inputAt(uOrigSel, uv);
   vec3 p = ci.rgb*ci.a;
   if(uCamMode==5){                     // nur wo das Fluid ruhig ist
     float sp = length(velLin(uVel, vUv, 1./uSimSize))/uSimSize.y;
@@ -3121,6 +3291,10 @@ void main(){
   }
   if(uPartOn==1){ vec4 p = texture(uPart, vUv); c = blendL(c, p.rgb, p.a, uPartAmt, uPartMode); }
   if(uCamOn==1 && uCamOrder==2) c = cam(c);
+  if(uLutOn==1){                       // Farb-Look: 3D-Tabelle, Mitte der Randzellen treffen
+    vec3 k = clamp(c, 0., 1.)*((uLutN - 1.)/uLutN) + 0.5/uLutN;
+    c = mix(c, texture(uLut, k).rgb, uLutAmt);
+  }
   // Bildschirm hat 8 Bit: feines Rauschen (±½ Stufe, dreieckig verteilt) statt sichtbarer Stufen in weichen Verläufen
   vec2 q = gl_FragCoord.xy;
   float n = fract(sin(dot(q, vec2(12.9898, 78.233)))*43758.5453) + fract(sin(dot(q, vec2(39.3468, 11.1351)))*24634.6345) - 1.;
@@ -3298,15 +3472,17 @@ void main(){ vec2 w = B2((gl_FragCoord.xy - vPix)/vR); o = vVal*w.x*w.y; }`;
 // Elemente (Dauerpartikel): Punkte verteilen (für die Dichtefelder), als Tropfen-Feld oder als Punkte zeichnen
 const VS_EL = `
 precision highp float; precision highp sampler2D;
-uniform sampler2D uState, uFrame, uFrameD, uVel, uGrad; uniform int uN, uColMode, uHasDepth; uniform vec3 uInCol, uCol, uPal[4];
+uniform sampler2D uState, uFrame, uFrameD, uVel, uGrad; uniform int uN, uColMode, uHasDepth, uAlive; uniform vec3 uInCol, uCol, uPal[4];
 uniform float uPS, uSpdK, uBright; uniform vec2 uTgt, uVelTexel;
 out vec2 vC; out vec4 vCol;
 float hh(float n){ return fract(sin(n*12.9898)*43758.5453); }
 vec3 hsv2rgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(0., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 void main(){
   int id = gl_VertexID;
-  vec2 uv = texelFetch(uState, ivec2(id % uN, id / uN), 0).xy;
+  vec4 st = texelFetch(uState, ivec2(id % uN, id / uN), 0);
+  vec2 uv = st.xy;
   gl_Position = vec4(uv*2.-1., 0., 1.);
+  if(uAlive == 1 && (st.w <= 0. || st.z >= st.w)) gl_Position = vec4(3., 3., 0., 1.);   // tote Partikel nicht mitzählen
   gl_PointSize = uPS;
   vC = uv*uTgt;
   float k = float(id);
@@ -3600,7 +3776,9 @@ function rsUpdate(reconnect) {
       rs.calib = i.calib && i.calib.depth && i.calib.color ? i.calib : null;
       // gewählten Modus an das Hilfsprogramm geben (je Wert nur einmal – geht er nicht, kein Hin und Her)
       if (i.mode && i.mode !== 'cli' && i.mode !== params.rsMode && rs.modeAsked !== params.rsMode) { rs.modeAsked = params.rsMode; rsSend({ cmd: 'mode', mode: params.rsMode }); }
-      if (i.mode !== rs.lastMode) { if (rs.lastMode !== undefined) rsSend({ cmd: 'emitter', on: params.rsEmitter }); rs.lastMode = i.mode; }   // nach einem Modus-Wechsel
+      if (i.mode !== rs.lastMode) {        // nach Verbinden oder Moduswechsel: Projektor (volle Leistung) und Voreinstellung setzen
+        rsSend({ cmd: 'emitter', on: params.rsEmitter }); if (params.rsEmitter) rsSend({ cmd: 'laser', value: 1 });
+        rsSend({ cmd: 'preset', value: +params.rsPreset }); rs.lastMode = i.mode; }   // nach einem Modus-Wechsel
       rsModeNote();
       return;
     }
@@ -3665,7 +3843,7 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
+    for (const k of ['vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
   }
@@ -3714,7 +3892,7 @@ let TR = null;                       // wandernde Spur
 function freeTrail() { if (TR) { free(TR.state); TR = null; } }
 function allocParticles() {
   freeTrail();
-  if (PT) { free(PT.state); free(PT.temp); free(PT.aux); PT = null; }
+  if (PT) { free(PT.state); free(PT.temp); free(PT.aux); free(PT.mv); PT = null; }
   if (!HAS32 || !params.mPart) return;
   const n = +params.pCount;
   const init = new Float32Array(n * n * 4);
@@ -3723,7 +3901,8 @@ function allocParticles() {
   const zero = new Float32Array(n * n * 4), mkT = () => wrapTarget(makeTex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, zero), n, n, false);
   PT = { n, state: { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } },
     temp: { read: mkT(), write: mkT(), swap() { const t = this.read; this.read = this.write; this.write = t; } },
-    aux: { read: mkT(), write: mkT(), swap() { const t = this.read; this.read = this.write; this.write = t; } } };
+    aux: { read: mkT(), write: mkT(), swap() { const t = this.read; this.read = this.write; this.write = t; } },
+    mv: { read: mkT(), write: mkT(), swap() { const t = this.read; this.read = this.write; this.write = t; } } };
 }
 
 // ---------------------------------------------------------------- Quelle (Kamera / Video / Testbild)
@@ -3805,6 +3984,10 @@ loadFolder();
 { const last = lsGet(LS_LAST); if (last) applyState(last, 0, true); }
 if (!HAS32) { controls.mPart.el.disabled = true; controls.mPart.el.title = 'Diese Grafikkarte unterstützt keine Partikel'; }
 
+for (const c of Object.values(controls)) if (c.row) {
+  const f = () => controlPreview(c.id, c.row);
+  c.row.addEventListener('pointerdown', f); c.row.addEventListener('focusin', f);
+}
 if (IS_MOBILE) {
   document.body.classList.add('mobile');
   $('panel').classList.add('hidden');
@@ -4209,7 +4392,7 @@ function ingestFrame(time) {
   if (params.flowBlur > 0) {
     // ein Durchgang ≈ Sigma 1,75·Schritt; Schritt höchstens 2 Texel (sonst Gitter-Muster), dafür mehrere Durchgänge
     const sig = params.flowBlur * 0.5, n = Math.min(40, Math.max(1, Math.ceil((sig / 3.5) ** 2))), st = sig / (1.75 * Math.sqrt(n)), t0 = R.flowT[0], t1 = R.flowL[0];
-    use(P.blur);
+    use(P.blurA);
     for (let k = 0; k < n; k++) {
       texUnit = 0; tex('uSrc', t0); f2('uDir', st / t0.w, 0); draw(t1);
       texUnit = 0; tex('uSrc', t1); f2('uDir', 0, st / t0.h); draw(t0);
@@ -4315,9 +4498,10 @@ function simStep(dt, first, flowFresh, rdt) {
 
   // 1. Mittragen: Geschwindigkeit, Wärme, Druckwellen
   if (p.mAdv) {
-    if (p.velAdv !== 0) advectField(R.vel, R.velHat, dt * p.velAdv, p.velAdvMode | 0, false, true);
-    if (p.mHeat && p.heatAdvK !== 0) advectField(R.heat, R.velHat, dt * p.heatAdvK, p.heatAdvMode | 0, false);
-    if (waves && p.mAdv && p.pressAdvK !== 0) advectField(R.wave, R.velHat, dt * p.pressAdvK, p.pressAdvMode | 0, false);
+    const aV = adv(p, 'vel'), aH = adv(p, 'heat'), aP = adv(p, 'press');
+    if (aV.k !== 0) advectField(R.vel, R.velHat, dt * aV.k, aV.mode, false, true);
+    if (p.mHeat && aH.k !== 0) advectField(R.heat, R.velHat, dt * aH.k, aH.mode, false);
+    if (waves && p.mAdv && aP.k !== 0) advectField(R.wave, R.velHat, dt * aP.k, aP.mode, false);
   }
 
   // 2. Bremse, Drall, Tempolimit (ohne Modul nur ein Sicherheits-Limit)
@@ -4365,6 +4549,7 @@ function simStep(dt, first, flowFresh, rdt) {
     f1('uDt', dt); f1('uBuoy', p.buoy * sc.acc); f1('uInkK', p.inkLift * sc.acc); f1('uH', H);
     draw(R.vel.write); R.vel.swap();
   }
+  magFluid(dt, H * sc.acc);
 
   // 4b. Grenzflächenspannung: Tinte zieht sich an ihren Rändern zusammen (Tropfen, Fäden schnüren sich ab).
   // Explizit gerechnet, auf zwei Maßstäben: fein (2 Zellen, glättet kleine Zacken) und in der eingestellten
@@ -4543,6 +4728,18 @@ function cardPreview(d) {             // Karte geöffnet: ihre Ausgabe nebenher 
   if (d.open) { if ((params.view | 0) !== v) { pipView = v; if (v === 5 && rs.w) rs.fresh = true; refreshPreviews(); } }
   else if (pipView === v) { pipView = null; refreshPreviews(); }
 }
+// Regler anfassen = seine Ausgabe nebenher zeigen (wie beim Öffnen einer Karte). Einstellungen der Tiefe zeigen das
+// Tiefenbild, Bild-Anpassungen das Kamerabild.
+const PV_BY_ID = {};
+for (const k of ['rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsTemporal', 'rsDepthG', 'rsEmitter', 'rsPreset']) PV_BY_ID[k] = () => source === 'rs' && !rs.noDepth ? 5 : 1;
+for (const k of ['rsImg', 'camLevels', 'camGamma', 'camBright', 'camContrast', 'camSat', 'srcKind', 'rsMode']) PV_BY_ID[k] = () => 1;
+function controlPreview(id, row) {
+  if (!params.pvAuto || !booted) return;
+  let v = PV_BY_ID[id] ? PV_BY_ID[id]() : null;
+  if (v === null) { const d = row && row.closest('details'); if (d && d.pv) v = d.pv.v(); }
+  if (v === null || v === undefined || (params.view | 0) === v || pipView === v) return;
+  pipView = v; if (v === 5 && rs.w) rs.fresh = true; refreshPreviews();
+}
 function setPreview(v, how) {
   if (v === 5 && rs.w) rs.fresh = true;
   if (how === 'full') { pipView = null; setControl('view', String(v)); }
@@ -4550,13 +4747,15 @@ function setPreview(v, how) {
   else { if ((params.view | 0) === v) setControl('view', '0'); if (pipView === v) pipView = null; }
   refreshPreviews(); saveLast();
 }
-const PV_NAMES = { 1: 'Kamerabild', 2: 'Optical Flow', 3: 'Fluid-Geschwindigkeit', 4: 'Nur Partikel', 5: 'Tiefenbild', 6: 'Wärme', 7: 'Druck', 9: 'Elemente', 10: 'Zeitversatz' };
+const PV_NAMES = { 1: 'Kamerabild', 2: 'Optical Flow', 3: 'Fluid-Geschwindigkeit', 4: 'Nur Partikel', 5: 'Tiefenbild', 6: 'Wärme', 7: 'Druck', 9: 'Elemente', 10: 'Zeitversatz', 11: 'Magnetfeld' };
 function pipButtons(rect) {             // Knöpfe am Bild: Vorschau schließen oder groß machen; bei großer Ansicht zurück
   let el = $('pvBox');
   if (!el) {
     el = document.createElement('div'); el.id = 'pvBox';
-    el.innerHTML = '<span></span><button data-a="full" title="Groß anzeigen">⤢</button><button data-a="side" title="Nebenher zeigen">⧉</button><button data-a="off" title="Schließen">✕</button>';
+    el.innerHTML = '<span></span><button data-a="gm" title="Schwächer anzeigen">−</button><i></i><button data-a="gp" title="Stärker anzeigen">+</button>'
+      + '<button data-a="full" title="Groß anzeigen">⤢</button><button data-a="side" title="Nebenher zeigen">⧉</button><button data-a="off" title="Schließen">✕</button>';
     el.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+      if (a === 'gm' || a === 'gp') { const c = controls.viewGain; setControl('viewGain', Math.min(c.max, Math.max(c.min, +(params.viewGain * (a === 'gp' ? 1.5 : 1 / 1.5)).toFixed(2)))); saveLast(); return; }
       const v = pipView !== null ? pipView : params.view | 0;
       if (a === 'full') setPreview(v, 'full'); else if (a === 'side') setPreview(v, 'pip'); else setPreview(v, 'off'); });
     document.body.appendChild(el);
@@ -4568,9 +4767,79 @@ function pipButtons(rect) {             // Knöpfe am Bild: Vorschau schließen 
   if (rect) { el.style.left = (cr.left + rect.x / dpr) + 'px'; el.style.top = (cr.top + cr.height - (rect.y + rect.h) / dpr) + 'px'; el.style.width = (rect.w / dpr) + 'px'; }
   else { el.style.left = (cr.left + cr.width - 330) + 'px'; el.style.top = (cr.top + 10) + 'px'; el.style.width = '320px'; }
   el.dataset.mode = rect ? 'pip' : 'full';
-  el.querySelector('span').textContent = PV_NAMES[rect ? pipView : params.view | 0] || '';
+  const pv = rect ? pipView : params.view | 0;
+  el.querySelector('span').textContent = PV_NAMES[pv] || '';
+  const gain = [2, 3, 6, 7, 11].includes(pv);                 // nur die Prüf-Ansichten haben eine Verstärkung
+  for (const b of el.querySelectorAll('[data-a=gm],[data-a=gp],i')) b.style.display = gain ? '' : 'none';
+  el.querySelector('i').textContent = params.viewGain.toFixed(params.viewGain < 10 ? 1 : 0) + '×';
+}
+// Histogramm der Prüf-Ansicht (Flow, Geschwindigkeit, Wärme, Druck, Magnetfeld): zeigt, wie sich die Werte verteilen;
+// die zwei Griffe setzen den sichtbaren Bereich, γ−/γ+ die Mitten. Alle Viertelsekunde aus einem kleinen Abbild gerechnet.
+const PV_HIST = [2, 3, 6, 7, 11];
+let pvHistT = 0;
+function pvHistUpdate(now, v, setup) {
+  const el = $('pvHist');
+  if (!el || el.style.display === 'none' || now - pvHistT < 0.25) return;
+  pvHistT = now;
+  if (!R.vHist) R.vHist = target(160, 90, false);
+  setup(v); i1('uRaw', 1); draw(R.vHist);
+  const n = 160 * 90, buf = pvHistUpdate.buf || (pvHistUpdate.buf = new Uint8Array(n * 4));
+  gl.bindFramebuffer(gl.FRAMEBUFFER, R.vHist.fbo); gl.readPixels(0, 0, 160, 90, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  const bins = new Float32Array(64); for (let i = 0; i < n; i++) bins[Math.min(63, buf[i * 4] >> 2)]++;
+  pvHistDraw(v, bins);
+}
+function pvHistDraw(v, bins) {
+  const cv = $('pvHist').querySelector('canvas'), cx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  if (bins) pvHistDraw.bins = bins; bins = pvHistDraw.bins || new Float32Array(64);
+  cx.clearRect(0, 0, W, H); cx.fillStyle = 'rgba(8,10,14,0.78)'; cx.fillRect(0, 0, W, H);
+  let mx = 1; for (let i = 1; i < 64; i++) mx = Math.max(mx, bins[i]);              // Spalte 0 (fast alles ruhig) nicht zum Maßstab machen
+  cx.fillStyle = '#5fb2ff';
+  for (let i = 0; i < 64; i++) { const h = Math.min(1, Math.sqrt(bins[i] / mx)) * (H - 6); cx.fillRect(i * W / 64, H - h, W / 64 - 0.5, h); }
+  const L = params['pvLev' + v], g = params['pvGam' + v];
+  if (!L) return;
+  cx.strokeStyle = '#ffd36b'; cx.lineWidth = 1.5; cx.beginPath();            // Kurve: so wird jeder Wert angezeigt
+  for (let i = 0; i <= 40; i++) { const t = i / 40, y = Math.pow(Math.min(1, Math.max(0, (t - L.lo) / Math.max(L.hi - L.lo, 1e-4))), 1 / g);
+    const X = t * W, Y = H - 2 - y * (H - 6); i ? cx.lineTo(X, Y) : cx.moveTo(X, Y); }
+  cx.stroke();
+  cx.fillStyle = 'rgba(0,0,0,0.45)'; cx.fillRect(0, 0, L.lo * W, H); cx.fillRect(L.hi * W, 0, W - L.hi * W, H);
+  for (const x of [L.lo, L.hi]) { cx.fillStyle = '#fff'; cx.fillRect(x * W - 1, 0, 2, H); }
+  $('pvHist').querySelector('b').textContent = `γ ${g.toFixed(2)}`;
+}
+function pvHistBox(rect, v) {
+  let el = $('pvHist');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'pvHist';
+    el.innerHTML = '<canvas width="256" height="56"></canvas><div><button data-g="-1">γ−</button><b></b><button data-g="1">γ+</button><button data-g="0">zurück</button></div>';
+    document.body.appendChild(el);
+    const cv = el.querySelector('canvas');
+    let drag = null;
+    const at = e => { const r = cv.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+    cv.addEventListener('pointerdown', e => {
+      const v = el.dataset.v, L = params['pvLev' + v]; if (!L) return;
+      const x = at(e); drag = Math.abs(x - L.lo) < Math.abs(x - L.hi) ? 'lo' : 'hi'; cv.setPointerCapture(e.pointerId); move(e);
+    });
+    const move = e => { if (!drag) return; const v = el.dataset.v, L = { ...params['pvLev' + v] }, x = at(e);
+      if (drag === 'lo') L.lo = Math.min(x, L.hi - 0.01); else L.hi = Math.max(x, L.lo + 0.01);
+      setControl('pvLev' + v, L); pvHistDraw(v); };
+    cv.addEventListener('pointermove', move);
+    cv.addEventListener('pointerup', () => { if (drag) saveLast(); drag = null; });
+    el.addEventListener('click', e => { const d = e.target.dataset && e.target.dataset.g; if (d === undefined) return;
+      const v = el.dataset.v, c = controls['pvGam' + v];
+      if (d === '0') { setControl('pvGam' + v, 1); setControl('pvLev' + v, { lo: 0, hi: 1 }); }
+      else setControl('pvGam' + v, Math.min(c.max, Math.max(c.min, +(params['pvGam' + v] * (d === '1' ? 1.25 : 0.8)).toFixed(2))));
+      saveLast(); pvHistDraw(v); });
+  }
+  if (!PV_HIST.includes(v)) { el.style.display = 'none'; return; }
+  el.dataset.v = v; el.style.display = 'block';
+  const cr = canvas.getBoundingClientRect(), dpr = canvas.width / cr.width;
+  if (rect) { el.style.left = (cr.left + rect.x / dpr) + 'px'; el.style.width = (rect.w / dpr) + 'px';
+    const top = cr.top + cr.height - (rect.y + rect.h) / dpr;                 // Oberkante des Vorschaubilds
+    el.style.top = (IS_MOBILE ? cr.top + cr.height - rect.y / dpr + 4 : top - 88) + 'px'; }      // darüber (Handy: darunter)
+  else { el.style.left = (cr.left + cr.width - 330) + 'px'; el.style.width = '320px'; el.style.top = (cr.top + 46) + 'px'; }
+  pvHistDraw(v);
 }
 function refreshPreviews() {
+  if (booted) updateRelevance();
   for (const c of previews || []) {
     const v = c.v(), full = (params.view | 0) === v, side = pipView === v;
     c.bSide.classList.toggle('on', side); c.bFull.classList.toggle('on', full); c.bOff.classList.toggle('on', !full && !side);
@@ -4738,13 +5007,16 @@ function elField(name, H) {             // Dichtefeld mit H Zeilen (Weichzeichnu
   if (!R.elTmp || R.elTmp.w < W || R.elTmp.h < H) { free(R.elTmp); R.elTmp = target(Math.max(W, R.elTmp ? R.elTmp.w : 0), Math.max(H, R.elTmp ? R.elTmp.h : 0)); }
   return R[name];
 }
-function elSplat(dst) {                 // alle Elemente als Zählung (Zeltfunktion) in dst, dann weichzeichnen
-  const N = EL.n * EL.n;
+function elSplat(dst, stateTex = EL.state.read, n = EL.n, alive = false) {   // Punkte als Zählung (Zeltfunktion) in dst, dann weichzeichnen
+  const N = n * n;
   bindTarget(dst); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-  use(P.elSplat); tex('uState', EL.state.read); i1('uN', EL.n); f1('uPS', 3); f2('uTgt', dst.w, dst.h);
+  use(P.elSplat); tex('uState', stateTex); i1('uN', n); i1('uAlive', alive ? 1 : 0); f1('uPS', 3); f2('uTgt', dst.w, dst.h);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(vaoEmpty);
   gl.drawArrays(gl.POINTS, 0, N);
   gl.bindVertexArray(vaoQuad); gl.disable(gl.BLEND);
+  blurField(dst);
+}
+function blurField(dst) {
   // weichzeichnen über die Hilfsfläche (nur der benutzte Ausschnitt; Gewichte summieren sich zu 1)
   const t = R.elTmp; use(P.blur);
   texUnit = 0; tex('uSrc', dst); f2('uDir', 1 / dst.w, 0);
@@ -4801,6 +5073,123 @@ function elStep(dt, now) {
     gl.bindVertexArray(vaoQuad); gl.disable(gl.BLEND);
   }
 }
+
+// ---------------------------------------------------------------- Magnetismus
+// Das Magnetfeld ist eine weichgezeichnete Karte (Person, helle Stellen, Bewegung, Wärme oder fester Magnet).
+// Fluid: zieht hin, strömt herum oder wird abgelenkt. Partikel: bekommen eine eigene Geschwindigkeit, die das Feld
+// beschleunigt und dreht (Bahnen krümmen sich), dazu Anziehung oder Abstoßung untereinander.
+function magUpdate() {
+  const p = params, H = 3 / Math.max(0.01, p.magRad);
+  const f = elField('magF', Math.min(R.simH, H));
+  use(P.magSrc); i1('uKind', ['mask', 'bright', 'motion', 'heat', 'center'].indexOf(p.magSrc)); bindInput('uMaskSel', maskSel('def'));
+  tex('uFlow', R.flow.read); tex('uHeatT', R.heat.read); f1('uAsp', R.aspect); f1('uGain', p.magGain);
+  draw(f); blurField(f);
+  return f;
+}
+function magFluid(dt, H) {
+  const p = params;
+  if (!p.mMag || (p.magFlAttr === 0 && p.magFlOrbit === 0 && p.magFlCurl === 0)) return;
+  const f = R.magF; if (!f) return;
+  use(P.magVel); tex('uVel', R.vel.read); tex('uMag', f); f2('uTexel', 1 / R.simW, 1 / R.simH); f2('uMagT', 1 / f.w, 1 / f.h);
+  f1('uDt', dt); f1('uH', H); f1('uAsp', R.aspect); f1('uAttr', p.magFlAttr); f1('uOrbit', p.magFlOrbit); f1('uCurl', p.magFlCurl); f1('uRad', p.magRad);
+  draw(R.vel.write); R.vel.swap();
+}
+function magParticles(dt) {
+  const p = params;
+  if (!p.mMag || !PT || !R.magF) return false;
+  if (p.magPAttr === 0 && p.magPCurl === 0 && p.magPMut === 0) return false;
+  let dens = null;
+  if (p.magPMut !== 0) { dens = elField('magD', 3 / p.magPMutR); elSplat(dens, PT.state.read, PT.n, true); }
+  use(P.pMag); tex('uState', PT.state.read); tex('uMV', PT.mv.read); tex('uVel', R.vel.read); tex('uMag', R.magF); tex('uDens', dens || R.magF);
+  f2('uInvSim', 1 / R.simW, 1 / R.simH); f2('uMagT', 1 / R.magF.w, 1 / R.magF.h); f2('uDensT', dens ? 1 / dens.w : 1, dens ? 1 / dens.h : 1);
+  env('uEnv', p.magPEnv); f1('uDt', dt); f1('uAsp', R.aspect); f1('uAttr', p.magPAttr); f1('uCurl', p.magPCurl); f1('uMut', p.magPMut);
+  f1('uMutR', p.magPMutR); f1('uF0', dens ? dens.w * dens.h / (PT.n * PT.n) * 8 : 0); f1('uCharge', p.magPCharge); f1('uDamp', p.magPDamp);
+  f1('uRad', p.magRad); f1('uFollow', 0.5 * (p.pFollow.lo + p.pFollow.hi));
+  draw(PT.mv.write); PT.mv.swap();
+  return true;
+}
+
+// ---------------------------------------------------------------- Farb-Look (3D-LUT)
+// Eingebaute Looks werden als Tabelle (33³) gerechnet; eine eigene .cube-Datei (Resolve, Premiere, Photoshop …) wird
+// gelesen und genauso benutzt. Die Tabelle wird am Ende des Zusammensetzens auf das fertige Bild angewandt.
+const LUT = { tex: null, n: 2, key: '', file: null };
+let lutDummyTex = null;
+function lutDummy() {
+  if (!lutDummyTex) { lutDummyTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, lutDummyTex);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+  return lutDummyTex;
+}
+function lutLook(k, r, g, b) {             // ein eingebauter Look: Farbe (0..1) -> Farbe
+  const L = 0.299 * r + 0.587 * g + 0.114 * b, mix = (a, c, t) => a + (c - a) * t, cl = x => Math.min(1, Math.max(0, x));
+  const sc = (x, k2) => 1 / (1 + Math.exp(-k2 * (x - 0.5)));            // S-Kurve
+  const S = (x, k2) => (sc(x, k2) - sc(0, k2)) / (sc(1, k2) - sc(0, k2));
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  switch (k) {
+    case 'film': { const t = [S(r, 4.5) * 1.03 + 0.02, S(g, 4.2) * 0.99 + 0.01, S(b, 4) * 0.9 + 0.05]; return t.map(x => cl(1 - Math.exp(-x * 1.6) * 1.05 + 0.05)); }
+    case 'teal': { const sh = 1 - S(L, 3), hi = S(L, 3); return [cl(mix(r, L, 0.2) + 0.12 * hi - 0.05 * sh), cl(mix(g, L, 0.2) + 0.03 * hi + 0.02 * sh), cl(mix(b, L, 0.2) - 0.1 * hi + 0.1 * sh)].map(x => S(x, 5)); }
+    case 'bleach': { const s = [mix(r, L, 0.6), mix(g, L, 0.6), mix(b, L, 0.6)]; return s.map(x => cl(S(x, 7))); }
+    case 'cross': return [cl(S(r, 6)), cl(Math.pow(g, 0.85) * 1.04), cl(b * 0.7 + 0.12)];
+    case 'cold': return [cl(mix(r, L, 0.4) * 0.8), cl(mix(g, L, 0.4) * 0.95 + 0.02), cl(mix(b, L, 0.3) * 1.1 + 0.06)].map(x => S(x, 3.5));
+    case 'sepia': { const t = S(L, 3.5); return [cl(t * 1.07 + 0.03), cl(t * 0.88 + 0.02), cl(t * 0.66)]; }
+    case 'mono': { const t = S(L, 8); return [t, t, t]; }
+    case 'duo': { const a = hex(params.lutDuoA), c = hex(params.lutDuoB), t = S(L, 3); return a.map((x, i) => cl(mix(x, c[i], t))); }
+    case 'thermal': { const t = cl(L); return [cl(t * 2.4), cl((t - 0.33) * 2.2), cl(Math.max((t - 0.7) * 3.3, 0) + 0.4 * Math.sin(t * Math.PI) * (1 - t))]; }
+    case 'neon': { const m = Math.max(r, g, b), n = Math.min(r, g, b), sat = 1.9;
+      return [r, g, b].map(x => cl(S(cl(L + (x - L) * sat) * (m > 0.05 ? 1.1 : 1), 5))); }
+    case 'invert': return [1 - r, 1 - g, 1 - b];
+  }
+  return [r, g, b];
+}
+function lutTex() {
+  const k = params.lutKind, key = k === 'duo' ? k + params.lutDuoA + params.lutDuoB : k === 'file' ? 'file' + (LUT.file ? LUT.file.name : '') : k;
+  if (LUT.key === key && LUT.tex) return true;
+  let n, data;
+  if (k === 'file') { if (!LUT.file) return false; n = LUT.file.n; data = LUT.file.data; }
+  else {
+    n = 33; data = new Uint8Array(n * n * n * 4);
+    for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const c = lutLook(k, x / (n - 1), y / (n - 1), z / (n - 1)), i = ((z * n + y) * n + x) * 4;
+      data[i] = c[0] * 255 + 0.5; data[i + 1] = c[1] * 255 + 0.5; data[i + 2] = c[2] * 255 + 0.5; data[i + 3] = 255;
+    }
+  }
+  if (!LUT.tex) LUT.tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, LUT.tex);
+  for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]])
+    gl.texParameteri(gl.TEXTURE_3D, a, b);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  LUT.n = n; LUT.key = key;
+  return true;
+}
+function lutParse(text, name) {           // .cube: LUT_3D_SIZE n, dann n³ Zeilen „r g b“, Rot läuft am schnellsten
+  let n = 0, min = [0, 0, 0], max = [1, 1, 1]; const vals = [];
+  for (const line of text.split(/\r?\n/)) {
+    const t = line.trim(); if (!t || t[0] === '#') continue;
+    const w = t.split(/\s+/);
+    if (w[0] === 'LUT_3D_SIZE') n = +w[1];
+    else if (w[0] === 'DOMAIN_MIN') min = w.slice(1, 4).map(Number);
+    else if (w[0] === 'DOMAIN_MAX') max = w.slice(1, 4).map(Number);
+    else if (/^[-+\d.]/.test(w[0]) && w.length >= 3) vals.push(+w[0], +w[1], +w[2]);
+  }
+  if (!(n >= 2 && n <= 128) || vals.length < n * n * n * 3) throw new Error('Keine gültige 3D-LUT (LUT_3D_SIZE fehlt oder zu wenige Werte)');
+  const data = new Uint8Array(n * n * n * 4);
+  for (let i = 0; i < n * n * n; i++) for (let c = 0; c < 3; c++)
+    data[i * 4 + c] = Math.round(Math.min(1, Math.max(0, (vals[i * 3 + c] - min[c]) / ((max[c] - min[c]) || 1))) * 255);
+  for (let i = 0; i < n * n * n; i++) data[i * 4 + 3] = 255;
+  return { n, data, name };
+}
+function lutPick() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.cube,.CUBE,text/plain';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    try { LUT.file = lutParse(await f.text(), f.name); LUT.key = ''; setControl('lutKind', 'file'); setControl('mLut', true); updateRelevance(); saveLast();
+      statusEl.textContent = `LUT geladen: ${f.name} (${LUT.file.n}³)`;
+      try { localStorage.setItem('fluidkamera.lut', JSON.stringify({ name: f.name, text: (await f.text()).slice(0, 4e6) })); } catch (e) { }
+    } catch (e) { statusEl.textContent = 'LUT nicht lesbar: ' + e.message; }
+  };
+  inp.click();
+}
+try { const j = JSON.parse(localStorage.getItem('fluidkamera.lut') || 'null'); if (j) LUT.file = lutParse(j.text, j.name); } catch (e) { }
 
 // ---------------------------------------------------------------- Leistung messen
 // Bildrate und Bildabstände (daraus die Bildwiederholrate des Bildschirms), Rechenzeit im Browser und – wenn der
@@ -4926,13 +5315,14 @@ function step(now) {
 
   // 1.–5. Geschwindigkeitsfeld, optional in Unterschritten (ruhiger bei schnellen Bewegungen)
   pMark('Fluid');
+  if (params.mMag) magUpdate();
   const nSub = Math.max(1, Math.round(params.substeps));
   const flowFresh = havePrev && now - lastFrameAt < 0.2 && params.gain !== 0;
   // Die Tinte wird in jedem Unterschritt mit der gerade gültigen Strömung mitgetragen (reißt bei schnellen Bewegungen nicht ab)
-  const adt = params.mInk && params.mAdv ? dt * params.inkAdv : 0;
+  const aI = adv(params, 'ink'), adt = params.mInk && params.mAdv ? dt * aI.k : 0;
   for (let i = 0; i < nSub; i++) {
     simStep(dt / nSub, i === 0, flowFresh, rdt);
-    if (adt !== 0) advectField(R.dye, R.dyeHat, adt / nSub, params.inkAdvMode | 0, true);
+    if (adt !== 0) advectField(R.dye, R.dyeHat, adt / nSub, aI.mode, true);
   }
 
   // 6. Tinte: Quellen (Kamerabild), dann zerfließen lassen
@@ -4942,7 +5332,7 @@ function step(now) {
     dyeInit = true;
     use(P.inkSrc); tex('uSrc', R.dye.read); tex('uVel', R.vel.read); bindInput('uInSel', params.inkIn); f1('uFull', imageFull());
     f2('uVelTexel', tx, ty); f1('uDt', adt); f1('uInject', relax); f1('uAdd', params.add * dt); f1('uFade', Math.exp(-params.fade * dt));
-    f1('uCompress', (params.inkAdvMode | 0) < 2 ? params.compress : 0);
+    f1('uCompress', aI.mode < 2 ? params.compress : 0);
     f1('uInMin', params.inMin); f1('uInMax', params.inMax); f1('uInGamma', params.inGamma);
     draw(R.dye.write); R.dye.swap();
     if (params.mVisc) diffuseV3(R.dye, params.diffInk, dt, (R.dyeH / R.simH) ** 2);
@@ -4964,7 +5354,8 @@ function step(now) {
   const setCam = () => { gl.uniformMatrix3fv(cur.u.uCamRot, false, camRotNow); f1('uCamD', camD); f1('uAspect', R.aspect); };
   const dirZ = Math.sqrt(Math.max(0, 1 - params.pDir.x ** 2 - params.pDir.y ** 2)) * (params.pDir.back ? -1 : 1);
   if (PT) {
-    use(P.pUpdate); tex('uState', PT.state.read); tex('uVel', R.vel.read); bindInput('uInSel', params.pIn); tex('uFlow', R.flow.read);
+    const magOn = magParticles(dt);
+    use(P.pUpdate); tex('uMV', PT.mv.read); f1('uMagOn', magOn ? 1 : 0); tex('uState', PT.state.read); tex('uVel', R.vel.read); bindInput('uInSel', params.pIn); tex('uFlow', R.flow.read);
     f2('uInvSim', tx, ty); f2('uSeed', Math.random(), Math.random()); i1('uSrc', params.pSrc | 0);
     f1('uDt', dt); f1('uThr', params.pThr); f2('uLifeR', params.pLife.lo, params.pLife.hi);
     f1('uEmit', Math.min(1, params.pEmit * params.pEmit * rdt * 30)); f1('uEmitG', params.pEmitG);
@@ -5097,7 +5488,9 @@ function step(now) {
   { const d = mapEditing && mapDrag && !mapDrag.all ? params.mapQ[mapDrag.i] : null;
     gl.uniform3f(cur.u.uLoupe, d ? d.x : 0, d ? 1 - d.y : 0, d ? 1 : 0); }
   { const waves = params.mPress && params.pressMode !== '0';
-    tex('uAux', vw === 6 ? R.heat.read : waves ? R.wave.read : R.pres.read);
+    const L = params['pvLev' + vw]; f2('uVLev', L ? L.lo : 0, L ? L.hi : 1); f1('uVGam', params['pvGam' + vw] || 1); i1('uRaw', 0);
+    i1('uCmap', ['std', 'inferno', 'viridis', 'turbo', 'ice', 'gray'].indexOf(params.pvCmap));
+    tex('uAux', vw === 11 ? (R.magF && params.mMag ? R.magF : R.heat.read) : vw === 6 ? R.heat.read : waves ? R.wave.read : R.pres.read);
     f1('uAuxK', vw === 6 ? 1 : waves ? 1.5 / (R.simH * R.simH) : 1.5 / R.simH); }
   f1('uHide', !P_.mInk || vw === 4 ? 1 : 0);
   f1('uShowScale', tone ? P_.showScale : 1); f1('uShowOffset', tone ? P_.showOffset : 0); f1('uShowGamma', tone ? P_.showGamma : 1);
@@ -5133,7 +5526,7 @@ function step(now) {
     const tOnly = P_.mTime && P_.tOnly && view === 0;      // 3D: nur der Raum (und Partikel im Raum), kein flaches Bild
     const pal = palette(), only = expoOn && P_.expoOnly, camOn = P_.mOrig && view === 0 && !only && !tOnly;
     const echoOn = showPart && P_.mEcho && !only && !tOnly, partOn = showPart && !only && (!tOnly || P_.pSpace);
-    use(P.compose); bindInput('uInSel', 'def'); i1('uOrigSel', mapEditing ? 0 : inputSel(P_.origIn));
+    use(P.compose); bindInput('uInSel', 'def'); i1('uOrigSel', mapEditing ? 0 : inputSel(P_.origIn)); f1('uCamDisp', mapEditing ? 0 : P_.origDisp * 0.25);
     tex('uFluid', R.comp); tex('uPart', R.pc); tex('uPLayer', R.pLayer); tex('uEcho', R.echo.read); tex('uExpo', R.expo.read); tex('uVel', R.vel.read);
     f2('uSimSize', R.simW, R.simH);
     gl.uniform3fv(cur.u.uBg, view === 4 ? [0, 0, 0] : P_.bgSrc === 'harm' ? pal.dark : hexToRgb(P_.bgCol));
@@ -5145,6 +5538,9 @@ function step(now) {
     const tint = P_.echoTint === 'own' ? hexToRgb(P_.echoCol) : P_.echoTint[0] === 'p' ? pal.cols[+P_.echoTint[1] - 1] : null;
     f1('uEchoTintOn', tint ? 1 : 0); gl.uniform3fv(cur.u.uEchoTint, tint || [1, 1, 1]);
     i1('uPartOn', partOn ? 1 : 0); i1('uPartMode', P_.partBlend | 0); f1('uPartAmt', P_.partAmt);
+    { const on = params.mLut && params.lutKind !== 'none' && lutTex(); i1('uLutOn', on ? 1 : 0);
+      gl.activeTexture(gl.TEXTURE0 + texUnit); gl.bindTexture(gl.TEXTURE_3D, on ? LUT.tex : lutDummy()); gl.uniform1i(cur.u.uLut, texUnit); texUnit++;
+      f1('uLutAmt', params.lutAmt); f1('uLutN', on ? LUT.n : 2); }
     i1('uDlOn', dlOn && !only && !tOnly ? 1 : 0); tex('uDl', dlOn ? R.dl : R.pc); i1('uDlMode', P_.dlBlend | 0); f1('uDlAmt', P_.dlAmt);
     i1('uElOn', elOn && !only && !tOnly ? 1 : 0); tex('uEl', elOn ? R.el : R.pc); i1('uElMode', P_.elBlend | 0); f1('uElAmt', P_.elAmt);
     i1('uTimeOn', timeOn && !only ? 1 : 0); tex('uTime3', timeOn ? R.t3d : R.pc); i1('uTMode', P_.tBlend | 0); f1('uTAmt', P_.tAmt);
@@ -5166,8 +5562,13 @@ function step(now) {
     else if (pipView === 10) { use(P.scale); tex('uSrc', dlOn && R.dl ? R.dl : R.pc); f1('uK', dlOn && R.dl ? 1 : 0); }
     else setupDisplay(pipView);
     gl.viewport(x, y, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (!step.pvShown || step.pvShown !== pipView + '|' + w) { step.pvShown = pipView + '|' + w; pipButtons({ x, y, w, h }); }
-  } else if (step.pvShown !== 'v' + view) { step.pvShown = 'v' + view; pipButtons(null); }
+    const key = pipView + '|' + w + '|' + params.viewGain;
+    if (step.pvShown !== key) { step.pvShown = key; pipButtons({ x, y, w, h }); pvHistBox({ x, y, w, h }, pipView); }
+    pvHistUpdate(now, pipView, setupDisplay);
+  } else {
+    if (step.pvShown !== 'v' + view + '|' + params.viewGain) { step.pvShown = 'v' + view + '|' + params.viewGain; pipButtons(null); pvHistBox(null, view); }
+    if (PV_HIST.includes(view)) pvHistUpdate(now, view, setupDisplay);
+  }
   rsOverlay();
 
   if (wantShot) {
