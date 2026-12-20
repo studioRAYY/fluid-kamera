@@ -832,6 +832,16 @@ const GROUPS = [
     R_('pEmitG', 'Dynamik (Gamma)', 0.2, 5, 0.01, 1),
     N_('pLife', 'Lebensdauer', 0.1, 10, 0.05, 1.5, 3.5, ' s', 2),
     V_('pvPart', 'Nur die Partikel ansehen', () => 4),
+    L_('Art des Partikels'),
+    S_('pMix', 'Partikel untereinander', [['add', 'Addieren (Licht – viele werden hell bis weiß)'], ['avg', 'Durchmischen mit Transparenz (Farben bleiben)'],
+      ['max', 'Hellstes bleibt (Maximum)']], 'add'),
+    S_('pStyle', 'Form', [['0', 'Punkt (weich)'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
+      ['7', 'Funke (sechs Strahlen)'], ['5', 'Ring'], ['15', 'Blase'], ['6', 'Stern'], ['8', 'Herz'], ['14', 'Blüte'], ['13', 'Tropfen (Spitze nach hinten)'],
+      ['9', 'Raute'], ['10', 'Quadrat'], ['11', 'Dreieck'], ['12', 'Sechseck']], '0'),
+    S_('pRot', 'Ausrichtung der Form', [['dir', 'In Flugrichtung'], ['up', 'Aufrecht'], ['rnd', 'Zufällig je Partikel'], ['spin', 'Drehen sich']], 'dir'),
+    R_('pRotLag', 'Ausrichtung: Trägheit (beruhigt Zittern und Drehen)', 0, 2, 0.01, 0.2, ' s', 2),
+    N_('pSize', 'Größe', 0.5, 80, 0.5, 1.9, 3.1, ' px', 1),
+    R_('pAlpha', 'Deckkraft', 0, 2, 0.005, 0.35, '', 3),
     L_('Farbe'),
     S_('pColMode', 'Farbe aus', [['0', 'Feste Farbe, gemischt mit Kamerabild'], ['4', 'Originalvideo an der Stelle'], ['3', 'Farbe des Fluids an der Stelle'],
       ['1', 'Gradient über die Lebenszeit'], ['2', 'Gradient nach Tempo'], ['6', 'Gradient nach Helligkeit des Videos'], ['7', 'Gradient nach Flugtiefe (auf dich zu / weg)'],
@@ -864,14 +874,6 @@ const GROUPS = [
     R_('pColG', 'Verlauf (Gamma)', 0.2, 5, 0.01, 1),
     R_('pColGain', 'Helligkeit der Farbe', 0, 4, 0.01, 1.2),
     L_('Aussehen'),
-    S_('pMix', 'Partikel untereinander', [['add', 'Addieren (Licht – viele werden hell bis weiß)'], ['avg', 'Durchmischen mit Transparenz (Farben bleiben)'],
-      ['max', 'Hellstes bleibt (Maximum)']], 'add'),
-    S_('pStyle', 'Form', [['0', 'Punkt (weich)'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
-      ['7', 'Funke (sechs Strahlen)'], ['5', 'Ring'], ['15', 'Blase'], ['6', 'Stern'], ['8', 'Herz'], ['14', 'Blüte'], ['13', 'Tropfen (Spitze nach hinten)'],
-      ['9', 'Raute'], ['10', 'Quadrat'], ['11', 'Dreieck'], ['12', 'Sechseck']], '0'),
-    S_('pRot', 'Ausrichtung der Form', [['dir', 'In Flugrichtung'], ['up', 'Aufrecht'], ['rnd', 'Zufällig je Partikel'], ['spin', 'Drehen sich']], 'dir'),
-    N_('pSize', 'Größe', 0.5, 80, 0.5, 1.9, 3.1, ' px', 1),
-    R_('pAlpha', 'Deckkraft', 0, 2, 0.005, 0.35, '', 3),
     R_('pSpdSize', 'Größe nach Tempo', 0, 5, 0.01, 0, '', 2, true),
     R_('pSpdBright', 'Helligkeit nach Tempo', 0, 5, 0.01, 0, '', 2, true),
     R_('pSpdStretch', 'Streckung in Flugrichtung nach Tempo', 0, 10, 0.05, 0, '×'),
@@ -2128,6 +2130,7 @@ const RELEVANT = {
   flowSilDur: p => p.flowMethod === '2' || p.flowMethod === '3', flowSilThr: p => p.flowMethod === '2' || p.flowMethod === '3',
   flowIters: p => p.flowMethod === '0' || p.flowMethod === '3', flowWin: p => p.flowMethod === '0' || p.flowMethod === '3',
   elRot: p => /^s/.test(p.elLook), pRot: p => !['0', '1', '4', '3'].includes(p.pStyle),
+  pRotLag: p => (p.pRot === 'dir' && !['0', '1', '4', '3'].includes(p.pStyle)) || p.pSpdStretch > 0,
   elImg: p => p.elCol === 'camtint', elGradSrc: p => EL_GRADM.includes(p.elCol), elGrad: p => EL_GRADM.includes(p.elCol) && p.elGradSrc === '1',
   addMode: p => p.add > 0, addCap: p => p.add > 0, compCap: p => p.compress > 0,
   pAbsorb: p => p.pColHold === 'absorb', pEnvHold: p => p.pColHold === 'blend',
@@ -3832,6 +3835,24 @@ void main(){
 
   // Partikelzustand: xy = Position (UV), z = Alter, w = Lebensdauer. Tote Partikel versuchen,
   // an zufälligen hellen Bildstellen neu zu entstehen.
+  // Flugrichtung je Partikel, geglättet (Trägheit) – fast stehende Partikel behalten ihre Richtung
+  pHead: `uniform sampler2D uState, uPrev, uHead, uVel; uniform vec2 uInvSim; uniform float uAspect, uDt, uTau;
+void main(){
+  ivec2 tc = ivec2(gl_FragCoord.xy);
+  vec4 s = texelFetch(uState, tc, 0), p = texelFetch(uPrev, tc, 0); vec2 h = texelFetch(uHead, tc, 0).xy;
+  if(s.z >= s.w || s.w <= 0. || s.z < 0.){ o = vec4(0.); return; }
+  bool fresh = p.w <= 0. || p.z >= p.w || s.z < p.z || dot(h, h) < 0.25;
+  vec2 d = (s.xy - p.xy)*vec2(uAspect, 1.);
+  if(fresh){                                               // neu: Richtung der Strömung am Ort (sonst die erste Bewegung)
+    vec2 v = velLin(uVel, s.xy, uInvSim)*uInvSim*vec2(uAspect, 1.);
+    vec2 n = length(v) > 1e-6 ? v : length(d) > 1e-9 ? d : vec2(1., 0.);
+    o = vec4(normalize(n), 0., 1.); return;
+  }
+  float spd = length(d)/max(uDt, 1e-4);                    // Bildhöhen je Sekunde
+  float k = (uTau <= 0. ? 1. : 1. - exp(-uDt/uTau))*smoothstep(0.003, 0.03, spd);
+  vec2 n = length(d) > 1e-9 ? d/length(d) : h, m = h + (n - h)*k;
+  o = vec4(length(m) > 1e-3 ? normalize(m) : n, 0., 1.);
+}`,
   pUpdate: `uniform sampler2D uState, uVel, uFlow, uTemp; uniform int uInSel; uniform vec2 uInvSim, uSeed, uTBuoy; uniform int uSrc;
 uniform float uBrKickT;
 ${BR_GLSL}
@@ -4442,7 +4463,7 @@ uniform float uSpace, uFog, uTrailLife; uniform vec2 uSpaceR;
 uniform float uTempBright, uTempGain, uFrameDt, uSpdRef, uSpdSize, uSpdBright, uSpdStretch;
 out vec3 vStr;                      // Flugrichtung auf dem Bildschirm und Streckung
 out float vRot;                     // Drehung der Form
-uniform int uRotMode;
+uniform int uRotMode; uniform sampler2D uHead; uniform int uHeadOn;
 vec4 inputAtL(int sel, vec2 uv){
   vec4 f = textureLod(uFrame, uv, 0.);
   float d = uHasDepth==1 ? textureLod(uFrameD, uv, 0.).r : dot(f.rgb, vec3(0.299,0.587,0.114));
@@ -4617,13 +4638,15 @@ void main(){
   gl_Position = gPos < 0. ? vec4(2., 2., 2., 1.) : vec4((floor(clamp(gRaw, 0., 1.)*255.999) + 0.5)/256.*2. - 1., 0., 0., 1.);
   return;
 #endif
+  vec2 hd = uHeadOn == 1 ? texelFetch(uHead, ivec2(id % uN, id / uN), 0).xy : vec2(0.);   // geglättete Flugrichtung
+  if(dot(hd, hd) < 0.25) hd = dsc;
   float e = 1. + uSpdStretch*sk*envAt(uEnvSt, t);
-  if(e > 1.001 && length(dsc) > 0.){            // Strich in Flugrichtung: Punkt um e länger, im Fragment-Shader zur Ellipse
-    vStr = vec3(normalize(dsc), e);
+  if(e > 1.001 && length(hd) > 0.){             // Strich in Flugrichtung: Punkt um e länger, im Fragment-Shader zur Ellipse
+    vStr = vec3(normalize(hd), e);
     gl_PointSize *= e;
   }
   // Ausrichtung der Form: aufrecht, in Flugrichtung, zufällig oder sich drehend
-  { vec2 fd = length(dsc) > 1e-7 ? dsc : vv;
+  { vec2 fd = length(hd) > 1e-7 ? hd : vv;
     vRot = uRotMode==1 ? (length(fd) > 1e-7 ? atan(fd.y, fd.x) : rnd*6.2831853) : uRotMode==2 ? rnd*6.2831853
          : uRotMode==3 ? rnd*6.2831853 + uTime*(0.6 + 1.8*rnd2)*(rnd2 > 0.5 ? 1. : -1.) : 0.; }
   // sehr kleine Punkte flackern beim Wandern über das Pixelraster: mindestens 3 px groß zeichnen, Deckung entsprechend kleiner
@@ -5190,7 +5213,9 @@ let TR = null;                       // wandernde Spur
 function freeTrail() { if (TR) { free(TR.state); TR = null; } }
 function allocParticles() {
   freeTrail();
-  if (PT) { free(PT.state); free(PT.temp); free(PT.aux); free(PT.mv); PT = null; }
+  if (PT) { free(PT.state); free(PT.temp); free(PT.aux); free(PT.mv);
+    for (const k of ['col', 'head']) if (PT[k]) { free(PT[k].read); free(PT[k].write); }
+    PT = null; }
   if (!HAS32 || !params.mPart) return;
   const n = +params.pCount;
   const init = new Float32Array(n * n * 4);
@@ -7066,6 +7091,8 @@ let presenting = false, presentCursorT = 0;
 function presentMode(on) {
   presenting = on;
   document.body.classList.toggle('present', on);
+  document.body.classList.remove('nocursor'); clearTimeout(presentCursorT);          // Zeiger beim Verlassen sofort zurück
+  if (on) presentCursorT = setTimeout(() => presenting && document.body.classList.add('nocursor'), 1500);
   if (on) { pipView = null; refreshPreviews(); }
   const d = document;
   if (on && !d.fullscreenElement && d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {});
@@ -7409,6 +7436,17 @@ function step(now) {
       draw(PT.aux.write); PT.aux.swap();
     }
     PT.state.swap();
+    // geglättete Flugrichtung (für Ausrichtung der Form und Streckung)
+    PT.headOn = (params.pRot === 'dir' && !['0', '1', '4', '3'].includes(params.pStyle)) || params.pSpdStretch > 0;
+    if (PT.headOn) {
+      if (!PT.head || PT.head.read.w !== PT.n) {
+        const mk = () => { const t = target(PT.n, PT.n); bindTarget(t); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return t; };
+        PT.head = { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } };
+      }
+      use(P.pHead); tex('uState', PT.state.read); tex('uPrev', PT.state.write); tex('uHead', PT.head.read); tex('uVel', R.vel.read);
+      f2('uInvSim', tx, ty); f1('uAspect', R.aspect); f1('uDt', dt); f1('uTau', params.pRotLag);
+      draw(PT.head.write); PT.head.swap();
+    }
     // Temperatur der Partikel (nur wenn etwas sie nutzt)
     if (params.pTempBright > 0 || params.pHeatBuoy !== 0 || params.pColMode === '8') {
       use(P.pTemp); tex('uState', PT.state.read); tex('uTemp', PT.temp.read); tex('uHeat', R.heat.read);
@@ -7437,6 +7475,7 @@ function step(now) {
       f1('uSpdMax', params.pSpdMax); f1('uColG', params.pColG); f1('uColGain', params.pColGain); f1('uColScale', params.pColScale); f1('uColOff', params.pColOff);
       tex('uPrev', trail ? trail.state.write : PT.state.write);   // nach dem Tausch liegt dort der vorherige Zustand
       f1('uFrameDt', dt); f1('uSpdRef', params.pSpdRef); f1('uSpdSize', params.pSpdSize); f1('uSpdBright', params.pSpdBright); f1('uSpdStretch', params.pSpdStretch);
+      { const ho = !trail && PT.headOn && PT.head; i1('uHeadOn', ho ? 1 : 0); tex('uHead', ho ? PT.head.read : PT.state.read); }
       i1('uN', trail ? trail.n : PT.n); i1('uColMode', params.pColMode | 0); i1('uStyle', params.pStyle | 0); i1('uRotMode', ['up', 'dir', 'rnd', 'spin'].indexOf(params.pRot));
       { const k = R.dyeH / 720 * (trail ? params.pTrailSize : 1); f2('uSizeR', params.pSize.lo * k, params.pSize.hi * k); } f1('uAlpha', params.pAlpha * gain * (trail ? params.pTrailAlpha : 1)); f1('uImg', params.pImg);
       env('uEnvA', params.pEnvA); env('uEnvS', params.pEnvS); env('uEnvV', params.pEnvV); env('uEnvSt', params.pEnvSt); f2('uDriftR', params.pDrift.lo, params.pDrift.hi);
