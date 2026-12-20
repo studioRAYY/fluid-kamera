@@ -336,15 +336,83 @@ const QUAD0 = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }]; 
 const CRAZY = { magFlAttr: 0, magFlOrbit: 0, magFlCurl: 0, magPAttr: 0, magPCurl: 0, magPMut: 0, advK: 1, velAdv: 1, inkAdv: 1, heatAdvK: 1, pressAdvK: 1, incomp: 1, compress: 1, gain: 2, vort: 15, pFollow: 1, spin: 0, flowAngle: 0, timeScale: 1.5, waveDiff: 0.5 };
 
 const GRADIENTS = {
-  'Tinte': [[0, '#000008'], [0.35, '#0b2a6b'], [0.7, '#2fb7e6'], [1, '#ffffff']],
-  'Schwarz-Weiß': [[0, '#000000'], [1, '#ffffff']],
-  'Feuer': [[0, '#000000'], [0.3, '#7a0b00'], [0.6, '#ff6a00'], [0.85, '#ffd84a'], [1, '#ffffff']],
-  'Ozean': [[0, '#00040f'], [0.4, '#003a5c'], [0.75, '#19c3b2'], [1, '#eafff7']],
-  'Neon': [[0, '#05000f'], [0.3, '#5b00d6'], [0.6, '#ff2bd0'], [0.85, '#ffb347'], [1, '#fffbe0']],
-  'Infrarot': [[0, '#000000'], [0.2, '#2b0a6b'], [0.45, '#c2185b'], [0.7, '#ff9800'], [0.9, '#ffee58'], [1, '#ffffff']],
-  'Gold': [[0, '#000000'], [0.4, '#4a2c00'], [0.75, '#d99a1c'], [1, '#fff6d0']],
-  'Regenbogen': [[0, '#ff0000'], [0.17, '#ffff00'], [0.33, '#00ff00'], [0.5, '#00ffff'], [0.67, '#0000ff'], [0.83, '#ff00ff'], [1, '#ff0000']],
+  "Tinte": [[0, "#000008"], [0.35, "#0b2a6b"], [0.7, "#2fb7e6"], [1, "#ffffff"]],
+  "Schwarz-Weiß": [[0, "#000000"], [1, "#ffffff"]],
+  "Feuer": [[0, "#000000"], [0.3, "#7a0b00"], [0.6, "#ff6a00"], [0.85, "#ffd84a"], [1, "#ffffff"]],
+  "Ozean": [[0, "#00040f"], [0.4, "#003a5c"], [0.75, "#19c3b2"], [1, "#eafff7"]],
+  "Neon": [[0, "#05000f"], [0.3, "#5b00d6"], [0.6, "#ff2bd0"], [0.85, "#ffb347"], [1, "#fffbe0"]],
+  "Infrarot": [[0, "#000000"], [0.2, "#2b0a6b"], [0.45, "#c2185b"], [0.7, "#ff9800"], [0.9, "#ffee58"], [1, "#ffffff"]],
+  "Gold": [[0, "#000000"], [0.4, "#4a2c00"], [0.75, "#d99a1c"], [1, "#fff6d0"]],
+  "Regenbogen": [[0, "#ff0000"], [0.17, "#ffff00"], [0.33, "#00ff00"], [0.5, "#00ffff"], [0.67, "#0000ff"], [0.83, "#ff00ff"], [1, "#ff0000"]],
+  "Viridis": [[0, "#440154"], [0.125, "#482878"], [0.25, "#3e4989"], [0.375, "#31688e"], [0.5, "#26828e"], [0.625, "#1f9e89"], [0.75, "#35b779"], [0.875, "#6ece58"], [1, "#fde725"]],
+  "Magma": [[0, "#000004"], [0.125, "#180f3d"], [0.25, "#440f76"], [0.375, "#721f81"], [0.5, "#9e2f7f"], [0.625, "#cd4071"], [0.75, "#f1605d"], [0.875, "#fd9668"], [1, "#fcfdbf"]],
+  "Inferno": [[0, "#000004"], [0.125, "#1b0c41"], [0.25, "#4a0c6b"], [0.375, "#781c6d"], [0.5, "#a52c60"], [0.625, "#cf4446"], [0.75, "#ed6925"], [0.875, "#fbb61a"], [1, "#fcffa4"]],
+  "Plasma": [[0, "#0d0887"], [0.125, "#46039f"], [0.25, "#7201a8"], [0.375, "#9c179e"], [0.5, "#bd3786"], [0.625, "#d8576b"], [0.75, "#ed7953"], [0.875, "#fb9f3a"], [1, "#f0f921"]],
+  "Cividis": [[0, "#00224e"], [0.125, "#123570"], [0.25, "#3b496c"], [0.375, "#575d6d"], [0.5, "#707173"], [0.625, "#8a8678"], [0.75, "#a59c74"], [0.875, "#c3b369"], [1, "#fee838"]],
+  "Turbo": [[0, "#30123b"], [0.125, "#4662d7"], [0.25, "#36aaf9"], [0.375, "#1ae4b6"], [0.5, "#72fe5e"], [0.625, "#c8ef34"], [0.75, "#faba39"], [0.875, "#f66b19"], [1, "#7a0403"]],
+  "Mako": [[0, "#0b0405"], [0.2, "#2e1e3c"], [0.35, "#413d7b"], [0.5, "#37659e"], [0.65, "#348fa7"], [0.8, "#40b7ad"], [0.9, "#8ad9b1"], [1, "#def5e5"]],
+  "Rocket": [[0, "#03051a"], [0.25, "#4c1d4b"], [0.45, "#a11a5b"], [0.65, "#e83f3f"], [0.85, "#f69c73"], [1, "#faebdd"]],
+  "Cubehelix": [[0, "#000000"], [0.15, "#1a1530"], [0.3, "#163d4e"], [0.45, "#1f6642"], [0.57, "#54792f"], [0.7, "#a07949"], [0.82, "#d07e93"], [0.92, "#cfa1db"], [1, "#ffffff"]],
+  "Twilight (rundum)": [[0, "#e2d9e2"], [0.2, "#8b9fc6"], [0.38, "#5a4b9e"], [0.5, "#2f1436"], [0.62, "#7b2648"], [0.8, "#c3796f"], [1, "#e2d9e2"]],
+  "Sonnenuntergang": [[0, "#0b0726"], [0.3, "#3d1a5b"], [0.55, "#b3305b"], [0.75, "#ff7b39"], [0.9, "#ffc46b"], [1, "#fff2c9"]],
+  "Morgenrot": [[0, "#10162b"], [0.35, "#5a5d8e"], [0.6, "#e59aa6"], [0.82, "#ffd2a8"], [1, "#fffaf0"]],
+  "Polarlicht": [[0, "#020611"], [0.3, "#05343a"], [0.55, "#11c48f"], [0.75, "#7cf2b8"], [0.88, "#b07cff"], [1, "#f0e6ff"]],
+  "Lava": [[0, "#0a0000"], [0.3, "#4d0500"], [0.55, "#c41e00"], [0.75, "#ff6a00"], [0.9, "#ffc400"], [1, "#fff5b0"]],
+  "Gletscher": [[0, "#010915"], [0.35, "#0d3b66"], [0.6, "#3f8fc2"], [0.82, "#a6e3f7"], [1, "#ffffff"]],
+  "Tiefsee": [[0, "#000107"], [0.35, "#001b3a"], [0.6, "#004e6e"], [0.8, "#00a0a0"], [1, "#9ffff0"]],
+  "Wald": [[0, "#020a04"], [0.35, "#0f3b1c"], [0.6, "#3d7a2a"], [0.8, "#a8c95a"], [1, "#f2f7cf"]],
+  "Wüste": [[0, "#1a0f08"], [0.35, "#6b3a1c"], [0.6, "#c47a3a"], [0.82, "#e8c087"], [1, "#fff6e3"]],
+  "Koralle": [[0, "#1a0614"], [0.35, "#7a1f3d"], [0.6, "#ff6f61"], [0.82, "#ffb199"], [1, "#fff0e8"]],
+  "Bernstein": [[0, "#0d0600"], [0.4, "#5c2a00"], [0.7, "#d17a00"], [0.9, "#ffc04d"], [1, "#fff2cc"]],
+  "Glühwürmchen": [[0, "#000500"], [0.5, "#0b2a05"], [0.75, "#9cff3b"], [1, "#f9ffd6"]],
+  "Gewitter": [[0, "#05030d"], [0.4, "#2a2550"], [0.65, "#6a6fb0"], [0.85, "#c9d6ff"], [1, "#ffffff"]],
+  "Nebel": [[0, "#2a2f36"], [0.5, "#8a939c"], [1, "#f4f6f8"]],
+  "Mondlicht": [[0, "#000004"], [0.4, "#0f1a3d"], [0.7, "#5b77a8"], [1, "#e8f0ff"]],
+  "Vulkan": [[0, "#000000"], [0.3, "#2a1a1a"], [0.5, "#701000"], [0.7, "#ff3d00"], [0.85, "#ffae00"], [1, "#ffffe0"]],
+  "Kupfer": [[0, "#0d0503"], [0.4, "#5a2414"], [0.7, "#c06a3e"], [0.88, "#f2b08a"], [1, "#fff0e6"]],
+  "Bronze": [[0, "#0b0703"], [0.4, "#4f3514"], [0.7, "#a87a3a"], [0.9, "#e7c98f"], [1, "#fff8e6"]],
+  "Chrom": [[0, "#050608"], [0.25, "#5c6670"], [0.45, "#1e2328"], [0.7, "#c9d2da"], [0.85, "#6e7a85"], [1, "#ffffff"]],
+  "Roségold": [[0, "#170a0a"], [0.4, "#6e3b3b"], [0.7, "#d4948a"], [0.9, "#f5cfc6"], [1, "#fff4f1"]],
+  "Messing": [[0, "#0a0800"], [0.4, "#5a4a10"], [0.75, "#c9a640"], [1, "#fff3c0"]],
+  "Titan (Anlauffarben)": [[0, "#2a1a0a"], [0.2, "#a0762a"], [0.35, "#7a2a6a"], [0.5, "#2a3aa8"], [0.65, "#2aa0c8"], [0.8, "#c8d060"], [1, "#ffe0b0"]],
+  "Perlmutt": [[0, "#d8d2e8"], [0.25, "#f2d6e2"], [0.5, "#d6efe6"], [0.75, "#d9e4fa"], [1, "#fbf4ea"]],
+  "Opal": [[0, "#0d1a2a"], [0.25, "#3fa7c9"], [0.45, "#9be2c8"], [0.6, "#f7c6e0"], [0.8, "#ffd99a"], [1, "#ffffff"]],
+  "Ölfilm (rundum)": [[0, "#3b1a5a"], [0.17, "#1a4f8a"], [0.33, "#1aa07a"], [0.5, "#d0c030"], [0.67, "#d05a2a"], [0.83, "#a02a7a"], [1, "#3b1a5a"]],
+  "Holografisch": [[0, "#ff9de2"], [0.2, "#a6b8ff"], [0.4, "#8ff5ff"], [0.6, "#b8ffcc"], [0.8, "#fff3a6"], [1, "#ff9de2"]],
+  "Synthwave": [[0, "#0d0221"], [0.3, "#2d0b5a"], [0.55, "#ff2a6d"], [0.75, "#ff9e3d"], [0.9, "#ffe66d"], [1, "#ffffff"]],
+  "Vaporwave": [[0, "#1a0533"], [0.3, "#ff71ce"], [0.55, "#b967ff"], [0.75, "#01cdfe"], [1, "#05ffa1"]],
+  "Cyberpunk": [[0, "#000008"], [0.35, "#3a0ca3"], [0.6, "#f72585"], [0.8, "#4cc9f0"], [1, "#e0fbff"]],
+  "Laser": [[0, "#000000"], [0.4, "#00103a"], [0.6, "#0047ff"], [0.75, "#00e5ff"], [0.9, "#ff00e5"], [1, "#ffffff"]],
+  "Schwarzlicht (UV)": [[0, "#02000a"], [0.4, "#2a0a7a"], [0.65, "#7a2aff"], [0.85, "#d0ff2a"], [1, "#ffffff"]],
+  "Säure": [[0, "#000000"], [0.35, "#1f4d00"], [0.6, "#9dff00"], [0.8, "#fff200"], [1, "#ff00aa"]],
+  "Bonbon": [[0, "#ff6fb5"], [0.35, "#ffd36f"], [0.65, "#7fffd4"], [1, "#a98bff"]],
+  "Kaugummi": [[0, "#2a0a1f"], [0.4, "#ff5fa2"], [0.75, "#ffc2e0"], [1, "#ffffff"]],
+  "Miami": [[0, "#0a1a3a"], [0.4, "#00c2c7"], [0.7, "#ff6ec7"], [1, "#ffe3f3"]],
+  "Tron": [[0, "#000000"], [0.5, "#002b36"], [0.75, "#00d9ff"], [0.9, "#ff9900"], [1, "#ffffff"]],
+  "Pastell": [[0, "#a8d8ea"], [0.33, "#aa96da"], [0.66, "#fcbad3"], [1, "#ffffd2"]],
+  "Bauhaus": [[0, "#111111"], [0.3, "#1d3fbb"], [0.55, "#e3001b"], [0.8, "#ffd500"], [1, "#f4f1e8"]],
+  "Duoton Blau-Orange": [[0, "#0b1d51"], [1, "#ff9a3c"]],
+  "Duoton Magenta-Grün": [[0, "#3a0040"], [1, "#7dffb0"]],
+  "Risograph Pink-Blau": [[0, "#0078bf"], [0.5, "#b46ab0"], [1, "#ff48b0"]],
+  "Cyanotypie": [[0, "#06142e"], [0.5, "#1f4f8f"], [1, "#e8f1fb"]],
+  "Sepia": [[0, "#140c06"], [0.5, "#7a5a3a"], [1, "#f5e6cc"]],
+  "Kohle": [[0, "#000000"], [0.6, "#3a3836"], [1, "#d8d4cc"]],
+  "Tusche & Gold": [[0, "#000000"], [0.55, "#101010"], [0.8, "#b38b2e"], [1, "#fff3c4"]],
+  "Indigo": [[0, "#03001c"], [0.5, "#301e67"], [0.8, "#5b8fb9"], [1, "#b6eada"]],
+  "Aquarell": [[0, "#f2e9e4"], [0.3, "#c9ada7"], [0.6, "#9a8c98"], [1, "#4a4e69"]],
+  "Regenbogen weich": [[0, "#ff595e"], [0.2, "#ffca3a"], [0.4, "#8ac926"], [0.6, "#1982c4"], [0.8, "#6a4c93"], [1, "#ff595e"]],
+  "Spektrum (Licht)": [[0, "#000000"], [0.1, "#4b0082"], [0.25, "#0000ff"], [0.4, "#00ffff"], [0.55, "#00ff00"], [0.7, "#ffff00"], [0.85, "#ff7f00"], [0.95, "#ff0000"], [1, "#3a0000"]],
+  "Farbkreis pastell": [[0, "#ffb3ba"], [0.2, "#ffdfba"], [0.4, "#ffffba"], [0.6, "#baffc9"], [0.8, "#bae1ff"], [1, "#ffb3ba"]],
+  "Prisma": [[0, "#ffffff"], [0.2, "#ff3b30"], [0.4, "#ffcc00"], [0.6, "#34c759"], [0.8, "#007aff"], [1, "#af52de"]],
+  "Glut": [[0, "#000000"], [0.4, "#3d0000"], [0.7, "#ff2a00"], [0.9, "#ffb000"], [1, "#fff6d8"]],
+  "Kalt ↔ Warm": [[0, "#3b4cc0"], [0.25, "#7b9ff9"], [0.5, "#dddcdc"], [0.75, "#f49a7b"], [1, "#b40426"]],
+  "Eis ↔ Feuer": [[0, "#e0fbff"], [0.2, "#2ec4ff"], [0.45, "#06111f"], [0.55, "#1f0600"], [0.8, "#ff5a00"], [1, "#fff0a0"]],
+  "Rot ↔ Blau": [[0, "#67001f"], [0.25, "#d6604d"], [0.5, "#f7f7f7"], [0.75, "#4393c3"], [1, "#053061"]],
+  "Spektral": [[0, "#9e0142"], [0.2, "#f46d43"], [0.4, "#fee08b"], [0.6, "#e6f598"], [0.8, "#66c2a5"], [1, "#5e4fa2"]],
+  "Lila ↔ Grün": [[0, "#40004b"], [0.25, "#9970ab"], [0.5, "#f7f7f7"], [0.75, "#5aae61"], [1, "#00441b"]],
+  "Tag ↔ Nacht": [[0, "#0b1026"], [0.4, "#2c3e78"], [0.6, "#f6b26b"], [1, "#fff8dc"]],
 };
+const GRADIENT_GROUPS = {"Klassisch": ["Tinte", "Schwarz-Weiß", "Feuer", "Ozean", "Neon", "Infrarot", "Gold", "Regenbogen"], "Wissenschaft (gleichmäßig hell)": ["Viridis", "Magma", "Inferno", "Plasma", "Cividis", "Turbo", "Mako", "Rocket", "Cubehelix", "Twilight (rundum)"], "Natur": ["Sonnenuntergang", "Morgenrot", "Polarlicht", "Lava", "Gletscher", "Tiefsee", "Wald", "Wüste", "Koralle", "Bernstein", "Glühwürmchen", "Gewitter", "Nebel", "Mondlicht", "Vulkan"], "Metall & Material": ["Kupfer", "Bronze", "Chrom", "Roségold", "Messing", "Titan (Anlauffarben)", "Perlmutt", "Opal", "Ölfilm (rundum)", "Holografisch"], "Neon & Club": ["Synthwave", "Vaporwave", "Cyberpunk", "Laser", "Schwarzlicht (UV)", "Säure", "Bonbon", "Kaugummi", "Miami", "Tron"], "Kunst & Grafik": ["Pastell", "Bauhaus", "Duoton Blau-Orange", "Duoton Magenta-Grün", "Risograph Pink-Blau", "Cyanotypie", "Sepia", "Kohle", "Tusche & Gold", "Indigo", "Aquarell"], "Farbkreise & Spektren": ["Regenbogen weich", "Spektrum (Licht)", "Farbkreis pastell", "Prisma"], "Temperatur & Gegensätze": ["Glut", "Kalt ↔ Warm", "Eis ↔ Feuer", "Rot ↔ Blau", "Spektral", "Lila ↔ Grün", "Tag ↔ Nacht"]};
 const gradOf = name => GRADIENTS[name].map(([p, c]) => ({ p, c }));
 
 // Gruppe: [Titel, anfangs aufgeklappt, Regler, Modul-Schalter (optional), Modul anfangs an]
@@ -602,10 +670,25 @@ const GROUPS = [
   ['Tinte: Farbe (Gradient)', false, [
     R_('gradAmt', 'Stärke', 0, 1, 0.01, 1),
     S_('gradMode', 'Gradient bestimmt', [['0', 'Farbe komplett'], ['1', 'nur Farbton'], ['2', 'Farbton und Sättigung'], ['3', 'nur Helligkeit']], '0'),
-    S_('gradSrc', 'Gesteuert von', [['0', 'Helligkeit der Tinte'], ['1', 'Tempo des Fluids'], ['2', 'Helligkeit + Tempo'], ['3', 'Wärme']], '0'),
+    S_('gradSrc', 'Gesteuert von', [['0', 'Helligkeit der Tinte'], ['1', 'Tempo des Fluids'], ['2', 'Helligkeit + Tempo'], ['3', 'Wärme'], ['4', 'Wirbel: Drehsinn (links ↔ rechts)'],
+      ['5', 'Strömungsrichtung'], ['6', 'Druck (Über- ↔ Unterdruck)'], ['7', 'Helligkeit des Kamerabilds'], ['8', 'Tiefe (Tiefenkamera)'],
+      ['9', 'Höhe im Bild (unten → oben)'], ['10', 'Breite im Bild (links → rechts)'], ['11', 'Abstand zur Bildmitte'], ['12', 'Zeit (wandert langsam hin und her)']], '0'),
     C_('gradInv', 'Gradient umkehren', false),
     S_('gradPal', 'Verlauf', [['own', 'Eigener (unten einstellen)'], ...HARM_GRADS], 'own'),
     G_('grad', 'Gradient (auch als Partikelfarbe wählbar)', gradOf('Tinte')),
+    L_('Mehrdimensional färben'),
+    S_('grad2Src', '2. Richtung: zwischen zwei Verläufen wechseln nach', [['-1', 'Aus (ein Verlauf)'], ...[['0', 'Helligkeit der Tinte'], ['1', 'Tempo des Fluids'], ['2', 'Helligkeit + Tempo'], ['3', 'Wärme'], ['4', 'Wirbel: Drehsinn (links ↔ rechts)'],
+      ['5', 'Strömungsrichtung'], ['6', 'Druck (Über- ↔ Unterdruck)'], ['7', 'Helligkeit des Kamerabilds'], ['8', 'Tiefe (Tiefenkamera)'],
+      ['9', 'Höhe im Bild (unten → oben)'], ['10', 'Breite im Bild (links → rechts)'], ['11', 'Abstand zur Bildmitte'], ['12', 'Zeit (wandert langsam hin und her)']]], '-1'),
+    R_('grad2Gain', '2. Richtung: Empfindlichkeit', 0.1, 10, 0.01, 1, '×'),
+    S_('grad2Pal', 'Verlauf am anderen Ende', [['own', 'Eigener (unten einstellen)'], ...HARM_GRADS], 'own'),
+    G_('grad2', 'Zweiter Gradient (am anderen Ende der 2. Richtung)', gradOf('Ozean')),
+    S_('grad3Src', '3. Richtung', [['-1', 'Aus'], ...[['0', 'Helligkeit der Tinte'], ['1', 'Tempo des Fluids'], ['2', 'Helligkeit + Tempo'], ['3', 'Wärme'], ['4', 'Wirbel: Drehsinn (links ↔ rechts)'],
+      ['5', 'Strömungsrichtung'], ['6', 'Druck (Über- ↔ Unterdruck)'], ['7', 'Helligkeit des Kamerabilds'], ['8', 'Tiefe (Tiefenkamera)'],
+      ['9', 'Höhe im Bild (unten → oben)'], ['10', 'Breite im Bild (links → rechts)'], ['11', 'Abstand zur Bildmitte'], ['12', 'Zeit (wandert langsam hin und her)']]], '-1'),
+    S_('grad3Fx', '3. Richtung verändert', [['hue', 'Farbton (dreht sich)'], ['bright', 'Helligkeit'], ['sat', 'Sättigung']], 'hue'),
+    R_('grad3Amt', '3. Richtung: Stärke', 0, 1, 0.01, 0.5),
+    R_('grad3Gain', '3. Richtung: Empfindlichkeit', 0.1, 10, 0.01, 1, '×'),
   ], 'mGrad', false],
   ['Tonwerte & Farbe', false, [
     R_('showScale', 'Verstärkung', 0, 10, 0.01, 1),
@@ -650,6 +733,10 @@ const GROUPS = [
     S_('pGradSrc', 'Welcher Gradient', [['0', 'Der von der Tinte'], ['1', 'Eigener Partikel-Gradient'], ...HARM_GRADS], '1'),
     H_('pHist', 'Verteilung (live) – Griffe ziehen: Anfang, Mitte, Ende'),
     G_('pGrad', 'Partikel-Gradient', gradOf('Feuer')),
+    S_('pGrad2Src', '2. Richtung: zwischen zwei Verläufen wechseln nach', [['-1', 'Aus (ein Verlauf)'], ['0', 'Alter'], ['1', 'Tempo'], ['2', 'Helligkeit des Videos'],
+      ['4', 'Temperatur'], ['5', 'Zufall (je Partikel fest)'], ['6', 'Links → rechts'], ['7', 'Unten → oben'], ['8', 'Flugrichtung'], ['9', 'Helligkeit des Fluids an der Stelle']], '-1'),
+    R_('pGrad2Gain', '2. Richtung: Empfindlichkeit', 0.1, 10, 0.01, 1, '×'),
+    G_('pGrad2', 'Partikel-Gradient am anderen Ende', gradOf('Ozean')),
     R_('pSpdMax', 'Tempo-Bezug (Tempo = 1)', 0.05, 3, 0.01, 1.2, ' Bildh./s'),
     R_('pColScale', 'Skalierung', 0, 10, 0.01, 1, '×'),
     R_('pColOff', 'Versatz', -1, 1, 0.01, 0),
@@ -904,10 +991,20 @@ const GROUPS = [
     R_('densX', 'Langzeitbelichtung', 0, 1, 0.01, 0),
   ], 'mHdr', false],
   ['Farb-Look (LUT)', false, [
-    S_('lutKind', 'Look', [['none', 'aus'], ['film', 'Film (warm, weiche Lichter)'], ['teal', 'Teal & Orange'], ['bleach', 'Bleach Bypass (entsättigt, hart)'],
-      ['cross', 'Cross-Entwicklung'], ['cold', 'Kalt (Mondlicht)'], ['sepia', 'Sepia'], ['mono', 'Schwarzweiß kontrastreich'], ['duo', 'Duoton (zwei Farben)'],
-      ['thermal', 'Wärmebild (Helligkeit als Glut)'], ['neon', 'Neon (gesättigte Leuchtfarben)'], ['invert', 'Negativ'], ['file', 'Eigene LUT-Datei (.cube)']], 'none'),
+    S_('lutKind', 'Look', [['none', 'aus'],
+      ['film', 'Film (warm, weiche Lichter)'], ['portra', 'Porträtfilm (cremig, warme Haut)'], ['velvia', 'Diafilm satt (kräftige Natur)'], ['ekta', 'Diafilm kühl (klar, blau-satt)'],
+      ['tungsten', 'Kunstlichtfilm (kühle Schatten, warme Lichter)'], ['polaroid', 'Sofortbild (flach, grünliche Schatten)'], ['fade', 'Vintage verblasst (graues Schwarz)'],
+      ['lomo', 'Lomo (hart, satt, verschobene Farben)'], ['techni2', 'Technicolor zwei Farben (rot – cyan)'], ['techni3', 'Technicolor drei Streifen (dicht, satt)'],
+      ['teal', 'Teal & Orange'], ['split', 'Split-Toning (Schatten violett, Lichter gelb)'], ['golden', 'Goldene Stunde'], ['nordic', 'Nordisch (hell, kühl, entsättigt)'],
+      ['dayfornight', 'Amerikanische Nacht (Tag wird Nacht)'], ['noir', 'Film noir (hart, kühles Schwarz)'], ['bleach', 'Bleach Bypass (entsättigt, hart)'], ['cross', 'Cross-Entwicklung'],
+      ['cold', 'Kalt (Mondlicht)'], ['highkey', 'High-Key (hell und weich)'], ['lowkey', 'Low-Key (dunkel, dramatisch)'], ['pastel', 'Pastell'],
+      ['matrix', 'Matrix-Grün'], ['cyber', 'Cyberpunk (Magenta – Cyan)'], ['sodium', 'Natriumdampf (orange Straßenlicht)'], ['mint', 'Mint & Pfirsich'], ['emerald', 'Smaragd'],
+      ['aero', 'Infrarot-Falschfarbe (Grün wird Rot)'], ['acid', 'Säure (Farbtöne verdreht)'], ['neon', 'Neon (gesättigte Leuchtfarben)'], ['thermal', 'Wärmebild (Helligkeit als Glut)'],
+      ['poster', 'Posterisiert (wenige Stufen)'], ['popart', 'Pop-Art (Stufen, knallig)'], ['sepia', 'Sepia'], ['mono', 'Schwarzweiß kontrastreich'], ['monosoft', 'Schwarzweiß weich'],
+      ['duo', 'Duoton (zwei Farben)'], ['gmap', 'Verlaufs-Map: ein Gradient aus der Bibliothek'], ['invert', 'Negativ'], ['file', 'Eigene LUT-Datei (.cube)']], 'none'),
     R_('lutAmt', 'Stärke', 0, 1, 0.01, 1),
+    S_('lutGrad', 'Verlaufs-Map: welcher Gradient', Object.keys(GRADIENTS).map(n => [n, n]), 'Magma'),
+    R_('lutGradKeep', 'Verlaufs-Map: Originalfarben durchscheinen', 0, 1, 0.01, 0),
     K_('lutDuoA', 'Duoton: dunkle Farbe', '#1a1040'), K_('lutDuoB', 'Duoton: helle Farbe', '#ffb35c'),
     B_('bLutFile', '.cube-Datei laden …', () => lutPick()),
   ], 'mLut', false],
@@ -1126,7 +1223,8 @@ function buildGradient(c, row) {
   const bar = document.createElement('div'); bar.className = 'gradbar';
   const list = document.createElement('div');
   const sel = document.createElement('select');
-  sel.innerHTML = '<option value="">Vorlage wählen …</option>' + Object.keys(GRADIENTS).map(n => `<option>${n}</option>`).join('');
+  sel.innerHTML = '<option value="">Vorlage wählen … (' + Object.keys(GRADIENTS).length + ')</option>' +
+    Object.entries(GRADIENT_GROUPS).map(([g, ns]) => `<optgroup label="${g}">` + ns.map(n => `<option>${n}</option>`).join('') + '</optgroup>').join('');
   const btns = document.createElement('div'); btns.className = 'btns';
   const bAdd = document.createElement('button'); bAdd.textContent = '+ Farbe';
   const bImg = document.createElement('button'); bImg.textContent = 'Bild laden'; bImg.title = 'Gradient aus einer Bilddatei übernehmen';
@@ -1150,10 +1248,10 @@ function buildGradient(c, row) {
     changed();
   };
   bAdd.onclick = () => { c.value.push({ p: 0.5, c: '#808080' }); c.render(); };
-  bImg.onclick = () => $('gradFile').click();
+  bImg.onclick = () => { $('gradFile').dataset.target = c.id; $('gradFile').click(); };
   sel.onchange = () => { if (sel.value) { setControl(c.id, gradOf(sel.value)); sel.value = ''; } };
   $('gradFile').addEventListener('change', async e => {
-    const f = e.target.files[0]; if (!f) return;
+    const f = e.target.files[0]; if (!f || e.target.dataset.target !== c.id) return;     // nur der Gradient, dessen Knopf gedrückt wurde
     try {
       const img = await createImageBitmap(f);
       const N = 17, cv = document.createElement('canvas'); cv.width = N; cv.height = 1;
@@ -1170,9 +1268,41 @@ function buildGradient(c, row) {
   row.append(label, bar, sel, list, btns);
   c.render();
 }
+// Verlauf als 256 Farben (RGBA-Bytes)
+function gradPixels(stops) {
+  const cv = gradPixels.cv || (gradPixels.cv = document.createElement('canvas'));
+  cv.width = 256; cv.height = 1;
+  const cx = cv.getContext('2d', { willReadFrequently: true }), g = cx.createLinearGradient(0, 0, 256, 0);
+  for (const st of sortedStops(stops)) g.addColorStop(Math.min(1, Math.max(0, st.p)), st.c);
+  cx.clearRect(0, 0, 256, 1); cx.fillStyle = g; cx.fillRect(0, 0, 256, 1);
+  return cx.getImageData(0, 0, 256, 1).data;
+}
+// Zwei Verläufe übereinander (32 Zeilen), dazwischen im OKLab-Farbraum überblendet: gleichmäßig, ohne graue Mitte
+function build2D(tex, A, B) {
+  const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const toLab = (r, g, b) => { r = lin(r); g = lin(g); b = lin(b);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s]; };
+  const toRgb = ([L, a, b]) => { const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]
+      .map(v => Math.round(Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * Math.max(v, 0) ** (1 / 2.4) - 0.055)) * 255)); };
+  const H = 32, out = new Uint8Array(256 * H * 4);
+  for (let x = 0; x < 256; x++) {
+    const a = toLab(A[x * 4], A[x * 4 + 1], A[x * 4 + 2]), b = toLab(B[x * 4], B[x * 4 + 1], B[x * 4 + 2]);
+    for (let y = 0; y < H; y++) {
+      const t = y / (H - 1), c = toRgb([0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t)), i = (y * 256 + x) * 4;
+      out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255;
+    }
+  }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, out);
+}
 function rebuildGradTex() {           // beide Gradienten: Tinte und Partikel (eigener Verlauf oder aus der Farbharmonie)
   const ink = params.gradPal && params.gradPal !== 'own' ? harmStops(params.gradPal) : params.grad;
-  const part = params.pGradSrc && params.pGradSrc[0] === 'h' ? harmStops(params.pGradSrc) : params.pGrad;
+  const part = params.pGradSrc && params.pGradSrc[0] === 'h' ? harmStops(params.pGradSrc) : params.pGradSrc === '0' ? ink : params.pGrad;
+  const ink2 = params.grad2Pal && params.grad2Pal !== 'own' ? harmStops(params.grad2Pal) : params.grad2;
+  if (ink && ink2) build2D(grad2DTex, gradPixels(ink), gradPixels(ink2));
+  if (part && params.pGrad2) build2D(pGrad2DTex, gradPixels(part), gradPixels(params.pGrad2));
   const tg = params.tPal && params.tPal !== 'own' ? harmStops(params.tPal) : params.tGrad;
   for (const [stops, t] of [[ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex]]) {
     if (!stops || !t) continue;
@@ -1743,6 +1873,11 @@ const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
 const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol === 'freq';
 const RELEVANT = {
+  lutGrad: p => p.lutKind === 'gmap', lutGradKeep: p => p.lutKind === 'gmap',
+  grad2Gain: p => p.grad2Src !== '-1', grad2Pal: p => p.grad2Src !== '-1', grad2: p => p.grad2Src !== '-1' && p.grad2Pal === 'own',
+  grad3Fx: p => p.grad3Src !== '-1', grad3Amt: p => p.grad3Src !== '-1', grad3Gain: p => p.grad3Src !== '-1',
+  pGrad2Src: p => ['1', '2', '6', '7', '8'].includes(p.pColMode), pGrad2Gain: p => p.pGrad2Src !== '-1' && ['1', '2', '6', '7', '8'].includes(p.pColMode),
+  pGrad2: p => p.pGrad2Src !== '-1' && ['1', '2', '6', '7', '8'].includes(p.pColMode),
   tmWhite: p => p.tmMode !== 'off', aeMode: p => p.aeOn, aeTarget: p => p.aeOn, aeSpeed: p => p.aeOn, aeRange: p => p.aeOn,
   bloomThr: p => p.bloom > 0, bloomKnee: p => p.bloom > 0, bloomSize: p => p.bloom > 0, bloomTint: p => p.bloom > 0,
   bDropsOn: p => p.srcKind !== 'drops',
@@ -1887,7 +2022,7 @@ function onChange(id) {
   if (id.startsWith('harm')) updatePalette();
   if (id === 'srcKind') { applySource(params.srcKind, true); refreshPreviews(); }
   if (id === 'view') refreshPreviews();
-  if (id === 'gradPal' || id === 'pGradSrc' || id === 'tPal') rebuildGradTex();
+  if (id === 'gradPal' || id === 'grad2Pal' || id === 'pGradSrc' || id === 'tPal') rebuildGradTex();
   if (['mTime', 'tLayers', 'tRes', 'tSrc', 'tIn', 'tDir'].includes(id)) timeClear = true;
   if (id === 'simRes' || id === 'dyeRes' || id === 'flowRes') alloc();
   if (id === 'pCount' || id === 'mPart') allocParticles();
@@ -2298,6 +2433,21 @@ vec2 depthToColor(vec2 uv, float d){
   vec2 cp = vec2(Q.x/Q.z*uCK.x + uCK.z, Q.y/Q.z*uCK.y + uCK.w);
   return (cp + 0.5)/uCCal;
 }
+// Mipmap-Stufe glatt lesen (kubischer B-Spline aus 4 bilinearen Zugriffen): keine Rauten und Blöcke bei großen Radien
+vec4 bsL1(sampler2D t, vec2 uv, float l){
+  vec2 sz = vec2(textureSize(t, int(l))), st = uv*sz - 0.5, i = floor(st), f = st - i;
+  vec2 f2 = f*f, f3 = f2*f;
+  vec2 w0 = (1. - 3.*f + 3.*f2 - f3)/6., w1 = (4. - 6.*f2 + 3.*f3)/6., w2 = (1. + 3.*f + 3.*f2 - 3.*f3)/6., w3 = f3/6.;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 h0 = (i - 0.5 + w1/g0)/sz, h1 = (i + 1.5 + w3/g1)/sz;
+  return g0.y*(g0.x*textureLod(t, vec2(h0.x, h0.y), l) + g1.x*textureLod(t, vec2(h1.x, h0.y), l))
+       + g1.y*(g0.x*textureLod(t, vec2(h0.x, h1.y), l) + g1.x*textureLod(t, vec2(h1.x, h1.y), l));
+}
+vec4 bsLod(sampler2D t, vec2 uv, float lod){
+  float l0 = floor(max(lod, 0.)), fr = max(lod, 0.) - l0;
+  vec4 a = bsL1(t, uv, l0);
+  return fr < 0.01 ? a : mix(a, bsL1(t, uv, l0 + 1.), fr);
+}
 void main(){
   vec2 uv = (mapUv(vUv)-0.5)*uScale+0.5;
   if(uMirror>0.5) uv.x = 1.-uv.x;
@@ -2305,7 +2455,7 @@ void main(){
   if(uOutDepth == 1){     // Tiefenbild: nah = hell (über das Tiefenfenster, mit Gamma); Löcher wie bei der Maske gefüllt
     vec4 q = textureLod(uMaskM, uv, 0.);
     float l = 0.;
-    for(int k = 0; k < 7; k++){ if(q.y > 0.4 || float(k) >= uFillLv) break; l += 1.; q = textureLod(uMaskM, uv, l); }
+    for(int k = 0; k < 7; k++){ if(q.y > 0.4 || float(k) >= uFillLv) break; l += 1.; q = bsLod(uMaskM, uv, l); }
     float dv = q.y > 1e-4 ? q.w/q.y : 0.;
     float n = dv > 0. ? pow(clamp(1. - (dv-uNear)/max(uFar-uNear,0.01), 0., 1.), uDepthG) : 0.;
     if(uv.x<0. || uv.x>1. || uv.y<0. || uv.y>1.) n = 0.;
@@ -2314,9 +2464,9 @@ void main(){
   // Maske aus der Rohmaske (Person, gültige Messung, Tiefe) mit Mipmaps: Kanten-Radius = Stufe der Weichzeichnung.
   // Pixel ohne Messung zählen nicht mit (Anteil Person unter den gültigen Messungen); wo fast nichts gemessen wurde,
   // wird auf gröberen Stufen nachgesehen – so schließen sich Löcher bis zur eingestellten Größe.
-  vec3 m = textureLod(uMaskM, uv, uLod).xyz;
+  vec3 m = (uLod > 0.5 ? bsLod(uMaskM, uv, uLod) : textureLod(uMaskM, uv, uLod)).xyz;
   float lod = uLod;
-  for(int k = 0; k < 7; k++){ if(m.y > 0.4 || float(k) >= uFillLv) break; lod += 1.; m = textureLod(uMaskM, uv, lod).xyz; }
+  for(int k = 0; k < 7; k++){ if(m.y > 0.4 || float(k) >= uFillLv) break; lod += 1.; m = bsLod(uMaskM, uv, lod).xyz; }
   float cov = m.x/max(m.y, 1e-4);
   float dm = m.x > 1e-4 ? m.z/m.x : uFar;
   float a = smoothstep(0.5 - uSoft*0.5, 0.5 + uSoft*0.5 + 0.001, cov);
@@ -2331,7 +2481,7 @@ void main(){
   if(uDebug>0.5 && uDbgRaw==0){   // Tiefenbild zum Einstellen, Ergebnis: Tiefe nach Löcher füllen und Dynamik, außerhalb der fertigen Maske abgedunkelt
     vec4 q = textureLod(uMaskM, uv, 0.);
     float l = 0.;
-    for(int k = 0; k < 7; k++){ if(q.y > 0.4 || float(k) >= uFillLv) break; l += 1.; q = textureLod(uMaskM, uv, l); }
+    for(int k = 0; k < 7; k++){ if(q.y > 0.4 || float(k) >= uFillLv) break; l += 1.; q = bsLod(uMaskM, uv, l); }
     float dv = q.y > 1e-4 ? q.w/q.y : 0.;
     vec3 c;
     if(outside) c = vec3(0.);
@@ -2599,13 +2749,14 @@ void main(){
 }`,
   // Magnetismus auf das Fluid: anziehen (Steigung des Felds), herumströmen (quer dazu), ablenken (Strömung dreht sich)
   magVel: `uniform sampler2D uVel, uMag; uniform vec2 uTexel, uMagT; uniform float uDt, uH, uAsp, uAttr, uOrbit, uCurl, uRad;
+float magAt(vec2 p){ return texBicubic(uMag, p, 1./uMagT).r; }    // bikubisch: kein Knick an groben Zellgrenzen -> keine Gitter-Bahnen
 vec2 gradM(vec2 p){
-  return vec2(texture(uMag, p + vec2(uMagT.x,0.)).r - texture(uMag, p - vec2(uMagT.x,0.)).r,
-              texture(uMag, p + vec2(0.,uMagT.y)).r - texture(uMag, p - vec2(0.,uMagT.y)).r)/(2.*vec2(uMagT.x*uAsp, uMagT.y));
+  return vec2(magAt(p + vec2(uMagT.x,0.)) - magAt(p - vec2(uMagT.x,0.)),
+              magAt(p + vec2(0.,uMagT.y)) - magAt(p - vec2(0.,uMagT.y)))/(2.*vec2(uMagT.x*uAsp, uMagT.y));
 }
 vec2 acc(vec2 p){ vec2 g = gradM(p)*uRad*2.; return (g*uAttr + vec2(-g.y, g.x)*uOrbit)*uDt*uH; }
 vec2 rotAt(vec2 p){                       // Geschwindigkeit an p, um den Winkel gedreht, den das Feld dort vorgibt
-  vec2 v = velLin(uVel, p, uTexel); float a = uCurl*3.*texture(uMag, p).r*uDt, c = cos(a), s = sin(a);
+  vec2 v = velLin(uVel, p, uTexel); float a = uCurl*3.*magAt(p)*uDt, c = cos(a), s = sin(a);
   return vec2(c*v.x - s*v.y, s*v.x + c*v.y);
 }
 void main(){
@@ -2620,7 +2771,8 @@ void main(){
 uniform float uDt, uAsp, uAttr, uCurl, uMut, uMutR, uF0, uCharge, uDamp, uRad, uFollow;
 ${ENV_GLSL}
 vec2 gradT(sampler2D t, vec2 p, vec2 tx){
-  return vec2(texture(t, p + vec2(tx.x,0.)).r - texture(t, p - vec2(tx.x,0.)).r, texture(t, p + vec2(0.,tx.y)).r - texture(t, p - vec2(0.,tx.y)).r)
+  vec2 sz = 1./tx;                                // bikubisch gelesen: glatte Steigung, keine Gitter-Bahnen
+  return vec2(texBicubic(t, p + vec2(tx.x,0.), sz).r - texBicubic(t, p - vec2(tx.x,0.), sz).r, texBicubic(t, p + vec2(0.,tx.y), sz).r - texBicubic(t, p - vec2(0.,tx.y), sz).r)
          /(2.*vec2(tx.x*uAsp, tx.y));
 }
 void main(){
@@ -2631,7 +2783,7 @@ void main(){
   float id = float(ij.x) + float(ij.y)*float(textureSize(uState, 0).x);
   float q = fract(sin(id*12.9898 + 3.1)*43758.5453) < uCharge ? -1. : 1.;          // Ladung
   float e = envAt(uEnv, clamp(s.z/max(s.w, 1e-3), 0., 1.))*q;
-  float M = texture(uMag, p).r;
+  float M = texBicubic(uMag, p, 1./uMagT).r;
   vec2 a = gradT(uMag, p, uMagT)*uRad*2.*uAttr*e;
   if(uMut != 0.) a += uMut*8.*uMutR*uMutR*gradT(uDens, p, uDensT)*uF0*abs(e)*4.;
   u += a*uDt;
@@ -2679,7 +2831,7 @@ void main(){
          + texture(uX,vUv-vec2(0.,uTexel.y)) + texture(uX,vUv+vec2(0.,uTexel.y));
   float m = texture(uM,vUv).x;
   vec2 a = uA*0.5*vec2(m + texture(uM,vUv+vec2(uTexel.x,0.)).x, m + texture(uM,vUv+vec2(0.,uTexel.y)).x);
-  o = vec4((texture(uX0,vUv).xy + a*s.xy)/(1. + 4.*a), 0., 1.);
+  o = vec4(mix(texture(uX,vUv).xy, (texture(uX0,vUv).xy + a*s.xy)/(1. + 4.*a), 0.8), 0., 1.);    // gedämpft: kein Schachbrett
 }`,
   // Glätten je Zelle: wie die Diffusions-Durchläufe im alten Fluid, an das Gitter gebunden (dämpft das Kleinste)
   lap: `uniform sampler2D uSrc; uniform vec2 uTexel; uniform float uK;
@@ -2724,7 +2876,7 @@ void main(){            // Kraft = Spannung · Krümmung · Anstieg der Tinte, j
 void main(){
   vec4 s = texture(uX,vUv-vec2(uTexel.x,0.)) + texture(uX,vUv+vec2(uTexel.x,0.))
          + texture(uX,vUv-vec2(0.,uTexel.y)) + texture(uX,vUv+vec2(0.,uTexel.y));
-  o = (texture(uX0,vUv) + uA*s)/(1. + 4.*uA);
+  o = mix(texture(uX,vUv), (texture(uX0,vUv) + uA*s)/(1. + 4.*uA), 0.8);     // gedämpftes Jacobi: kein Schachbrett
 }`,
 
   // Wand: keine Strömung durch den Bildrand
@@ -3096,10 +3248,25 @@ vec2 srcUV(int i, vec2 q){
   float ap = float(NP)*PR[0].z/PR[0].w, sx = min(1., ap/uSrcAsp);
   return vec2(0.5 + ((float(i) + q.x)/float(NP) - 0.5)*sx, q.y);
 }
+// Mipmap-Stufe glatt lesen (kubischer B-Spline aus 4 bilinearen Zugriffen): keine Rauten und Blöcke bei großen Radien
+vec4 bsL1(sampler2D t, vec2 uv, float l){
+  vec2 sz = vec2(textureSize(t, int(l))), st = uv*sz - 0.5, i = floor(st), f = st - i;
+  vec2 f2 = f*f, f3 = f2*f;
+  vec2 w0 = (1. - 3.*f + 3.*f2 - f3)/6., w1 = (4. - 6.*f2 + 3.*f3)/6., w2 = (1. + 3.*f + 3.*f2 - 3.*f3)/6., w3 = f3/6.;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 h0 = (i - 0.5 + w1/g0)/sz, h1 = (i + 1.5 + w3/g1)/sz;
+  return g0.y*(g0.x*textureLod(t, vec2(h0.x, h0.y), l) + g1.x*textureLod(t, vec2(h1.x, h0.y), l))
+       + g1.y*(g0.x*textureLod(t, vec2(h0.x, h1.y), l) + g1.x*textureLod(t, vec2(h1.x, h1.y), l));
+}
+vec4 bsLod(sampler2D t, vec2 uv, float lod){
+  float l0 = floor(max(lod, 0.)), fr = max(lod, 0.) - l0;
+  vec4 a = bsL1(t, uv, l0);
+  return fr < 0.01 ? a : mix(a, bsL1(t, uv, l0 + 1.), fr);
+}
 vec3 look(vec2 su, vec2 q, float aspP, float sd){   // Gerät an der Stelle q (0..1) einer Fläche
   if(uDev==0){                         // Lichtbox: Stoff streut, Rand fällt ab, feines Gewebe
     float lod = uDiff*6.5;
-    vec3 c = mix(textureLod(uSrc, su, lod).rgb, textureLod(uSrc, su, lod + 1.5).rgb, 0.5);
+    vec3 c = mix(bsLod(uSrc, su, lod).rgb, bsLod(uSrc, su, lod + 1.5).rgb, 0.5);
     vec2 e = min(q, 1. - q)*vec2(aspP, 1.);
     c *= mix(0.55, 1., smoothstep(0., 0.02 + 0.2*uDepthB, min(e.x, e.y)))*1.08;
     return c*(0.97 + 0.03*hash(floor(q*vec2(aspP, 1.)*700.)));
@@ -3246,7 +3413,8 @@ void main(){
   elUpdate: `uniform sampler2D uState, uVel, uRepF, uCohF; uniform vec2 uVelTexel, uRepT, uCohT;
 uniform float uDt, uAsp, uFollow, uKRep, uRRep, uKCoh, uRCoh, uTear, uHome, uMaskK, uJit, uF0Rep, uF0Coh, uSeed; uniform int uBound, uMaskSel;
 vec2 gradF(sampler2D t, vec2 p, vec2 tx){      // Steigung in Bildhöhen-Einheiten
-  return vec2(texture(t, p + vec2(tx.x,0.)).r - texture(t, p - vec2(tx.x,0.)).r, texture(t, p + vec2(0.,tx.y)).r - texture(t, p - vec2(0.,tx.y)).r)
+  vec2 sz = 1./tx;                                // bikubisch gelesen: glatte Steigung, keine Gitter-Bahnen
+  return vec2(texBicubic(t, p + vec2(tx.x,0.), sz).r - texBicubic(t, p - vec2(tx.x,0.), sz).r, texBicubic(t, p + vec2(0.,tx.y), sz).r - texBicubic(t, p - vec2(0.,tx.y), sz).r)
          / (2.*vec2(tx.x*uAsp, tx.y));
 }
 void main(){
@@ -3254,7 +3422,7 @@ void main(){
   vec2 p = s.xy, v = vec2(0.);
   vec2 fl = velLin(uVel, p, uVelTexel)*uVelTexel.y;                    // Strömung in Bildhöhen pro Sekunde
   if(uKRep > 0.){
-    float n = texture(uRepF, p).r*uF0Rep;
+    float n = texBicubic(uRepF, p, 1./uRepT).r*uF0Rep;
     v -= uKRep*8.*uRRep*uRRep*max(n, 0.)*gradF(uRepF, p, uRepT)*uF0Rep;
   }
   if(uKCoh > 0.){
@@ -3529,6 +3697,7 @@ vec3 cmap(float t){                       // Farbskalen (Näherungen mit wenigen
   return vec3(t);                                                                                                  // Grau
 }
 uniform sampler2D uDye, uFlow, uVel, uGrad, uHeat; uniform int uInSel, uMode, uGradMode, uGradSrc; uniform vec2 uSimSize, uPx, uLightDir;
+uniform sampler2D uGrad2D, uPresT; uniform int uG2, uG3, uG3Fx; uniform float uG2Gain, uG3Gain, uG3Amt, uPresK, uTimeG;
 uniform float uFThr, uFGain, uFGam, uFKey, uViewK; uniform vec2 uFRot; uniform sampler2D uDbg;
 uniform float uShowScale, uShowOffset, uShowGamma, uGradAmt, uGradInv;
 uniform float uBright, uContrast, uSat, uHue, uSpeedAmt;
@@ -3555,6 +3724,26 @@ vec3 hsv2rgb(vec3 c){
   vec3 p = abs(fract(c.xxx + vec3(1., 2./3., 1./3.))*6. - 3.);
   return c.z*mix(vec3(1.), clamp(p-1., 0., 1.), c.y);
 }
+// Größen, nach denen gefärbt werden kann (alle 0..1)
+float gsrc(int k, float val, float sp){
+  if(k==0) return val;
+  if(k==1) return sp*0.8;
+  if(k==2) return val*0.6 + sp*0.6;
+  if(k==3) return 1. - exp(-1.5*max(texture(uHeat,vUv).r, 0.));
+  if(k==4){ vec2 e = 2./uSimSize, tx = 1./uSimSize;                         // Drehsinn der Strömung
+    float cu = (velLin(uVel, vUv+vec2(e.x,0.), tx).y - velLin(uVel, vUv-vec2(e.x,0.), tx).y)
+             - (velLin(uVel, vUv+vec2(0.,e.y), tx).x - velLin(uVel, vUv-vec2(0.,e.y), tx).x);
+    return 0.5 + 0.5*tanh(cu/uSimSize.y*2.); }
+  if(k==5){ vec2 v = velLin(uVel, vUv, 1./uSimSize); return length(v) < 1e-5 ? 0.5 : 0.5 - 0.5*cos(atan(v.y, v.x)); }
+  if(k==6) return 0.5 + 0.5*tanh(texture(uPresT, vUv).r*uPresK);
+  if(k==7){ vec4 i = inputAt(0, vUv); return dot(i.rgb, LUM); }
+  if(k==8) return inputAt(3, vUv).r;
+  if(k==9) return vUv.y;
+  if(k==10) return vUv.x;
+  if(k==11) return clamp(length((vUv - 0.5)*vec2(uAsp, 1.))*1.6, 0., 1.);
+  return 0.5 - 0.5*cos(uTimeG*0.25);
+}
+float gainV(int k, float v, float g){ return clamp(k==4 || k==6 ? 0.5 + (v - 0.5)*g : v*g, 0., 1.); }
 vec3 tone(vec2 uv){
   vec3 d = max(texture(uDye,uv).rgb*uShowScale - uShowOffset, 0.);
   return uShowGamma==1. ? d : pow(d, vec3(uShowGamma));
@@ -3632,9 +3821,15 @@ void main(){
     float sp = length(velLin(uVel,vUv,1./uSimSize))/uSimSize.y;
     c = d;
     if(uGradAmt>0.){
-      float t = uGradSrc==0 ? val : uGradSrc==1 ? sp*0.8 : uGradSrc==3 ? 1.-exp(-1.5*max(texture(uHeat,vUv).r,0.)) : val*0.6+sp*0.6;
-      t = clamp(t, 0., 1.); if(uGradInv>0.5) t = 1.-t;
-      vec3 g = texture(uGrad, vec2(t*(255./256.)+0.5/256., 0.5)).rgb;
+      float t = clamp(gsrc(uGradSrc, val, sp), 0., 1.); if(uGradInv>0.5) t = 1.-t;
+      vec3 g = uG2 >= 0 ? texture(uGrad2D, vec2(t*(255./256.)+0.5/256., gainV(uG2, gsrc(uG2, val, sp), uG2Gain)*(31./32.)+0.5/32.)).rgb   // zwei Verläufe überblendet
+                        : texture(uGrad, vec2(t*(255./256.)+0.5/256., 0.5)).rgb;
+      if(uG3 >= 0){                                    // dritte Größe: Farbton, Helligkeit oder Sättigung
+        float w = gainV(uG3, gsrc(uG3, val, sp), uG3Gain) - 0.5;
+        if(uG3Fx==0) g = hueRot(g, w*6.2832*uG3Amt);
+        else if(uG3Fx==1) g *= max(0., 1. + 2.*w*uG3Amt);
+        else g = mix(vec3(dot(g, LUM)), g, max(0., 1. + 2.*w*uG3Amt));
+      }
       vec3 r;
       if(uGradMode==0) r = g;
       else if(uGradMode==1){ vec3 h = rgb2hsv(min(d,1.)); r = hsv2rgb(vec3(rgb2hsv(g).x, h.y, h.z)); }
@@ -3893,7 +4088,10 @@ ${ENV_GLSL}
 vec3 hsv2rgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(0., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 uniform float uColScale, uColOff;
 float gPos = -1., gRaw = 0.;            // Lage auf dem Verlauf und Rohwert davor (für das Live-Histogramm)
+uniform sampler2D uGrad2P; uniform int uP2; uniform float uP2Gain;
+float gV = 0.;                          // 2. Richtung (mehrdimensional): Lage zwischen den beiden Verläufen
 vec3 gradAt(float g){ gRaw = g; gPos = clamp(pow(clamp(g*uColScale + uColOff, 0., 1.), uColG), 0., 1.);
+  if(uP2 >= 0) return textureLod(uGrad2P, vec2(gPos*(255./256.)+0.5/256., gV*(31./32.)+0.5/32.), 0.).rgb;
   return textureLod(uGrad, vec2(gPos*(255./256.)+0.5/256., 0.5), 0.).rgb; }
 uniform mat3 uCamRot; uniform float uCamD, uAspect;
 uniform int uK, uCurve; uniform vec2 uLayerPx; uniform float uLineB;
@@ -3982,6 +4180,12 @@ void main(){
   vec3 c;
   vec2 vtx = 1./vec2(textureSize(uVel,0)), vv = vec2(textureLod(uVel, s.xy-vec2(0.5*vtx.x,0.), 0.).x, textureLod(uVel, s.xy-vec2(0.,0.5*vtx.y), 0.).y)/uSimH;
   vec4 fr = inputAtL(uInSel, s.xy); fr.rgb *= fr.a;
+  if(uP2 >= 0){
+    float w = uP2==0 ? 1.-t : uP2==1 ? (fresh ? length(vv) : spd)/uSpdMax : uP2==2 ? dot(fr.rgb, vec3(0.299,0.587,0.114)) : uP2==4 ? T
+            : uP2==5 ? rnd : uP2==6 ? s.x : uP2==7 ? s.y : uP2==8 ? (length(vv) < 1e-6 ? 0.5 : 0.5 - 0.5*cos(atan(vv.y, vv.x)))
+            : dot(min(textureLod(uDye, s.xy, 0.).rgb, 1.), vec3(0.299,0.587,0.114));
+    gV = clamp(w*uP2Gain, 0., 1.);
+  }
   if(uColMode==0) c = mix(uCol, fr.rgb*1.5, uImg);
   else if(uColMode==4) c = fr.rgb*uColGain;                                   // Video an der Stelle
   else if(uColMode==3) c = min(textureLod(uDye, s.xy, 0.).rgb, 2.)*uColGain;   // Fluid an der Stelle
@@ -4296,6 +4500,8 @@ const camTex = makeTex(0);          // rohes Videobild
 const bgTex = makeTex(0);           // gemerkter Hintergrund (für das Freistellen)
 const maskTex = makeTex(0);         // Maske der Personenerkennung
 const gradTex = makeTex(0);         // Gradient für die Einfärbung
+const grad2DTex = makeTex(0);       // zwei Verläufe überblendet (mehrdimensional färben): Tinte
+const pGrad2DTex = makeTex(0);      // … und Partikel
 const pGradTex = makeTex(0);        // eigener Gradient der Partikel
 var tGradTex = makeTex(0);          // Verlauf nach Alter im Zeit-Raum
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -4458,7 +4664,7 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
+    for (const k of ['magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
   }
@@ -4597,6 +4803,25 @@ $('file').addEventListener('change', async e => {
 // ---------------------------------------------------------------- Bedienung
 
 buildUI();
+// Fertige 2D-Färbungen (zwei Verläufe und die Größe dazwischen) in der Karte „Tinte: Farbe“
+const GRAD2_COMBOS = [['Feuer ↔ Eis – nach Tempo', 'Feuer', 'Gletscher', '1'], ['Abend ↔ Nacht – nach Höhe im Bild', 'Sonnenuntergang', 'Mondlicht', '9'],
+  ['Lava ↔ Tiefsee – nach Wärme', 'Lava', 'Tiefsee', '3'], ['Magma ↔ Mako – nach Drehsinn der Wirbel', 'Magma', 'Mako', '4'],
+  ['Synthwave ↔ Polarlicht – nach Strömungsrichtung', 'Synthwave', 'Polarlicht', '5'], ['Glut ↔ Gletscher – nach Druck', 'Glut', 'Gletscher', '6'],
+  ['Gold ↔ Indigo – nach Kamerabild', 'Gold', 'Indigo', '7'], ['Kupfer ↔ Cyanotypie – nach Tiefe', 'Kupfer', 'Cyanotypie', '8'],
+  ['Opal ↔ Tiefsee – Mitte ↔ Rand', 'Opal', 'Tiefsee', '11'], ['Vaporwave ↔ Cyberpunk – wandert mit der Zeit', 'Vaporwave', 'Cyberpunk', '12'],
+  ['Viridis ↔ Inferno – nach Tempo', 'Viridis', 'Inferno', '1'], ['Roségold ↔ Chrom – nach Wirbeln', 'Roségold', 'Chrom', '4']];
+if (controls.grad2Src && controls.grad2Src.row) {
+  const r = document.createElement('div'); r.className = 'row wide';
+  r.innerHTML = '<label><span class="name">Fertige 2D-Färbung</span></label><select><option value="">wählen … (setzt beide Verläufe)</option>' +
+    GRAD2_COMBOS.map((c, i) => `<option value="${i}">${c[0]}</option>`).join('') + '</select>';
+  controls.grad2Src.row.before(r);
+  const sel = r.querySelector('select');
+  sel.onchange = () => {
+    const c = GRAD2_COMBOS[+sel.value]; sel.value = ''; if (!c) return;
+    setControl('gradPal', 'own'); setControl('grad2Pal', 'own'); setControl('grad', gradOf(c[1])); setControl('grad2', gradOf(c[2])); setControl('grad2Src', c[3]);
+    rebuildGradTex(); updateRelevance(); saveLast();
+  };
+}
 // Kamera-Auswahl in der Karte „Quelle“ (nur bei Quelle Webcam sichtbar)
 const camRow = document.createElement('div'); camRow.className = 'row wide'; camRow.id = 'camRow';
 camRow.innerHTML = '<label><span class="name">Welche Kamera</span></label><select id="camSel" title="Kamera wählen"><option value="">Standardkamera</option></select>';
@@ -5059,12 +5284,29 @@ function advectField(field, hat, dt, mode, hi, stag = false) {
     back(field.write); field.swap();
   }
 }
-// Diffusion wie im alten Fluid V3: je Durchlauf c += a·(Summe der 4 Nachbarn − 4c), a = dt·Wert/Durchläufe.
-// Ein Durchlauf ist nur bis a = 0,24 stabil: mehr Wirkung braucht mehr Durchläufe (wie dort). Negativ schärft (lila).
+// Zerfließen ohne Muster: Diffusion der Stärke a (Zellen², wie c += a·Laplace) ist genau ein Gauß mit σ² = 2a.
+// Gerechnet als getrennter Gauß in so vielen Durchgängen, dass jeder Schritt höchstens 1,5 Zellen weit greift –
+// dadurch kein Schachbrett und kein Raster, egal wie hoch der Wert. (Die Nachbar-Mittelung schwingt ab a ≈ 0,125.)
+const diffStats = { n: 0 };
+function heatBlur(field, a) {
+  if (!(a > 1e-5)) return;
+  const sig2 = 2 * a, n = Math.min(64, Math.max(1, Math.ceil(sig2 / (2.68 * 2.25)))), st = Math.sqrt(sig2 / (2.68 * n));
+  const w = field.read.w, h = field.read.h;
+  use(P.blurA);
+  for (let i = 0; i < n; i++) {
+    texUnit = 0; tex('uSrc', field.read); f2('uDir', st / w, 0); draw(field.write);
+    texUnit = 0; tex('uSrc', field.write); f2('uDir', 0, st / h); draw(field.read);
+  }
+  diffStats.n = Math.max(diffStats.n, n);
+}
+// Diffusion wie im alten Fluid V3: je Durchlauf c += a·(Summe der 4 Nachbarn − 4c), a = dt·Wert/Durchläufe, höchstens 0,24.
+// Die Gesamtstärke bleibt wie dort (Durchläufe begrenzen sie), gerechnet wird sie aber als Gauß – ohne Schachbrett.
+// Negativ schärft (lila): das bleibt die Nachbar-Formel.
 function diffuseV3(field, amount, dt, cellScale = 1) {
   if (!amount) return;
   const n = Math.max(1, Math.round(params.diffIters || 1));
   const a = Math.min(0.24, Math.max(-0.06, dt * amount / n * cellScale));
+  if (a > 0) { heatBlur(field, a * n); return; }
   use(P.lap); f2('uTexel', 1 / field.read.w, 1 / field.read.h); f1('uK', a);
   for (let i = 0; i < n; i++) { texUnit = 0; tex('uSrc', field.read); draw(field.write); field.swap(); }
 }
@@ -5177,8 +5419,9 @@ function simStep(dt, first, flowFresh, rdt) {
     f2('uHLev', p.heatLevels.lo, p.heatLevels.hi); f1('uHGam', p.heatGam); f1('uHGrad', p.heatGrad);
     f2('uUp', Math.cos(p.buoyAngle * RAD), Math.sin(p.buoyAngle * RAD));
     f1('uDt', dt); f1('uShapeK', p.shapeHeat); f1('uMotionK', p.motionHeat); f1('uCool', p.cool); f1('uCoolQ', p.coolQ);
-    f1('uDiffK', p.mVisc ? Math.min(0.95, 4 * p.heatDiff * VISC_K * dt * H * H) : 0); f1('uKeyed', frameKeyed ? 1 : 0);
+    f1('uDiffK', 0); f1('uKeyed', frameKeyed ? 1 : 0);
     draw(R.heat.write); R.heat.swap();
+    if (p.mVisc) heatBlur(R.heat, p.heatDiff * VISC_K * dt * H * H);          // Wärme zerfließt: Gauß statt einer Mittelung (die ab hohen Werten schwingt)
     if (p.mVisc) diffuseV3(R.heat, p.diffHeat, dt);
     use(P.buoy); tex('uVel', R.vel.read); tex('uHeat', R.heat.read); tex('uDye', R.dye.read); f2('uTexel', tx, ty);
     f2('uDir', Math.cos(p.buoyAngle * RAD), Math.sin(p.buoyAngle * RAD));
@@ -5218,9 +5461,14 @@ function simStep(dt, first, flowFresh, rdt) {
         use(P.shearMul); tex('uVel', R.vel.read); f2('uTexel', tx, ty); f1('uS0', p.viscRef);
         f1('uN', law === 1 ? 1 - 0.9 * p.viscN : 1 + 2 * p.viscN); draw(R.curl);
       }
-      use(P.scale); tex('uSrc', R.vel.read); f1('uK', 1); draw(R.velHat);
-      use(law ? P.jacobiDiffV : P.jacobiDiff); f2('uTexel', tx, ty); f1('uA', visc * VISC_K * dt * H * H);
-      for (let i = 0; i < 6; i++) { texUnit = 0; tex('uX', R.vel.read); tex('uX0', R.velHat); if (law) tex('uM', R.curl); draw(R.vel.write); R.vel.swap(); }
+      const aV = visc * VISC_K * dt * H * H;
+      if (!law) heatBlur(R.vel, aV);                 // wie Wasser: Zähigkeit = Gauß, ohne Muster bei jeder Stärke
+      else {                                         // Zähigkeit je Zelle: gedämpftes Jacobi (ω 0,8 dämpft das Schachbrett), Durchläufe nach Stärke
+        use(P.scale); tex('uSrc', R.vel.read); f1('uK', 1); draw(R.velHat);
+        const nJ = Math.min(40, Math.max(6, Math.ceil(4 * Math.sqrt(aV * 3))));
+        use(P.jacobiDiffV); f2('uTexel', tx, ty); f1('uA', aV);
+        for (let i = 0; i < nJ; i++) { texUnit = 0; tex('uX', R.vel.read); tex('uX0', R.velHat); tex('uM', R.curl); draw(R.vel.write); R.vel.swap(); }
+      }
     } else {
       use(P.diffuse); tex('uVel', R.vel.read); f2('uTexel', tx, ty); f1('uK', Math.max(-0.6, visc * dt));
       draw(R.vel.write); R.vel.swap();
@@ -5264,15 +5512,19 @@ function simStep(dt, first, flowFresh, rdt) {
 
   // 8. Druck: Druckwellen (kompressibel) und/oder Projektion (inkompressibel)
   if (waves) {
-    const c = p.waveSpeed * H, n = Math.min(12, Math.max(1, Math.ceil(c * dt / 0.5))), h = dt / n;
+    // so viele Teilschritte, dass eine Welle je Schritt höchstens eine halbe Zelle läuft (sonst schaukelt es sich auf);
+    // reichen 32 nicht, wird das Tempo begrenzt statt instabil zu werden
+    const n = Math.min(32, Math.max(1, Math.ceil(p.waveSpeed * H * dt / 0.5))), h = dt / n, c = Math.min(p.waveSpeed * H, 0.5 / h);
+    const wk = Math.min(0.9, p.waveDiff), wk0 = Math.min(wk, 0.5);
     for (let i = 0; i < n; i++) {
       use(P.waveVel); tex('uVel', R.vel.read); tex('uP', R.wave.read); f2('uTexel', tx, ty); f1('uDt', h); i1('uBound', bound);
       draw(R.vel.write); R.vel.swap();
       use(P.waveP); tex('uP', R.wave.read); tex('uVel', R.vel.read); bindInput('uShapeSel', maskSel(p.shapeIn)); f2('uTexel', tx, ty);
-      f1('uDt', h); f1('uC2', c * c); f1('uDecay', Math.exp(-p.waveDamp * h)); f1('uDiffK', Math.min(0.9, p.waveDiff));
+      f1('uDt', h); f1('uC2', c * c); f1('uDecay', Math.exp(-p.waveDamp * h)); f1('uDiffK', wk0);
       f1('uSrcK', shape ? p.shapePress * c * c : 0); f1('uKeyed', frameKeyed ? 1 : 0); i1('uBound', bound);
       draw(R.wave.write); R.wave.swap();
     }
+    if (wk > wk0) heatBlur(R.wave, (wk - wk0) * 0.25 * n);   // der Rest des Zerfließens als Gauß
     if (p.mVisc) diffuseV3(R.wave, p.diffPress, dt);
   }
   if (p.mPress && p.pressMode !== '1' && p.incomp !== 0) {
@@ -5726,11 +5978,15 @@ function elStep(dt, now) {
 // beschleunigt und dreht (Bahnen krümmen sich), dazu Anziehung oder Abstoßung untereinander.
 function magUpdate() {
   const p = params, H = 3 / Math.max(0.01, p.magRad);
-  const f = elField('magF', Math.min(R.simH, H));
+  // Quelle in Fluid-Auflösung zeichnen, dann über Stufen verkleinern und weichzeichnen (gleiche Weite wie vorher: σ ≈ 1,75 grobe Zellen)
+  // – vorher nur ein Abtastpunkt je grober Zelle: Flimmern und Treppen bei großem Radius
+  const H0 = Math.min(R.simH, 256), W0 = Math.max(6, Math.round(H0 * R.aspect));
+  if (!R.magS || R.magS.w !== W0 || R.magS.h !== H0) { free(R.magS); R.magS = target(W0, H0); }
   use(P.magSrc); i1('uKind', ['mask', 'bright', 'motion', 'heat', 'center'].indexOf(p.magSrc)); bindInput('uMaskSel', maskSel('def'));
   tex('uFlow', R.flow.read); tex('uHeatT', R.heat.read); f1('uAsp', R.aspect); f1('uGain', p.magGain);
-  draw(f); blurField(f);
-  return f;
+  draw(R.magS);
+  R.magF = softBlur('magB', R.magS, Math.max(0.7, 1.75 * H0 / Math.min(R.simH, H))); blurStats.magB.used = true;
+  return R.magF;
 }
 function magFluid(dt, H) {
   const p = params;
@@ -5985,7 +6241,7 @@ function blurHint() {                     // Hinweis unter „Qualität“: wie 
   let el = c.row.querySelector('.bhint');
   if (!el) { el = document.createElement('div'); el.className = 'bhint'; c.row.appendChild(el); }
   const part = [];
-  for (const [k, n] of [['glw', 'Glow'], ['hgt', 'Relief'], ['blmA', 'Glühen']]) { const b = blurStats[k]; if (b && b.used) part.push(`${n}: ${b.levels} Stufen (1/${Math.round(b.k)} Auflösung, ${b.n}× weichgezeichnet)`); }
+  for (const [k, n] of [['glw', 'Glow'], ['hgt', 'Relief'], ['blmA', 'Glühen'], ['magB', 'Magnetfeld']]) { const b = blurStats[k]; if (b && b.used) part.push(`${n}: ${b.levels} Stufen (1/${Math.round(b.k)} Auflösung, ${b.n}× weichgezeichnet)`); }
   el.textContent = part.length ? part.join(' · ') + (params.blurQ === 'auto' ? ' – automatisch optimal' : '') : 'Gerade wird nichts weichgezeichnet.';
   for (const k in blurStats) blurStats[k].used = false;
 }
@@ -6267,10 +6523,57 @@ function lutLook(k, r, g, b) {             // ein eingebauter Look: Farbe (0..1)
       return [r, g, b].map(x => cl(S(cl(L + (x - L) * sat) * (m > 0.05 ? 1.1 : 1), 5))); }
     case 'invert': return [1 - r, 1 - g, 1 - b];
   }
+  // weitere Looks: aus wenigen Bausteinen (Kurven, Sättigung, Farbton, Tönung von Schatten und Lichtern)
+  const satF = (c, k2) => { const l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; return c.map(x => cl(l + (x - l) * k2)); };
+  const curve = (c, k2, lift = 0, gain = 1) => c.map(x => cl(lift + (gain - lift) * S(cl(x), k2)));
+  const tint = (c, sh, hi, k2 = 1) => { const l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], ws = (1 - l) ** 2, wh = l * l;
+    return c.map((x, i) => cl(x + k2 * (ws * (sh[i] - 0.5) + wh * (hi[i] - 0.5)) * 0.5)); };
+  const hsv = c => { const mx = Math.max(...c), mn = Math.min(...c), d = mx - mn; let h = 0;
+    if (d > 1e-6) h = mx === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+    return [h / 6, mx > 0 ? d / mx : 0, mx]; };
+  const rgb = ([h, s2, v]) => { const f = n => { const k3 = (n + h * 6) % 6; return v - v * s2 * Math.max(0, Math.min(k3, 4 - k3, 1)); }; return [f(5), f(3), f(1)]; };
+  const hueShift = (c, d) => { const q = hsv(c); q[0] = (q[0] + d + 1) % 1; return rgb(q); };
+  const post = (c, n2) => c.map(x => Math.round(cl(x) * (n2 - 1)) / (n2 - 1));
+  let c = [r, g, b];
+  switch (k) {
+    case 'portra': c = tint(curve(satF(c, 0.85), 3.2, 0.03, 0.98), [0.42, 0.5, 0.55], [0.62, 0.55, 0.45], 0.8); return c;
+    case 'velvia': return curve(satF(c, 1.55), 5, 0, 1);
+    case 'ekta': return tint(curve(satF(c, 1.3), 4.5), [0.4, 0.48, 0.62], [0.5, 0.52, 0.55], 0.9);
+    case 'tungsten': return tint(curve(satF(c, 1.1), 3.5), [0.3, 0.5, 0.75], [0.68, 0.55, 0.42], 1);
+    case 'polaroid': return tint(curve(satF(c, 0.8), 2.5, 0.07, 0.94), [0.45, 0.6, 0.52], [0.62, 0.56, 0.45], 0.9);
+    case 'fade': return tint(curve(satF(c, 0.7), 2.2, 0.12, 0.92), [0.5, 0.48, 0.55], [0.56, 0.52, 0.47], 0.6);
+    case 'lomo': return curve([S(r, 7), S(g, 5.5), cl(S(b, 4) * 0.85 + 0.1)].map(cl), 3.5).map((x, i) => cl(x * [1.05, 1.02, 0.95][i]));
+    case 'techni2': { const rr = cl(r * 1.1), cy = cl((g + b) * 0.5); return curve([rr, cy, cy * 1.05], 4); }
+    case 'techni3': return curve(satF([cl(r * 1.08 - (g + b) * 0.04), cl(g * 1.05 - (r + b) * 0.03), cl(b * 1.08 - (r + g) * 0.04)], 1.45), 5);
+    case 'split': return tint(curve(c, 3.5), [0.62, 0.38, 0.78], [0.72, 0.66, 0.32], 1.2);
+    case 'golden': return tint(curve(satF(c, 1.1), 3.2, 0.02, 1), [0.55, 0.45, 0.38], [0.8, 0.62, 0.32], 1.1);
+    case 'nordic': return tint(curve(satF(c, 0.55), 2.4, 0.06, 1), [0.42, 0.5, 0.58], [0.48, 0.52, 0.56], 0.8);
+    case 'dayfornight': { const t = satF(c, 0.4).map(x => x * 0.55); return tint(curve(t, 3.5), [0.3, 0.42, 0.7], [0.45, 0.52, 0.68], 1).map((x, i) => cl(x * [0.7, 0.85, 1.25][i])); }
+    case 'noir': { const t = S(L, 9); return [cl(t * 0.97), cl(t * 0.99), cl(t + 0.03 * (1 - t))]; }
+    case 'highkey': return curve(satF(c, 0.85).map(x => Math.pow(x, 0.6)), 2, 0.1, 1);
+    case 'lowkey': return curve(c.map(x => Math.pow(x, 1.6)), 6, 0, 0.95);
+    case 'pastel': return satF(c, 0.55).map(x => cl(0.25 + x * 0.75));
+    case 'matrix': { const t = curve(c, 4); return [cl(t[0] * 0.55), cl(t[1] * 0.85 + L * 0.3), cl(t[2] * 0.5)]; }
+    case 'cyber': return tint(curve(satF(c, 1.4), 4), [0.25, 0.65, 0.8], [0.85, 0.35, 0.8], 1.3);
+    case 'sodium': { const t = S(L, 4); return [cl(t * 1.15), cl(t * 0.72), cl(t * 0.2)]; }
+    case 'mint': return tint(curve(satF(c, 0.9), 3), [0.38, 0.62, 0.55], [0.72, 0.56, 0.48], 1.1);
+    case 'emerald': return tint(curve(satF(c, 1.15), 3.8), [0.32, 0.6, 0.5], [0.45, 0.62, 0.52], 1.1);
+    case 'aero': return curve(satF([cl(g * 0.92 + 0.08 * r), cl(r * 0.88 + 0.12 * b), cl(b * 0.82 + 0.18 * g)], 1.35), 4);   // Farb-Infrarot: Grün wird Rot, Rot wird Gelbgrün
+    case 'acid': return curve(satF(hueShift(c, 0.33), 1.6), 4.5);
+    case 'poster': return post(curve(c, 3), 4);
+    case 'popart': return post(satF(curve(c, 5), 1.8), 3);
+    case 'monosoft': { const t = S(L, 2.5); return [t, t, t]; }
+    case 'gmap': {                                   // Helligkeit -> Gradient aus der Bibliothek (wahlweise mit Originalfarben)
+      const G = lutLook.gm && lutLook.gmKey === params.lutGrad ? lutLook.gm : (lutLook.gmKey = params.lutGrad, lutLook.gm = gradPixels(gradOf(GRADIENTS[params.lutGrad] ? params.lutGrad : 'Magma')));
+      const i = Math.round(cl(L) * 255) * 4, gc = [G[i] / 255, G[i + 1] / 255, G[i + 2] / 255], kp = params.lutGradKeep;
+      return gc.map((x, j) => cl(mix(x, x * (L > 1e-3 ? c[j] / L : 1), kp)));
+    }
+  }
   return [r, g, b];
 }
 function lutTex() {
-  const k = params.lutKind, key = k === 'duo' ? k + params.lutDuoA + params.lutDuoB : k === 'file' ? 'file' + (LUT.file ? LUT.file.name : '') : k;
+  const k = params.lutKind, key = k === 'duo' ? k + params.lutDuoA + params.lutDuoB : k === 'file' ? 'file' + (LUT.file ? LUT.file.name : '')
+    : k === 'gmap' ? k + params.lutGrad + params.lutGradKeep : k;
   if (LUT.key === key && LUT.tex) return true;
   let n, data;
   if (k === 'file') { if (!LUT.file) return false; n = LUT.file.n; data = LUT.file.data; }
@@ -6473,11 +6776,7 @@ function step(now) {
       use(P.dropInk); tex('uSrc', R.dye.read); if (dropUniforms('ink', dropNow, 0)) { draw(R.dye.write); R.dye.swap(); }
     }
     if (params.mVisc) diffuseV3(R.dye, params.diffInk, dt, (R.dyeH / R.simH) ** 2);
-    if (params.mVisc && params.inkDiff > 0) {
-      use(P.scale); tex('uSrc', R.dye.read); f1('uK', 1); draw(R.dyeHat);
-      use(P.jacobiDiff); f2('uTexel', 1 / R.dyeW, 1 / R.dyeH); f1('uA', params.inkDiff * VISC_K * dt * R.dyeH * R.dyeH);
-      for (let i = 0; i < 3; i++) { texUnit = 0; tex('uX', R.dye.read); tex('uX0', R.dyeHat); draw(R.dye.write); R.dye.swap(); }
-    }
+    if (params.mVisc && params.inkDiff > 0) heatBlur(R.dye, params.inkDiff * VISC_K * dt * R.dyeH * R.dyeH);   // Gauß: ohne Muster
   } else dyeInit = false;
 
   pMark('Partikel');
@@ -6530,6 +6829,7 @@ function step(now) {
       use(hist ? P.pHist : lines ? P.pLines : stamps ? P.pStamps : P.pDraw);
       if (stamps) { i1('uK', KS); i1('uCurve', params.echoLine === 'curve' ? 1 : 0); f2('uLayerPx', R.pLayer.w, R.pLayer.h); f1('uLineB', params.echoLineB); }
       tex('uState', trail ? trail.state.read : PT.state.read); bindInput('uInSel', params.pIn); tex('uGrad', params.pGradSrc === '0' ? gradTex : pGradTex); tex('uVel', R.vel.read); tex('uDye', R.dye.read);
+      tex('uGrad2P', pGrad2DTex); i1('uP2', ['1', '2', '6', '7', '8'].includes(params.pColMode) ? +params.pGrad2Src : -1); f1('uP2Gain', params.pGrad2Gain);
       f1('uSpdMax', params.pSpdMax); f1('uColG', params.pColG); f1('uColGain', params.pColGain); f1('uColScale', params.pColScale); f1('uColOff', params.pColOff);
       tex('uPrev', trail ? trail.state.write : PT.state.write);   // nach dem Tausch liegt dort der vorherige Zustand
       f1('uFrameDt', dt); f1('uSpdRef', params.pSpdRef); f1('uSpdSize', params.pSpdSize); f1('uSpdBright', params.pSpdBright); f1('uSpdStretch', params.pSpdStretch);
@@ -6634,8 +6934,12 @@ function step(now) {
   f1('uBright', tone ? P_.bright : 1); f1('uContrast', tone ? P_.contrast : 1); f1('uSat', tone ? P_.sat : 1);
   f1('uHue', tone ? P_.hue * RAD : 0); f1('uSpeedAmt', tone ? P_.speedAmt : 0); col('uSpeedCol', P_.speedCol);
   f1('uGradAmt', P_.mGrad ? P_.gradAmt : 0); i1('uGradMode', P_.gradMode | 0); i1('uGradSrc', P_.gradSrc | 0); f1('uGradInv', P_.gradInv ? 1 : 0);
+  i1('uG2', P_.mGrad ? +P_.grad2Src : -1); f1('uG2Gain', P_.grad2Gain); tex('uGrad2D', grad2DTex);
+  i1('uG3', P_.mGrad ? +P_.grad3Src : -1); i1('uG3Fx', ['hue', 'bright', 'sat'].indexOf(P_.grad3Fx)); f1('uG3Amt', P_.grad3Amt); f1('uG3Gain', P_.grad3Gain);
+  { const wv = P_.mPress && P_.pressMode !== '0'; tex('uPresT', wv ? R.wave.read : R.pres.read); f1('uPresK', wv ? 1.5 / (R.simH * R.simH) : 1.5 / R.simH); }
+  f1('uTimeG', performance.now() / 1000); f1('uAsp', R.aspect);
   f1('uLight', relief ? P_.light : 0); f1('uSpec', relief ? P_.spec : 0); f1('uRefl', relief ? P_.refl : 0); f1('uReliefH', P_.reliefH * 4);
-  f1('uHKeyThr', P_.hKeyThr); f1('uHKeySoft', P_.hKeySoft); col('uLightCol', P_.lightCol); f1('uAmbL', relief ? P_.reliefAmb : 0); i1('uHgtOn', 0);
+  f1('uHKeyThr', P_.hKeyThr); f1('uHKeySoft', P_.hKeySoft); col('uLightCol', P_.lightCol); f1('uAmbL', relief ? P_.reliefAmb : 0); i1('uHgtOn', 0); tex('uHgt', R.dye.read);   // immer etwas Gültiges binden (sonst kann die Einheit auf das Ziel zeigen)
   f2('uPx', P_.reliefSoft / R.dyeW, P_.reliefSoft / R.dyeH);
   f2('uLightDir', Math.cos(P_.lightAngle * RAD), Math.sin(P_.lightAngle * RAD));
   };
