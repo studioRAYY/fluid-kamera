@@ -1115,6 +1115,8 @@ const GROUPS = [
     S_('dyeRes', 'Bildauflösung (Höhe)', [['540', '540'], ['720', '720'], ['1080', '1080'], ['1440', '1440'], ['2160', '2160 (4K)']], '720'),
     S_('blurQ', 'Qualität beim Weichzeichnen (Glow, Relief)', [['auto', 'Automatisch – so viele Stufen wie nötig, kein Raster'], ['high', 'Hoch – mehr Stufen, noch feiner'],
       ['fast', 'Schnell – weniger Stufen'], ['min', 'Minimal – eine Stufe, sehr grob']], 'auto'),
+    S_('advQ', 'Qualität beim Mittragen (Advektion, Kamera-Verzerrung)', [['auto', 'Automatisch – so viele Teilschritte wie die Strömung braucht'],
+      ['high', 'Hoch – mehr Teilschritte, noch genauer'], ['fast', 'Schnell – weniger Teilschritte'], ['min', 'Minimal – ein Schritt (wie früher)']], 'auto'),
   ]],
 ];
 
@@ -2011,7 +2013,7 @@ function buildUI() {
   }
 }
 // Einstellungen, die zum Aufbau vor Ort gehören und nicht zu einem Look: bleiben beim Preset-Wechsel stehen
-const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
+const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
@@ -2393,6 +2395,9 @@ vec2 velCub(sampler2D t, vec2 p, vec2 tx){ vec2 s = 1./tx; return vec2(texBicubi
 #else
 #define VEL(p) velLin(uVel, p, uVelTexel)
 #endif
+// Rückverfolgung entlang der Strömung in Teilschritten (je höchstens etwa eine Zelle): bei schneller, gekrümmter
+// Strömung folgt der Weg der Kurve, statt geradeaus über Wirbel hinwegzuspringen
+#define TRACE(P, DT, NS) { int n_ = max(NS, 1); float h_ = (DT)/float(n_); for(int i_ = 0; i_ < 32; i_++){ if(i_ >= n_) break; P -= h_*VEL(P)*uVelTexel; } }
 // Simplex-Rauschen 3D (Ashima Arts / Stefan Gustavson, MIT-Lizenz): kein sichtbares Gitter, die Zeit ist die
 // dritte Achse – das Feld wandelt sich, statt als Muster durchs Bild zu ziehen.
 vec4 permute(vec4 x){ return mod(((x*34.)+1.)*x, 289.); }
@@ -3147,20 +3152,31 @@ void main(){
   o = r;
 }`,
 
-  // MacCormack Schritt 1: Rückwärtsverfolgung (Semi-Lagrange)
-  advect: `uniform sampler2D uSrc, uVel; uniform vec2 uVelTexel; uniform float uDt;
+  // höchstes Tempo: 4×4 Zellen -> 1 (Maximum); im ersten Schritt aus der Geschwindigkeit (an den Zellmitten)
+  vmax: `uniform sampler2D uSrc; uniform int uFirst; uniform ivec2 uSrcSize;
 void main(){
-  vec2 v = VEL(vUv)*uVelTexel;
-  o = texture(uSrc, vUv - uDt*v);
+  ivec2 b = ivec2(gl_FragCoord.xy)*4; float m = 0.;
+  for(int j = 0; j < 4; j++) for(int i = 0; i < 4; i++){
+    ivec2 c = min(b + ivec2(i, j), uSrcSize - 1); vec4 t = texelFetch(uSrc, c, 0);
+    m = max(m, uFirst==1 ? length(t.xy) : t.x);
+  }
+  o = vec4(m);
+}`,
+
+  // MacCormack Schritt 1: Rückwärtsverfolgung (Semi-Lagrange)
+  advect: `uniform sampler2D uSrc, uVel; uniform vec2 uVelTexel; uniform float uDt; uniform int uSteps;
+void main(){
+  vec2 p = vUv; TRACE(p, uDt, uSteps)
+  o = texture(uSrc, p);
 }`,
 
   // MacCormack Schritt 2: vorwärts zurückrechnen, Fehler korrigieren, auf Nachbarwerte begrenzen
-  mac: `uniform sampler2D uSrc, uHat, uVel; uniform vec2 uVelTexel, uSrcSize; uniform float uDt;
+  mac: `uniform sampler2D uSrc, uHat, uVel; uniform vec2 uVelTexel, uSrcSize; uniform float uDt; uniform int uSteps;
 void main(){
-  vec2 v = VEL(vUv)*uVelTexel;
   vec4 hat = texture(uHat,vUv);
-  vec4 r = hat + 0.5*(texture(uSrc,vUv) - texture(uHat, vUv + uDt*v));
-  vec2 back = vUv - uDt*v;
+  vec2 fw = vUv; TRACE(fw, -uDt, uSteps)                       // vorwärts (negative Zeit)
+  vec4 r = hat + 0.5*(texture(uSrc,vUv) - texture(uHat, fw));
+  vec2 back = vUv; TRACE(back, uDt, uSteps)
   vec2 t = 1./uSrcSize;
   vec2 i0 = (floor(back*uSrcSize-0.5)+0.5)*t;
   vec4 s00 = texture(uSrc,i0), s10 = texture(uSrc,i0+vec2(t.x,0.)),
@@ -3172,16 +3188,17 @@ void main(){
 }`,
 
   // Geschwindigkeit mittragen: jeder Anteil wird von seinem eigenen Ort aus zurückverfolgt
-  advectVel: `uniform sampler2D uSrc, uVel; uniform vec2 uVelTexel; uniform float uDt;
+  advectVel: `uniform sampler2D uSrc, uVel; uniform vec2 uVelTexel; uniform float uDt; uniform int uSteps;
 void main(){
   vec2 tx = uVelTexel, U = vUv + vec2(0.5*tx.x,0.), V = vUv + vec2(0.,0.5*tx.y);
-  o = vec4(velLin(uSrc, U - uDt*VEL(U)*tx, tx).x, velLin(uSrc, V - uDt*VEL(V)*tx, tx).y, 0., 1.);
+  vec2 bu = U, bv = V; TRACE(bu, uDt, uSteps) TRACE(bv, uDt, uSteps)
+  o = vec4(velLin(uSrc, bu, tx).x, velLin(uSrc, bv, tx).y, 0., 1.);
 }`,
-  macVel: `uniform sampler2D uSrc, uHat, uVel; uniform vec2 uVelTexel, uSrcSize; uniform float uDt;
+  macVel: `uniform sampler2D uSrc, uHat, uVel; uniform vec2 uVelTexel, uSrcSize; uniform float uDt; uniform int uSteps;
 float corr(vec2 X, vec2 off, vec4 m){
-  vec2 v = VEL(X)*uVelTexel;
-  float r = dot(texture(uHat,vUv), m) + 0.5*(dot(texture(uSrc,vUv), m) - dot(texture(uHat, X + uDt*v - off), m));
-  vec2 t = 1./uSrcSize, q = X - uDt*v - off;
+  vec2 fw = X, bk = X; TRACE(fw, -uDt, uSteps) TRACE(bk, uDt, uSteps)
+  float r = dot(texture(uHat,vUv), m) + 0.5*(dot(texture(uSrc,vUv), m) - dot(texture(uHat, fw - off), m));
+  vec2 t = 1./uSrcSize, q = bk - off;
   vec2 i0 = (floor(q*uSrcSize-0.5)+0.5)*t;
   float a = dot(texture(uSrc,i0),m), b = dot(texture(uSrc,i0+vec2(t.x,0.)),m), c = dot(texture(uSrc,i0+vec2(0.,t.y)),m), d = dot(texture(uSrc,i0+t),m);
   float h = dot(texture(uHat,vUv), m);
@@ -3237,7 +3254,9 @@ void main(){
   // y-Anteil (obere Kante): Ecken links und rechts
   float wV = 0.5*(W(c) + W(c-dx));
   vec2 gV = vec2(A(c)-A(c-dx), 0.25*(A(c+dy)+A(c+dy-dx)-A(c-dy)-A(c-dy-dx)));
-  gU /= length(gU)+1e-4; gV /= length(gV)+1e-4;
+  // Richtung weich normiert: wo der Anstieg im Verhältnis zur Wirbelstärke klein ist (Rauschen, Plateaus), wird die Kraft
+  // schwächer, statt in zufällige Richtungen zu zeigen – das war die Quelle von Riffeln in Zellgröße
+  gU /= length(gU) + 0.15*abs(wU) + 1e-4; gV /= length(gV) + 0.15*abs(wV) + 1e-4;
   vec2 v = texture(uVel,vUv).xy;
   v.x += uStrength*wU*gU.y*uDt;        // Kraft = Stärke · Wirbel · (N quer zum Anstieg der Wirbelstärke)
   v.y -= uStrength*wV*gV.x*uDt;
@@ -4177,10 +4196,13 @@ vec3 blendL(vec3 b, vec3 p, float a, float k, int m){
 }
 vec4 soft(vec3 p){ float pm = max(p.r, max(p.g, p.b)); if(uHdr==1) return vec4(p, clamp(pm, 0., 1.));     // HDR: nicht vorab stauchen
   float a = 1.-exp(-pm); return vec4(p*a/max(pm, 1e-4), a); }
-uniform float uCamDisp;
+uniform float uCamDisp; uniform int uCamSteps;
 vec3 cam(vec3 c){
-  // Verzerren: das Kamerabild an der Stelle holen, von der die Strömung hierher zeigt (ein Schritt Mittragen)
-  vec2 uv = uCamDisp != 0. ? vUv - velLin(uVel, vUv, 1./uSimSize)/uSimSize*uCamDisp : vUv;
+  // Verzerren: das Kamerabild an der Stelle holen, von der die Strömung hierher zeigt – in Teilschritten entlang der
+  // (bikubisch geglätteten) Strömung, damit bei großem Weg keine Knicke an den Zellgrenzen und keine Sprünge entstehen
+  vec2 uv = vUv;
+  if(uCamDisp != 0.){ int n = max(uCamSteps, 1); float h = uCamDisp/float(n);
+    for(int i = 0; i < 32; i++){ if(i >= n) break; uv -= velCub(uVel, uv, 1./uSimSize)/uSimSize*h; } }
   vec4 ci = inputAt(uOrigSel, uv);
   ci.rgb = Lin(ci.rgb);
   vec3 p = ci.rgb*ci.a;
@@ -4939,7 +4961,7 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
+    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
   }
@@ -5548,23 +5570,61 @@ function ingestFrame(time) {
 // ---------------------------------------------------------------- Mittragen (Advektion)
 // Arten: 0 MacCormack (scharf), 1 einfach rückwärts (weich), 2 vorwärts (massenerhaltend), 3 vorwärts + rückwärts (wie Fluid V3)
 
+// Höchstes Tempo im Fluid (Zellen/s): jedes Bild auf 1 Pixel verkleinert (Maximum) und ohne Warten zurückgelesen
+// (das Ergebnis kommt ein, zwei Bilder später – genug, um die Teilschritte zu wählen). Langsam abfallend, damit die
+// Zahl der Teilschritte nicht springt.
+const VMAX = { v: 0, pbo: null, sync: null, buf: new Float32Array(4), lv: [] };
+function vmaxUpdate() {
+  if (VMAX.sync) {
+    const st = gl.getSyncParameter(VMAX.sync, gl.SYNC_STATUS);
+    if (st === gl.SIGNALED) {
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, VMAX.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, VMAX.buf); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.deleteSync(VMAX.sync); VMAX.sync = null;
+      const m = isFinite(VMAX.buf[0]) ? VMAX.buf[0] : 0;
+      VMAX.v = m > VMAX.v ? m : VMAX.v * 0.92 + m * 0.08;
+    } else return;
+  }
+  let w = R.simW, h = R.simH, src = R.vel.read, i = 0;
+  while (w > 1 || h > 1) {
+    w = Math.max(1, Math.ceil(w / 4)); h = Math.max(1, Math.ceil(h / 4));
+    if (!VMAX.lv[i] || VMAX.lv[i].w !== w || VMAX.lv[i].h !== h) { free(VMAX.lv[i]); VMAX.lv[i] = target(w, h); }
+    use(P.vmax); texUnit = 0; tex('uSrc', src); i1('uFirst', i === 0 ? 1 : 0); gl.uniform2i(cur.u.uSrcSize, src.w, src.h); draw(VMAX.lv[i]);
+    src = VMAX.lv[i]; i++;
+  }
+  if (!VMAX.pbo) { VMAX.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, VMAX.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 16, gl.STREAM_READ); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, src.fbo); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, VMAX.pbo);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  VMAX.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
+// Teilschritte: Rückverfolgung höchstens ~1 Zelle je Schritt, Vorwärts-Verteilen höchstens ~¾ Pixel je Durchgang
+const ADV_Q = { auto: [1, 0.75, 16, 6], high: [0.5, 0.5, 32, 10], fast: [2.5, 1.5, 6, 2], min: [1e9, 1e9, 1, 1] };
+const advStats = { cfl: 0, back: 1, fwd: 1, cam: 1 };
+function advSteps(cells, kind) {
+  const q = ADV_Q[params.advQ] || ADV_Q.auto;
+  return kind === 'back' ? Math.min(q[2], Math.max(1, Math.ceil(cells / q[0]))) : Math.min(q[3], Math.max(1, Math.ceil(cells / q[1])));
+}
 function advectField(field, hat, dt, mode, hi, stag = false) {
+  const cfl = VMAX.v * Math.abs(dt), nB = advSteps(cfl, 'back');
+  advStats.cfl = Math.max(advStats.cfl, cfl); advStats.back = Math.max(advStats.back, nB);
   const back = dst => {
     use(stag ? P.advectVel : hi ? P.advectHi : P.advect); tex('uSrc', field.read); tex('uVel', R.vel.read);
-    f2('uVelTexel', 1 / R.simW, 1 / R.simH); f1('uDt', dt); draw(dst);
+    f2('uVelTexel', 1 / R.simW, 1 / R.simH); f1('uDt', dt); i1('uSteps', nB); draw(dst);
   };
+  // vorwärts: in so vielen Durchgängen, dass jeder Pixel höchstens etwa ¾ Pixel weit wandert (sonst Lücken im Raster)
+  const fwd = d => { const nF = advSteps(VMAX.v * Math.abs(d) * (stag ? 1 : field.read.h / R.simH), 'fwd'); advStats.fwd = Math.max(advStats.fwd, nF);
+    for (let i = 0; i < nF; i++) scatter(field, d / nF, stag); };
   if (mode === 0) {
     back(hat);
     use(stag ? P.macVel : hi ? P.macHi : P.mac); tex('uSrc', field.read); tex('uHat', hat); tex('uVel', R.vel.read);
-    f2('uVelTexel', 1 / R.simW, 1 / R.simH); f2('uSrcSize', field.read.w, field.read.h); f1('uDt', dt);
+    f2('uVelTexel', 1 / R.simW, 1 / R.simH); f2('uSrcSize', field.read.w, field.read.h); f1('uDt', dt); i1('uSteps', nB);
     draw(field.write); field.swap();
   } else if (mode === 1) {
     back(field.write); field.swap();
   } else if (mode === 2) {
-    scatter(field, dt, stag);
+    fwd(dt);
   } else {                    // vorwärts und rückwärts je um den halben Schritt: zusammen genau so weit wie die Strömung
     dt /= 2;                  // back() liest dt
-    scatter(field, dt, stag);
+    fwd(dt);
     back(field.write); field.swap();
   }
 }
@@ -5771,8 +5831,16 @@ function simStep(dt, first, flowFresh, rdt) {
         // weichgezeichnete Wirbelstärke ist kleiner: mit der Größe nachziehen, damit der Regler ähnlich stark bleibt
         f1('uStrength', p.vort * H / 192 * sc.vort * (1 + p.vortSize * H * 0.35)); f1('uDt', dt);
       } else {
+        // feine Wirbel: Wirbelstärke vorher leicht weichzeichnen (σ ≈ 0,9 Zellen) – sonst schaukelt die Verstärkung
+        // Muster in Zellgröße auf (Schachbrett/Riffel), besonders bei hohen Werten
+        const smooth = params.advQ !== 'min';
+        if (smooth) {
+          if (!R.curlT || R.curlT.w !== R.curl.w || R.curlT.h !== R.curl.h) { free(R.curlT); R.curlT = target(R.curl.w, R.curl.h); }
+          use(P.blurA); texUnit = 0; tex('uSrc', R.curl); f2('uDir', 0.55 / R.curl.w, 0); draw(R.curlT);
+          texUnit = 0; tex('uSrc', R.curlT); f2('uDir', 0, 0.55 / R.curl.h); draw(R.curl);
+        }
         use(P.vorticity); tex('uVel', R.vel.read); tex('uCurl', R.curl); f2('uTexel', tx, ty);
-        f1('uStrength', p.vort * H / 192 * sc.vort); f1('uDt', dt);
+        f1('uStrength', p.vort * H / 192 * sc.vort * (smooth ? 1.25 : 1)); f1('uDt', dt);
       }
       draw(R.vel.write); R.vel.swap();
     }
@@ -6523,6 +6591,15 @@ function echoHint() {
   const N = PT ? PT.n * PT.n : 0;
   el.textContent = echoStampK ? `Bis zu ${echoStampK} Punkte je Partikel und Bild (${Math.round(N / 1000)}k Partikel). Mehr Partikel = weniger Zwischenpunkte, damit es flüssig bleibt.` : 'Echo und Partikel einschalten.';
 }
+function advHint() {
+  const c = controls.advQ; if (!c || !c.row || !c.row.offsetParent) return;
+  let el = c.row.querySelector('.bhint'); if (!el) { el = document.createElement('div'); el.className = 'bhint'; c.row.appendChild(el); }
+  const a = advStats;
+  el.textContent = `Strömung bis ${a.cfl.toFixed(1)} Zellen je Schritt → Rückverfolgung in ${a.back} Teilschritt${a.back > 1 ? 'en' : ''}` +
+    (a.fwd > 1 ? `, Vorwärts-Verteilen in ${a.fwd} Durchgängen` : '') + (a.cam > 1 ? `, Kamera-Verzerrung in ${a.cam} Teilschritten` : '') +
+    (params.advQ === 'auto' ? ' – automatisch' : '');
+  advStats.cfl = 0; advStats.back = 1; advStats.fwd = 1; advStats.cam = 1;
+}
 function blurHint() {                     // Hinweis unter „Qualität“: wie viele Stufen gerade laufen
   const c = controls.blurQ; if (!c || !c.row) return;
   let el = c.row.querySelector('.bhint');
@@ -7043,6 +7120,7 @@ function step(now) {
   // Die Tinte wird in jedem Unterschritt mit der gerade gültigen Strömung mitgetragen (reißt bei schnellen Bewegungen nicht ab)
   const aI = adv(params, 'ink'), adt = params.mInk && params.mAdv ? dt * aI.k : 0;
   dropSubK = 1 / nSub;
+  vmaxUpdate();
   for (let i = 0; i < nSub; i++) {
     simStep(dt / nSub, i === 0, flowFresh, rdt);
     if (adt !== 0) advectField(R.dye, R.dyeHat, adt / nSub, aI.mode, true);
@@ -7283,6 +7361,7 @@ function step(now) {
     const echoOn = showPart && P_.mEcho && !only && !tOnly, partOn = showPart && !only && (!tOnly || P_.pSpace);
     if (P_.mHdr && (!R.hdr || R.hdr.w !== canvas.width || R.hdr.h !== canvas.height)) { free(R.hdr); R.hdr = target(canvas.width, canvas.height); }   // vorher anlegen (bindet sonst mitten im Zeichnen)
     use(P.compose); bindInput('uInSel', 'def'); i1('uOrigSel', mapEditing ? 0 : inputSel(P_.origIn)); f1('uCamDisp', mapEditing ? 0 : P_.origDisp * 0.25);
+    { const nc = advSteps(VMAX.v * Math.abs(P_.origDisp * 0.25), 'back'); i1('uCamSteps', nc); if (P_.mOrig && P_.origDisp) advStats.cam = nc; }
     tex('uFluid', R.comp); tex('uPart', R.pc); tex('uPLayer', R.pLayer); tex('uEcho', R.echo.read); tex('uExpo', R.expo.read); tex('uVel', R.vel.read);
     f2('uSimSize', R.simW, R.simH);
     gl.uniform3fv(cur.u.uBg, view === 4 ? [0, 0, 0] : P_.bgSrc === 'harm' ? pal.dark : hexToRgb(P_.bgCol));
@@ -7357,7 +7436,7 @@ function step(now) {
   perfFrame(performance.now() - cpu0, rawIv); perfShow(now);
   if ((now - (step.ihT || 0)) > 0.25) { step.ihT = now; instHandles();
     const cr = canvas.getBoundingClientRect(); $('fsIcon').style.left = (cr.left + 14) + 'px';
-    if ((now - (step.bhT || 0)) > 1) { step.bhT = now; blurHint(); echoHint(); } }     // Vollbild-Knopf unten links im Bild
+    if ((now - (step.bhT || 0)) > 1) { step.bhT = now; blurHint(); echoHint(); advHint(); } }     // Vollbild-Knopf unten links im Bild
   mixThumbs(now);
   fpsAcc += rawIv > 0 && rawIv < 1 ? rawIv : rdt; fpsN++;          // echte Bildabstände, nicht die für die Rechnung begrenzten
   if (fpsAcc > 0.5) {
