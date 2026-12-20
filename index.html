@@ -124,6 +124,19 @@
   .palette .sw { width: 30px; height: 22px; border-radius: 4px; border: 1px solid var(--line); }
   .palette .sw.dark { width: 18px; }
   .palette .swg { flex: 1; min-width: 80px; height: 22px; border-radius: 4px; border: 1px solid var(--line); }
+  .gpick { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 4px 8px; margin: 0 0 4px; }
+  .gpick .gsw, #gpop .gsw { flex: none; width: 92px; height: 16px; border-radius: 3px; border: 1px solid rgba(255,255,255,.18); }
+  .gpick .gnm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gpick .gk { color: var(--dim); font-size: 11px; flex: none; }
+  .gpick:focus-visible { outline: 2px solid #4a90e2; outline-offset: 1px; }
+  #gpop { position: fixed; z-index: 30; display: none; background: #161a21; border: 1px solid var(--line); border-radius: 8px; padding: 4px;
+    overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,.6); outline: none; }
+  #gpop .gh { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding: 8px 6px 3px; }
+  #gpop .gi { display: flex; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+  #gpop .gi:hover { background: #202634; }
+  #gpop .gi.on { background: #1f4f80; color: #fff; }
+  #gpop .gi .gsw { width: 150px; height: 18px; }
+  #gpop .ghint { color: var(--dim); font-size: 11px; padding: 6px 6px 2px; border-top: 1px solid var(--line); margin-top: 4px; position: sticky; bottom: -4px; background: #161a21; }
   .gradbar { height: 18px; border-radius: 4px; border: 1px solid var(--line); margin: 4px 0 6px; }
   .stop { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
   .stop input[type=range] { margin: 0; flex: 1; }
@@ -767,6 +780,8 @@ const GROUPS = [
     C_('gradInv', 'Gradient umkehren', false),
     S_('gradPal', 'Verlauf', [['own', 'Eigener (unten einstellen)'], ...HARM_GRADS], 'own'),
     G_('grad', 'Gradient (auch als Partikelfarbe wählbar)', gradOf('Tinte')),
+    R_('gradRep', 'Wiederholungen des Verlaufs', 1, 32, 1, 1, '×', 0),
+    C_('gradMir', 'Wiederholungen hin und zurück (weich, ohne harte Kante)', false),
     L_('Mehrdimensional färben'),
     S_('grad2Src', '2. Richtung: zwischen zwei Verläufen wechseln nach', [['-1', 'Aus (ein Verlauf)'], ...[['0', 'Helligkeit der Tinte'], ['1', 'Tempo des Fluids'], ['2', 'Helligkeit + Tempo'], ['3', 'Wärme'], ['4', 'Wirbel: Drehsinn (links ↔ rechts)'],
       ['5', 'Strömungsrichtung'], ['6', 'Druck (Über- ↔ Unterdruck)'], ['7', 'Helligkeit des Kamerabilds'], ['8', 'Tiefe (Tiefenkamera)'],
@@ -774,6 +789,8 @@ const GROUPS = [
     R_('grad2Gain', '2. Richtung: Empfindlichkeit', 0.1, 10, 0.01, 1, '×'),
     S_('grad2Pal', 'Verlauf am anderen Ende', [['own', 'Eigener (unten einstellen)'], ...HARM_GRADS], 'own'),
     G_('grad2', 'Zweiter Gradient (am anderen Ende der 2. Richtung)', gradOf('Ozean')),
+    R_('grad2Rep', 'Wiederholungen des Verlaufs', 1, 32, 1, 1, '×', 0),
+    C_('grad2Mir', 'Wiederholungen hin und zurück (weich, ohne harte Kante)', false),
     S_('grad3Src', '3. Richtung', [['-1', 'Aus'], ...[['0', 'Helligkeit der Tinte'], ['1', 'Tempo des Fluids'], ['2', 'Helligkeit + Tempo'], ['3', 'Wärme'], ['4', 'Wirbel: Drehsinn (links ↔ rechts)'],
       ['5', 'Strömungsrichtung'], ['6', 'Druck (Über- ↔ Unterdruck)'], ['7', 'Helligkeit des Kamerabilds'], ['8', 'Tiefe (Tiefenkamera)'],
       ['9', 'Höhe im Bild (unten → oben)'], ['10', 'Breite im Bild (links → rechts)'], ['11', 'Abstand zur Bildmitte'], ['12', 'Zeit (wandert langsam hin und her)']]], '-1'),
@@ -833,10 +850,14 @@ const GROUPS = [
     S_('pGradSrc', 'Welcher Gradient', [['0', 'Der von der Tinte'], ['1', 'Eigener Partikel-Gradient'], ...HARM_GRADS], '1'),
     H_('pHist', 'Verteilung (live) – Griffe ziehen: Anfang, Mitte, Ende'),
     G_('pGrad', 'Partikel-Gradient', gradOf('Feuer')),
+    R_('pGradRep', 'Wiederholungen des Verlaufs', 1, 32, 1, 1, '×', 0),
+    C_('pGradMir', 'Wiederholungen hin und zurück (weich, ohne harte Kante)', false),
     S_('pGrad2Src', '2. Richtung: zwischen zwei Verläufen wechseln nach', [['-1', 'Aus (ein Verlauf)'], ['0', 'Alter'], ['1', 'Tempo'], ['2', 'Helligkeit des Videos'],
       ['4', 'Temperatur'], ['5', 'Zufall (je Partikel fest)'], ['6', 'Links → rechts'], ['7', 'Unten → oben'], ['8', 'Flugrichtung'], ['9', 'Helligkeit des Fluids an der Stelle']], '-1'),
     R_('pGrad2Gain', '2. Richtung: Empfindlichkeit', 0.1, 10, 0.01, 1, '×'),
     G_('pGrad2', 'Partikel-Gradient am anderen Ende', gradOf('Ozean')),
+    R_('pGrad2Rep', 'Wiederholungen des Verlaufs', 1, 32, 1, 1, '×', 0),
+    C_('pGrad2Mir', 'Wiederholungen hin und zurück (weich, ohne harte Kante)', false),
     R_('pSpdMax', 'Tempo-Bezug (Tempo = 1)', 0.05, 3, 0.01, 1.2, ' Bildh./s'),
     R_('pColScale', 'Skalierung', 0, 10, 0.01, 1, '×'),
     R_('pColOff', 'Versatz', -1, 1, 0.01, 0),
@@ -960,6 +981,8 @@ const GROUPS = [
     R_('elImg', 'Anteil Kamerabild', 0, 1, 0.01, 0.5),
     S_('elGradSrc', 'Welcher Gradient', [['0', 'Der von der Tinte'], ['1', 'Eigener Dauerpartikel-Gradient'], ...HARM_GRADS], '0'),
     G_('elGrad', 'Dauerpartikel-Gradient', gradOf('Neon Türkis-Blau-Magenta')),
+    R_('elGradRep', 'Wiederholungen des Verlaufs', 1, 32, 1, 1, '×', 0),
+    C_('elGradMir', 'Wiederholungen hin und zurück (weich, ohne harte Kante)', false),
     R_('elColGain', 'Farbe: Helligkeit', 0, 4, 0.01, 1),
     R_('elFilm', 'Schillern: Farbringe', 0.2, 8, 0.05, 2),
     R_('elShine', 'Glanz und Wölbung', 0, 1.5, 0.01, 0.7),
@@ -1016,6 +1039,8 @@ const GROUPS = [
     S_('tColor', 'Farbe', [['0', 'Wie aufgenommen'], ['1', 'Verlauf nach Alter'], ['2', 'Aufgenommen × Verlauf nach Alter']], '0'),
     S_('tPal', 'Verlauf', [['own', 'Eigener (unten einstellen)'], ...HARM_GRADS], 'own'),
     G_('tGrad', 'Verlauf nach Alter (links neu, rechts alt)', gradOf('Neon')),
+    R_('tGradRep', 'Wiederholungen des Verlaufs', 1, 32, 1, 1, '×', 0),
+    C_('tGradMir', 'Wiederholungen hin und zurück (weich, ohne harte Kante)', false),
     R_('tLightAz', 'Lichtrichtung', 0, 360, 1, 135, '°', 0),
     R_('tLightEl', 'Lichthöhe', 0, 90, 1, 40, '°', 0),
     R_('tLight', 'Licht', 0, 3, 0.01, 1),
@@ -1334,51 +1359,102 @@ function migrateSmall0(st) {
 const params = {}, controls = {}, buttons = {}, followers = {};
 
 function sortedStops(stops) { return stops.slice().sort((a, b) => a.p - b.p); }
+// ---- Gradienten-Auswahl mit Vorschau: jede Vorlage als Farbbalken; Pfeiltasten blättern live durch
+const gradCSS = stops => 'linear-gradient(90deg,' + sortedStops(stops).map(s => `${s.c} ${(s.p * 100).toFixed(1)}%`).join(',') + ')';
+const GRAD_LIST = (() => {
+  const seen = new Set(), out = [];
+  for (const [g, ns] of Object.entries(GRADIENT_GROUPS)) for (const n of ns) if (GRADIENTS[n] && !seen.has(n)) { seen.add(n); out.push({ g, n }); }
+  for (const n of Object.keys(GRADIENTS)) if (!seen.has(n)) out.push({ g: 'Weitere', n });
+  return out;
+})();
+let GRAD_KEY = null;
+function gradNameOf(stops) {
+  if (!GRAD_KEY) { GRAD_KEY = new Map(); for (const { n } of GRAD_LIST) GRAD_KEY.set(JSON.stringify(gradOf(n)), n); }
+  return Array.isArray(stops) ? GRAD_KEY.get(JSON.stringify(stops.map(s => ({ p: s.p, c: s.c })))) || '' : '';
+}
+// opts: apply(name) – Vorlage übernehmen; snap() / restore(x) – Zustand vor dem Öffnen (für Escape)
+function makeGradPicker(opts) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'gpick';
+  b.title = 'Klicken: alle Verläufe mit Vorschau · ↑ ↓ (auch ohne Öffnen): live durchblättern';
+  b.innerHTML = '<span class="gsw"></span><span class="gnm"></span><span class="gk">↑↓ ▾</span>';
+  const pk = { el: b, cur: '' };
+  pk.sync = name => {
+    if (name) pk.cur = name;
+    b.querySelector('.gsw').style.background = name ? gradCSS(gradOf(name)) : 'repeating-linear-gradient(45deg,#333 0 4px,#222 4px 8px)';
+    b.querySelector('.gnm').textContent = name || (pk.cur ? 'eigener Verlauf (zuletzt: ' + pk.cur + ')' : 'eigener Verlauf – Vorlage wählen …');
+  };
+  const idx = () => GRAD_LIST.findIndex(x => x.n === pk.cur);
+  const step = d => { const i = idx(), n = GRAD_LIST.length; const j = i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n; opts.apply(GRAD_LIST[j].n); pk.sync(GRAD_LIST[j].n); };
+  b.addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowDown' || k === 'ArrowRight') step(1); else if (k === 'ArrowUp' || k === 'ArrowLeft') step(-1);
+    else if (k === 'PageDown') step(8); else if (k === 'PageUp') step(-8);
+    else if (k === 'Enter' || k === ' ') openGradPop(pk, opts); else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+  b.onclick = () => openGradPop(pk, opts);
+  pk.step = step; pk.sync('');
+  return pk;
+}
+function openGradPop(pk, opts) {
+  let pop = document.getElementById('gpop');
+  if (!pop) { pop = document.createElement('div'); pop.id = 'gpop'; pop.tabIndex = -1; document.body.append(pop); }
+  const before = opts.snap(), startName = pk.cur;
+  let html = '', lastG = '';
+  GRAD_LIST.forEach(({ g, n }, i) => {
+    if (g !== lastG) { html += `<div class="gh">${g}</div>`; lastG = g; }
+    html += `<div class="gi" data-i="${i}"><span class="gsw" style="background:${gradCSS(gradOf(n))}"></span><span>${n}</span></div>`;
+  });
+  pop.innerHTML = html + '<div class="ghint">↑ ↓ blättern (live) · Bild ↑↓ springen · Buchstabe = Anfang · Enter übernehmen · Esc zurück</div>';
+  const items = [...pop.querySelectorAll('.gi')];
+  let sel = GRAD_LIST.findIndex(x => x.n === pk.cur);
+  const mark = (i, apply) => {
+    if (sel >= 0 && items[sel]) items[sel].classList.remove('on');
+    sel = i; const it = items[i]; it.classList.add('on'); it.scrollIntoView({ block: 'nearest' });
+    if (apply) { opts.apply(GRAD_LIST[i].n); pk.sync(GRAD_LIST[i].n); }
+  };
+  const r = pk.el.getBoundingClientRect(), W = Math.max(300, r.width), H = Math.min(460, innerHeight - 20);
+  pop.style.width = W + 'px'; pop.style.maxHeight = H + 'px';
+  pop.style.left = Math.min(r.left, innerWidth - W - 8) + 'px';
+  pop.style.top = (r.bottom + H + 8 < innerHeight ? r.bottom + 4 : Math.max(8, r.top - H - 4)) + 'px';
+  pop.style.display = 'block'; pop.focus({ preventScroll: true });
+  if (sel >= 0) mark(sel, false); else pop.scrollTop = 0;
+  const close = keep => {
+    pop.style.display = 'none'; pop.onkeydown = null; pop.onclick = null;
+    removeEventListener('pointerdown', outside, true); removeEventListener('resize', cancel);
+    if (!keep) { opts.restore(before); pk.cur = startName; pk.sync(gradNameOf(opts.cur ? opts.cur() : null) || ''); if (!opts.cur) pk.sync(startName); }
+    pk.el.focus({ preventScroll: true });
+  };
+  const cancel = () => close(false);
+  const outside = e => { if (!pop.contains(e.target)) close(true); };
+  addEventListener('pointerdown', outside, true); addEventListener('resize', cancel);
+  pop.onclick = e => { const it = e.target.closest('.gi'); if (it) { mark(+it.dataset.i, true); close(true); } };
+  pop.onkeydown = e => {
+    const k = e.key, n = items.length, i = sel < 0 ? -1 : sel;
+    if (k === 'ArrowDown') mark((i + 1) % n, true); else if (k === 'ArrowUp') mark((i - 1 + n) % n, true);
+    else if (k === 'PageDown') mark(Math.min(n - 1, i + 8), true); else if (k === 'PageUp') mark(Math.max(0, i - 8), true);
+    else if (k === 'Home') mark(0, true); else if (k === 'End') mark(n - 1, true);
+    else if (k === 'Enter' || k === 'Tab') close(true); else if (k === 'Escape') close(false);
+    else if (k.length === 1 && /\S/.test(k)) {                    // Buchstabe: nächste Vorlage, die so anfängt
+      const q = k.toLowerCase();
+      for (let d = 1; d <= n; d++) { const j = (i + d) % n; if (GRAD_LIST[j].n.toLowerCase().startsWith(q)) { mark(j, true); break; } }
+    } else return;
+    e.preventDefault(); e.stopPropagation();
+  };
+}
 function buildGradient(c, row) {
   c.value = clone(c.def); params[c.id] = c.value;
   const bar = document.createElement('div'); bar.className = 'gradbar';
   const list = document.createElement('div');
-  const sel = document.createElement('select');
-  sel.innerHTML = '<option value="">Vorlage wählen … (' + Object.keys(GRADIENTS).length + ')</option>' +
-    Object.entries(GRADIENT_GROUPS).map(([g, ns]) => `<optgroup label="${g}">` + ns.map(n => `<option>${n}</option>`).join('') + '</optgroup>').join('');
+  const pick = makeGradPicker({ apply: n => setControl(c.id, gradOf(n)), snap: () => clone(c.value), restore: v => setControl(c.id, v), cur: () => c.value });
+  const sel = pick.el;
   const btns = document.createElement('div'); btns.className = 'btns';
   const bAdd = document.createElement('button'); bAdd.textContent = '+ Farbe';
   const bImg = document.createElement('button'); bImg.textContent = 'Bild laden'; bImg.title = 'Gradient aus einer Bilddatei übernehmen';
-  const bUndo = document.createElement('button'); bUndo.textContent = '↶'; bUndo.title = 'Letzte Muster-Änderung zurück'; bUndo.disabled = true;
-  btns.append(bAdd, bImg, bUndo);
-  // Muster: der Verlauf wird wiederholt, gespiegelt, in harte Stufen geteilt … – das Ergebnis sind ganz normale Farbpunkte
-  const pat = document.createElement('select'); pat.title = 'Muster aus dem aktuellen Verlauf machen (Streifen, Stufen, Wiederholungen)';
-  pat.innerHTML = '<option value="">Muster anwenden …</option>' +
-    '<optgroup label="Wiederholen (Sägezahn, harte Kante)">' + [2, 3, 4, 6, 8, 12, 16, 24, 32].map(n => `<option value="rep:${n}">${n}× wiederholen</option>`).join('') + '</optgroup>' +
-    '<optgroup label="Hin und zurück (weich, ohne Kante)">' + [2, 3, 4, 6, 8, 12, 16, 24, 32].map(n => `<option value="mir:${n}">${n}× hin und zurück</option>`).join('') + '</optgroup>' +
-    '<optgroup label="In harte Stufen teilen">' + [2, 3, 4, 5, 6, 8, 10, 12, 16].map(n => `<option value="steps:${n}">${n} Stufen</option>`).join('') + '</optgroup>' +
-    '<optgroup label="Linien">' + [4, 8, 12, 16, 24].map(n => `<option value="lines:${n}">${n} dünne Linien in den Farben, sonst Schwarz</option>`).join('') + '</optgroup>' +
-    '<optgroup label="Sonstiges"><option value="soft">Kanten weich machen</option><option value="rev">Umkehren</option><option value="inv">Farben invertieren</option></optgroup>';
-  let undoVal = null;
-  const colAt = (stops, t) => { const px = gradPixels(stops), i = Math.round(Math.min(1, Math.max(0, t)) * 255) * 4;
-    return '#' + [px[i], px[i + 1], px[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); };
-  pat.onchange = () => {
-    const [op, ns] = pat.value.split(':'), n = +ns, st = sortedStops(c.value); pat.value = ''; if (!op) return;
-    let out = [];
-    if (op === 'rep' || op === 'mir') for (let k = 0; k < n; k++) {
-      const seg = op === 'mir' && k % 2 ? st.slice().reverse().map(x => ({ p: 1 - x.p, c: x.c })) : st;
-      for (const x of seg) out.push({ p: +((k + x.p) / n).toFixed(5), c: x.c });
-    }
-    else if (op === 'steps') for (let k = 0; k < n; k++) { const col = colAt(st, n === 1 ? 0.5 : k / (n - 1)); out.push({ p: k / n, c: col }, { p: (k + 1) / n, c: col }); }
-    else if (op === 'lines') for (let k = 0; k < n; k++) { const col = colAt(st, (k + 0.5) / n), a = k / n, b = (k + 1) / n, m = b - (b - a) * 0.15;
-      out.push({ p: a, c: '#000000' }, { p: m, c: '#000000' }, { p: m, c: col }, { p: b, c: col }); }
-    else if (op === 'soft') { for (let k = 0; k <= 48; k++) out.push({ p: k / 48, c: colAt(st, k / 48) }); }
-    else if (op === 'rev') out = st.slice().reverse().map(x => ({ p: 1 - x.p, c: x.c }));
-    else if (op === 'inv') out = st.map(x => ({ p: x.p, c: '#' + [1, 3, 5].map(i => (255 - parseInt(x.c.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('') }));
-    if (out.length > 400) { statusEl.textContent = 'Muster zu fein (über 400 Farbpunkte) – weniger Wiederholungen nehmen.'; return; }
-    undoVal = clone(c.value); bUndo.disabled = false;
-    c.value = out; params[c.id] = c.value; c.render();
-  };
-  bUndo.onclick = () => { if (!undoVal) return; c.value = undoVal; params[c.id] = c.value; undoVal = null; bUndo.disabled = true; c.render(); };
-  btns.append(pat);
+  btns.append(bAdd, bImg);
   const changed = () => {
-    bar.style.background = 'linear-gradient(90deg,' + sortedStops(c.value).map(s => `${s.c} ${(s.p * 100).toFixed(1)}%`).join(',') + ')';
-    rebuildGradTex(); saveLast();
+    pick.sync(gradNameOf(c.value));
+    rebuildGradTex(); saveLast();                        // zeichnet auch den Balken (mit Wiederholungen)
   };
   let showAll = false;
   c.render = () => {
@@ -1401,7 +1477,6 @@ function buildGradient(c, row) {
   };
   bAdd.onclick = () => { c.value.push({ p: 0.5, c: '#808080' }); c.render(); };
   bImg.onclick = () => { $('gradFile').dataset.target = c.id; $('gradFile').click(); };
-  sel.onchange = () => { if (sel.value) { setControl(c.id, gradOf(sel.value)); sel.value = ''; } };
   $('gradFile').addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f || e.target.dataset.target !== c.id) return;     // nur der Gradient, dessen Knopf gedrückt wurde
     try {
@@ -1417,7 +1492,7 @@ function buildGradient(c, row) {
     e.target.value = '';
   });
   const label = document.createElement('label'); label.textContent = c.label;
-  row.append(label, bar, sel, list, btns);
+  c.bar = bar; row.append(label, bar, sel, list, btns);
   c.render();
 }
 // Verlauf als 256 Farben (RGBA-Bytes)
@@ -1449,21 +1524,36 @@ function build2D(tex, A, B) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, out);
 }
+// Verlauf n-mal hintereinander (hart) oder hin und zurück (weich)
+function repStops(stops, n, mir) {
+  n = Math.max(1, Math.round(+n || 1)); if (!stops || n === 1) return stops;
+  const st = sortedStops(stops), out = [];
+  for (let k = 0; k < n; k++) {
+    const seg = mir && k % 2 ? st.slice().reverse().map(x => ({ p: 1 - x.p, c: x.c })) : st;
+    for (const x of seg) out.push({ p: (k + Math.min(1, Math.max(0, x.p))) / n, c: x.c });
+  }
+  return out;
+}
 function rebuildGradTex() {           // beide Gradienten: Tinte und Partikel (eigener Verlauf oder aus der Farbharmonie)
-  const ink = params.gradPal && params.gradPal !== 'own' ? harmStops(params.gradPal) : params.grad;
-  const part = params.pGradSrc && params.pGradSrc[0] === 'h' ? harmStops(params.pGradSrc) : params.pGradSrc === '0' ? ink : params.pGrad;
-  const ink2 = params.grad2Pal && params.grad2Pal !== 'own' ? harmStops(params.grad2Pal) : params.grad2;
+  const R2 = (st, id) => repStops(st, params[id + 'Rep'], params[id + 'Mir']);
+  const ink = R2(params.gradPal && params.gradPal !== 'own' ? harmStops(params.gradPal) : params.grad, 'grad');
+  const part = params.pGradSrc && params.pGradSrc[0] === 'h' ? R2(harmStops(params.pGradSrc), 'pGrad') : params.pGradSrc === '0' ? ink : R2(params.pGrad, 'pGrad');
+  const ink2 = R2(params.grad2Pal && params.grad2Pal !== 'own' ? harmStops(params.grad2Pal) : params.grad2, 'grad2');
+  const pg2 = R2(params.pGrad2, 'pGrad2');
   if (ink && ink2) build2D(grad2DTex, gradPixels(ink), gradPixels(ink2));
-  if (part && params.pGrad2) build2D(pGrad2DTex, gradPixels(part), gradPixels(params.pGrad2));
-  const tg = params.tPal && params.tPal !== 'own' ? harmStops(params.tPal) : params.tGrad;
-  const elg = params.elGradSrc && params.elGradSrc[0] === 'h' ? harmStops(params.elGradSrc) : params.elGrad;
+  if (part && pg2) build2D(pGrad2DTex, gradPixels(part), gradPixels(pg2));
+  const tg = R2(params.tPal && params.tPal !== 'own' ? harmStops(params.tPal) : params.tGrad, 'tGrad');
+  const elg = R2(params.elGradSrc && params.elGradSrc[0] === 'h' ? harmStops(params.elGradSrc) : params.elGrad, 'elGrad');
+  for (const id of ['grad', 'grad2', 'pGrad', 'pGrad2', 'elGrad', 'tGrad']) {      // Balken zeigen den fertigen Verlauf
+    const c = controls[id]; if (c && c.bar && params[id]) c.bar.style.background = gradCSS(R2(params[id], id));
+  }
   for (const [stops, t] of [[ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex], [elg, typeof elGradTex === 'undefined' ? null : elGradTex]]) {
     if (!stops || !t) continue;
     const cv = rebuildGradTex.cv || (rebuildGradTex.cv = document.createElement('canvas'));
-    cv.width = 256; cv.height = 1;
-    const cx = cv.getContext('2d'), g = cx.createLinearGradient(0, 0, 256, 0);
+    cv.width = 1024; cv.height = 1;                                  // breit genug für feine Wiederholungen
+    const cx = cv.getContext('2d'), g = cx.createLinearGradient(0, 0, 1024, 0);
     for (const st of sortedStops(stops)) g.addColorStop(Math.min(1, Math.max(0, st.p)), st.c);
-    cx.clearRect(0, 0, 256, 1); cx.fillStyle = g; cx.fillRect(0, 0, 256, 1);
+    cx.clearRect(0, 0, 1024, 1); cx.fillStyle = g; cx.fillRect(0, 0, 1024, 1);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
   }
@@ -2033,6 +2123,7 @@ const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol 
 const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmodi, die einen Gradienten nutzen
 const EL_GRADM = ['speed', 'gbright', 'grnd', 'gcent', 'gy', 'gx'];
 const RELEVANT = {
+  gradMir: p => p.gradRep > 1, grad2Mir: p => p.grad2Rep > 1, pGradMir: p => p.pGradRep > 1, pGrad2Mir: p => p.pGrad2Rep > 1, elGradMir: p => p.elGradRep > 1, tGradMir: p => p.tGradRep > 1,
   flowGate: p => p.flowMethod === '0' || p.flowMethod === '3', flowFill: p => p.flowMethod !== '1', flowFillOut: p => p.flowMethod === '0' || p.flowMethod === '3',
   flowSilDur: p => p.flowMethod === '2' || p.flowMethod === '3', flowSilThr: p => p.flowMethod === '2' || p.flowMethod === '3',
   flowIters: p => p.flowMethod === '0' || p.flowMethod === '3', flowWin: p => p.flowMethod === '0' || p.flowMethod === '3',
@@ -2190,7 +2281,7 @@ function onChange(id) {
   if (id.startsWith('harm')) updatePalette();
   if (id === 'srcKind') { applySource(params.srcKind, true); refreshPreviews(); }
   if (id === 'view') refreshPreviews();
-  if (id === 'gradPal' || id === 'grad2Pal' || id === 'pGradSrc' || id === 'tPal' || id === 'elGradSrc') rebuildGradTex();
+  if (id === 'gradPal' || id === 'grad2Pal' || id === 'pGradSrc' || id === 'tPal' || id === 'elGradSrc' || /Grad2?(Rep|Mir)$|^grad2?(Rep|Mir)$/.test(id)) rebuildGradTex();
   if (['mTime', 'tLayers', 'tRes', 'tSrc', 'tIn', 'tDir'].includes(id)) timeClear = true;
   if (id === 'simRes' || id === 'dyeRes' || id === 'flowRes') alloc();
   if (id === 'pCount' || id === 'mPart') allocParticles();
@@ -5198,6 +5289,11 @@ if (controls.lutGrad && controls.lutGrad.el) {
   const el = controls.lutGrad.el, v = el.value;
   el.innerHTML = Object.entries(GRADIENT_GROUPS).map(([g, ns]) => `<optgroup label="${g}">` + ns.map(n => `<option value="${n}">${n}</option>`).join('') + '</optgroup>').join('');
   el.value = v;
+  const setL = n => { el.value = n; el.dispatchEvent(new Event('change')); };
+  const pk = makeGradPicker({ apply: setL, snap: () => el.value, restore: setL });
+  el.style.display = 'none'; el.after(pk.el); pk.sync(el.value);
+  const _sc = setControl;                                      // Presets laden: Anzeige mitziehen
+  setControl = (id, val) => { _sc(id, val); if (id === 'lutGrad') pk.sync(el.value); };
 }
 // Fertige 2D-Färbungen (zwei Verläufe und die Größe dazwischen) in der Karte „Tinte: Farbe“
 const GRAD2_COMBOS = [['Feuer ↔ Eis – nach Tempo', 'Feuer', 'Gletscher', '1'], ['Abend ↔ Nacht – nach Höhe im Bild', 'Sonnenuntergang', 'Mondlicht', '9'],
