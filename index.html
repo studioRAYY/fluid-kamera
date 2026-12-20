@@ -598,6 +598,9 @@ const GROUPS = [
     S_('flowWin', 'Suchfenster', [['1', '3×3 (fein, unruhig)'], ['2', '5×5'], ['3', '7×7 (ruhig, gröber)']], '2'),
     C_('flowNorm', 'Helligkeitsschwankungen ausgleichen (z. B. LED-Wand im Bild)', true),
     C_('flowMed', 'Ausreißer entfernen (Median 3×3)', true),
+    R_('flowGate', 'Feine Stufen nur nehmen, wo sie sicher sind (sonst gilt die gröbere Stufe)', 0, 1, 0.01, 0.8),
+    C_('flowFill', 'Lücken auf jeder Stufe aus sicheren Nachbarn füllen', true),
+    R_('flowFillOut', 'Ohne Maske: Bewegung aus groben Stufen trotzdem nehmen (kann in glatten Hintergrund ausbreiten)', 0, 1, 0.01, 0),
     R_('flowConf', 'Mindest-Sicherheit (0 = aus; unsichere Stellen ignorieren)', 0, 1, 0.01, 0),
     R_('flowMax', 'Tempolimit (Sprünge kappen)', 0.1, 10, 0.05, 4, ' Bildh./s'),
     R_('flowTime', 'Zeitliche Glättung', 0, 0.99, 0.01, 0.5),
@@ -2021,6 +2024,7 @@ const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol 
 const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmodi, die einen Gradienten nutzen
 const EL_GRADM = ['speed', 'gbright', 'grnd', 'gcent', 'gy', 'gx'];
 const RELEVANT = {
+  flowGate: p => p.flowMethod !== '1', flowFill: p => p.flowMethod !== '1', flowFillOut: p => p.flowMethod !== '1',
   elRot: p => /^s/.test(p.elLook), pRot: p => !['0', '1', '4', '3'].includes(p.pStyle),
   elImg: p => p.elCol === 'camtint', elGradSrc: p => EL_GRADM.includes(p.elCol), elGrad: p => EL_GRADM.includes(p.elCol) && p.elGradSrc === '1',
   addMode: p => p.add > 0, addCap: p => p.add > 0, compCap: p => p.compress > 0,
@@ -2720,9 +2724,10 @@ void main(){
   // Lucas-Kanade, eine Pyramidenstufe. Fluss in UV-Einheiten pro Kamerabild, z = Konfidenz
   // Lucas-Kanade: Fenster mit Gauß-Gewichten, Gradient aus beiden Bildern gemittelt (symmetrisch),
   // wahlweise ohne Helligkeitssprung (der mittlere Zeitunterschied im Fenster zählt nicht als Bewegung)
-  lk: `uniform sampler2D uPrev, uCurr, uCoarse; uniform vec2 uTexel; uniform float uHasCoarse, uNorm; uniform int uR;
+  lk: `uniform sampler2D uPrev, uCurr, uCoarse; uniform vec2 uTexel; uniform float uHasCoarse, uNorm, uGate, uKeep; uniform int uR;
 void main(){
-  vec2 d = uHasCoarse>0.5 ? texture(uCoarse,vUv).xy : vec2(0.);
+  vec4 dc = uHasCoarse>0.5 ? texture(uCoarse,vUv) : vec4(0.);
+  vec2 d = dc.xy;
   float a=0., b=0., c=0., p=0., q=0., sx=0., sy=0., st=0., sw=0.;
   vec2 dx = vec2(uTexel.x,0.), dy = vec2(0.,uTexel.y);
   float sig2 = 2.*(float(uR)*0.6+0.4)*(float(uR)*0.6+0.4);
@@ -2746,7 +2751,27 @@ void main(){
   float l = length(du);
   if(l>3.) du *= 3./l;
   float conf = smoothstep(0.0004, 0.006, minEig);
-  o = vec4(d + du*uTexel, conf, 1.);
+  // Pyramide: die feinere Stufe verbessert die gröbere nur dort, wo sie selbst genug Struktur sieht. Auf glatten Flächen
+  // bleibt die Bewegung der gröberen Stufe (dort war der ganze Fleck samt Rand im Fenster) – mitsamt ihrer Sicherheit.
+  float use = mix(1., conf, uGate);
+  // z: Sicherheit dieser Stufe selbst, w: Sicherheit samt gröberer Stufen (gilt später nur innerhalb der Maske, siehe Filter)
+  o = vec4(d + du*uTexel*use, conf, max(conf, dc.w*uKeep));
+}`,
+
+  // Lücken einer Pyramidenstufe füllen: unsichere Stellen übernehmen die Bewegung sicherer Nachbarn (5×5, nach Sicherheit gewichtet)
+  flowFill: `uniform sampler2D uSrc; uniform vec2 uTexel;
+void main(){
+  vec4 f = texture(uSrc, vUv);
+  vec3 acc = vec3(0.); float ws = 0.;
+  for(int j=-2;j<=2;j++) for(int i=-2;i<=2;i++){
+    vec4 g = texture(uSrc, vUv + vec2(float(i), float(j))*uTexel);
+    float w = exp(-float(i*i+j*j)*0.3);
+    acc += vec3(g.xy*g.w, g.w)*w; ws += w;
+  }
+  vec2 avg = acc.z > 1e-4 ? acc.xy/acc.z : f.xy;
+  float nb = acc.z/ws;                                     // wie sicher die Nachbarschaft ist
+  float fill = (1. - smoothstep(0., 0.5, f.w))*smoothstep(0.15, 0.45, nb);   // nur dicht an sicheren Stellen füllen
+  o = vec4(mix(f.xy, avg, fill), f.z, max(f.w, nb*0.8*fill));
 }`,
 
   // Normal-Flow: Bewegung quer zu Kanten aus zeitlicher und räumlicher Helligkeitsänderung (sehr schnell)
@@ -2768,7 +2793,10 @@ void main(){
 }`,
 
   // Fluss filtern: Ausreißer (Median 3×3 je Komponente), unsichere Stellen, zu große Sprünge
-  flowFilter: `uniform sampler2D uSrc; uniform vec2 uTexel; uniform float uMed, uConf, uMax, uAsp;
+  flowFilter: `uniform sampler2D uSrc, uMaskT; uniform vec2 uTexel; uniform float uMed, uConf, uMax, uAsp, uMaskOn, uFillOut;
+// Sicherheit: die der feinsten Stufe; die aus gröberen Stufen übernommene zählt nur, wo die Maske (Person/Tiefe) ist –
+// sonst würde sich die Bewegung eines glatten Flecks auch in den glatten Hintergrund daneben ausbreiten
+vec3 F(vec2 p){ vec4 g = texture(uSrc, p); float m = uMaskOn > 0.5 ? texture(uMaskT, p).a : uFillOut; return vec3(g.xy, max(g.z, g.w*m)); }
 void sw(inout float a, inout float b){ float t = min(a, b); b = max(a, b); a = t; }
 float med9(float v[9]){
   // Sortiernetz für den Median aus 9 Werten
@@ -2778,10 +2806,10 @@ float med9(float v[9]){
   return v[4];
 }
 void main(){
-  vec3 f = texture(uSrc, vUv).xyz;
+  vec3 f = F(vUv);
   if(uMed > 0.5){
     float xs[9], ys[9], zs[9]; int k = 0;
-    for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec3 g = texture(uSrc, vUv + vec2(float(i), float(j))*uTexel).xyz; xs[k] = g.x; ys[k] = g.y; zs[k] = g.z; k++; }
+    for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec3 g = F(vUv + vec2(float(i), float(j))*uTexel); xs[k] = g.x; ys[k] = g.y; zs[k] = g.z; k++; }
     f = vec3(med9(xs), med9(ys), med9(zs));
   }
   // Mindest-Sicherheit: nur wo sie eingestellt ist, und mit weichem Übergang (hartes An/Aus flackert)
@@ -5543,13 +5571,20 @@ function ingestFrame(time) {
       use(P.lk); tex('uPrev', g.b); tex('uCurr', g.a);
       tex('uCoarse', src || (dst === R.flowT[l] ? R.flowL[l] : R.flowT[l])); f1('uHasCoarse', src ? 1 : 0);
       f2('uTexel', 1 / g.a.w, 1 / g.a.h); i1('uR', +params.flowWin || 2); f1('uNorm', params.flowNorm ? 1 : 0);
+      f1('uGate', params.flowGate); f1('uKeep', it === 0 ? 0.9 : 1);      // Sicherheit der gröberen Stufe wird mitgegeben
       draw(dst);
+    }
+    if (params.flowFill) {                          // Lücken dieser Stufe füllen, bevor die nächstfeinere darauf aufbaut
+      const L = R.flowL[l], T = R.flowT[l];
+      use(P.flowFill); texUnit = 0; tex('uSrc', L); f2('uTexel', 1 / L.w, 1 / L.h); draw(T);
+      use(P.scale); texUnit = 0; tex('uSrc', T); f1('uK', 1); draw(L);
     }
   }
 
   // 4. Filtern und glätten
   use(P.flowFilter); tex('uSrc', R.flowL[0]); f2('uTexel', 1 / R.flowL[0].w, 1 / R.flowL[0].h);
   f1('uMed', params.flowMed ? 1 : 0); f1('uConf', params.flowConf); f1('uMax', params.flowMax * dtCam); f1('uAsp', R.aspect);
+  tex('uMaskT', R.frame); f1('uMaskOn', frameKeyed && params.flowMethod !== '1' ? 1 : 0); f1('uFillOut', params.flowMethod === '1' ? 0 : params.flowFillOut);
   draw(R.flowT[0]);
   // räumlich: gaußsch weichzeichnen (mehrere Durchgänge bei großem Radius, damit keine Lücken entstehen)
   if (params.flowBlur > 0) {
