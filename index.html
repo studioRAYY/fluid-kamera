@@ -133,12 +133,16 @@
   .modbox .mh { display: flex; align-items: center; gap: 8px; padding: 6px 8px; cursor: pointer; }
   .modbox .mt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .modbox .mm { width: 60px; height: 6px; background: #232a35; border-radius: 3px; overflow: hidden; flex: none; }
+  .modbox .mm { position: relative; }
   .modbox .mm i { display: block; height: 100%; width: 0; background: #ffb347; }
+  .modbox .mm b { position: absolute; top: 0; height: 100%; left: 0; width: 0; background: #ffb34766; }
+  .modbox .inrow { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; }
   .modbox .mh button { padding: 2px 8px; }
   .modbox .mg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 4px 10px 10px; }
   .modbox .ml { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dim); }
   .modbox .ml select, .modbox .ml input { width: 100%; }
-  .modbox input[type=number] { background: #0d1016; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; }
+  .modbox input[type=number] { background: #0d1016; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; box-sizing: border-box; min-width: 0; }
+  .modbox .ml select { box-sizing: border-box; min-width: 0; }
   .modbox .mc { color: var(--dim); font-size: 11px; margin-left: 4px; }
   .modbox .mcurve { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
   .modbox canvas { width: 100%; height: 150px; border-radius: 6px; border: 1px solid var(--line); touch-action: none; cursor: crosshair; }
@@ -1948,9 +1952,10 @@ function rangeMenu(c, x, y) {
     ['Bereich zurücksetzen', () => { setRange(c, b.min, b.max); onChange(c.id); }],
     ['Wert eintippen …', () => editValue(c)],
     ['Standardwert', () => { setControl(c.id, c.def); onChange(c.id); }],
+    ...(MOD_NO.has(c.id) || SETUP.has(c.id) ? [] : [
     ['Modulieren … (Quelle → Kurve → dieser Regler)', () => modNew(c.id)],
     ['Mit dem Klang verbinden (Bässe)', () => modNew(c.id, 'audio')],
-    ['MIDI lernen (danach Regler am Controller bewegen)', () => modNew(c.id, 'midi')],
+    ['MIDI lernen (danach Regler am Controller bewegen)', () => modNew(c.id, 'midi')]]),
     ...((params.mods || []).some(m => m.tgt === c.id) ? [['Verbindungen dieses Reglers entfernen', () => modRemoveFor(c.id)]] : []),
   ];
   ctxMenu.innerHTML = `<div class="info">${c.label}<br>Bereich ${+c.min.toPrecision(5)} … ${+c.max.toPrecision(5)} · Schritt ${+c.step.toPrecision(3)}<br>Shift beim Ziehen = 10× feiner</div>`;
@@ -1970,8 +1975,9 @@ function spanMenu(c, x, y) {
     ['Bereich zurücksetzen', () => { setRange(c, b.min, b.max); setControl(c.id, { lo: Math.min(Math.max(lo, b.min), b.max), hi: Math.min(Math.max(hi, b.min), b.max) }); onChange(c.id); }],
     ['Werte eintippen …', () => editSpan(c)],
     ['Standardwert', () => { setControl(c.id, c.def); onChange(c.id); }],
+    ...(MOD_NO.has(c.id) || SETUP.has(c.id) ? [] : [
     ['Modulieren … (Quelle → Kurve → dieser Bereich)', () => modNew(c.id)],
-    ['MIDI lernen', () => modNew(c.id, 'midi')],
+    ['MIDI lernen', () => modNew(c.id, 'midi')]]),
     ...((params.mods || []).some(m => m.tgt === c.id) ? [['Verbindungen dieses Reglers entfernen', () => modRemoveFor(c.id)]] : []),
   ];
   ctxMenu.innerHTML = `<div class="info">${c.label}<br>Bereich ${+c.min.toPrecision(5)} … ${+c.max.toPrecision(5)} · Schritt ${+c.step.toPrecision(3)}<br>Shift beim Ziehen = 10× feiner</div>`;
@@ -4405,10 +4411,13 @@ void main(){
 
   // Modulations-Plätze: je Partikel / Element die Quelle lesen, durch die Kurve, in den Bereich (4 Plätze je Bild)
   pmEval: `uniform sampler2D uState, uPrev, uTempP, uVel, uDyeM, uPresM, uHeatM, uCurlM, uMC; uniform vec2 uInvSim;
-uniform int uMN, uOff, uKindE; uniform ivec4 uMI[8]; uniform vec4 uMP[8]; uniform float uMPresK, uAsp, uDtF;
+uniform int uMN, uOff, uKindE, uProbe; uniform ivec4 uMI[8]; uniform vec4 uMP[8]; uniform vec2 uMR[8]; uniform float uMPresK, uAsp, uDtF;
 float pmCurve(int i, float x){ return textureLod(uMC, vec2(clamp(x, 0., 1.)*63./64. + 0.5/64., (float(i) + 0.5)/8.), 0.).r; }
 void main(){
-  ivec2 tc = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(uState, tc, 0), p = texelFetch(uPrev, tc, 0);
+  ivec2 tc = ivec2(gl_FragCoord.xy);
+  if(uProbe > 0) tc = min(tc*uProbe + uProbe/2, textureSize(uState, 0) - 1);     // Stichprobe für die Anzeige: jedes uProbe-te Partikel
+  vec4 s = texelFetch(uState, tc, 0), p = texelFetch(uPrev, tc, 0);
+  if(uProbe > 0 && uKindE == 0 && (s.w <= 0. || s.z >= s.w || s.x < 0.)){ o = vec4(-1.); return; }   // tot: nicht mitzählen
   vec2 xy = s.xy; float tl = uKindE==1 ? 0.5 : clamp(s.z/max(s.w, 1e-4), 0., 1.);
   float id = float(tc.x + tc.y*textureSize(uState, 0).x), rnd = uKindE==1 ? fract(sin((id*7.7 + 2.3)*12.9898)*43758.5453) : fract(sin(id*12.9898)*43758.5453);
   float spd = (uKindE==1 || p.w <= 0. || s.z < p.z) ? -1. : length((s.xy - p.xy)*vec2(uAsp, 1.))/max(uDtF, 1e-4);
@@ -4427,6 +4436,8 @@ void main(){
     else if(src==10) x = dot(texture(uFrame, xy).rgb, vec3(0.299,0.587,0.114))*g;
     else if(src==11) x = texture(uFrame, xy).a;
     else if(src==12) x = xy.y; else if(src==13) x = xy.x; else if(src==14) x = length((xy - 0.5)*vec2(uAsp, 1.))*1.6;
+    if(uProbe > 0){ r[j] = max(x, 0.); continue; }                     // Anzeige: Quelle vor dem Eingangsbereich
+    if(src != 0) x = (x - uMR[i].x)/max(uMR[i].y - uMR[i].x, 1e-4);   // Eingang von – bis auf 0 … 1 strecken (global: schon in JS)
     r[j] = uMP[i].x + (uMP[i].y - uMP[i].x)*pmCurve(i, clamp(x, 0., 1.));
   }
   o = r;
@@ -4958,7 +4969,8 @@ void main(){
   if(!nw && !bad){
     float Lpx = length((s.xy - p.xy)*uLayerPx);
     float sk0 = clamp(length((s.xy-p.xy)*vec2(uAspect,1.))/max(uFrameDt,1e-4)/uSpdRef, 0., 1.);
-    float szE = max(1., spanP(uSizeR, float(id), 5.)*envAt(uEnvS, s.z/s.w)*max(0., 1. + uSpdSize*sk0));
+    pmRun(tc);                                              // Platz „Größe“: Abstand der Punkte passt zur wirklichen Größe
+    float szE = max(1., spanP(uSizeR, float(id), 5.)*envAt(uEnvS, s.z/s.w)*max(0., 1. + uSpdSize*sk0)*max(pmA(0, 1.), 0.));
     float spc = max(0.75, szE*0.35);
     int need = int(clamp(ceil(Lpx/spc), 1., float(uK)));
     if(j >= need) bad = true;
@@ -5220,7 +5232,7 @@ void main(){
 #endif
   float sz = mix(uPSR.x, uPSR.y, sT);                        // Größe im Bereich von – bis
 #if defined(FIELD)
-  vSig = max(0.6, sz*0.2); gl_PointSize = min(128., ceil(vSig*6.) + 1.);
+  vSig = max(0.6, sz*0.2*max(pmA(0, 1.), 0.)); gl_PointSize = min(128., ceil(vSig*6.) + 1.);   // Platz „Größe“ auch im Tropfen-Look
 #elif !defined(SPLAT)
   if(uPSR.y > 0.) gl_PointSize = max(1., sz*uPSK*max(pmA(0, 1.), 0.));
 #endif
@@ -5257,6 +5269,9 @@ void main(){
   }
   { vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y);
     vRot = (uRotM==0 ? hh(k*3.17 + 1.3)*6.2831853 : uRotM==2 && length(v) > 1e-6 ? atan(v.y, v.x) : 0.) + pmA(6, 0.)*6.2831853; }
+#endif
+#ifdef FIELD
+  aMin *= max(pmA(1, 1.), 0.);                              // Platz „Deckkraft“: schwächere Tropfen tragen weniger zur Fläche bei
 #endif
   vec3 c = vec3(1.);
 #ifdef SPLAT
@@ -5692,6 +5707,8 @@ function alloc() {
     for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
+    for (const k in TPARK) TPARK[k].forEach(free); TPARK = {};
+    for (const k in R) if (/^(flwB|hb\d+)[LTM]$/.test(k)) free(R[k]);     // Weichzeichner-Puffer der Glättungen
   }
   canvas.width = dyeW; canvas.height = dyeH;
   R = { aspect, dyeW, dyeH, simW, simH,
@@ -5859,11 +5876,11 @@ var SCALERS = {
   scVisc: [['visc', 1], ['diffVel', 1], ['brake0', 1], ['brake1', 1], ['brake2', 1], ['waveDamp', 1]],
   scTurb: [['vort', 1], ['turbAmt', 1], ['pJitter', 1], ['elJit', 1], ['turbSpeed', 1]],
   scLight: [['pGlow', 1], ['bloom', 1], ['elBright', 1], ['svBright', 1], ['pColGain', 1], ['elColGain', 1], ['light', 1], ['spec', 1], ['pTempGain', 1], ['pAlpha', 1]],
-  scColor: [['sat', 1], ['harmSat', 1], ['camSat', 1], ['speedAmt', 1], ['elFilm', 1]],
+  scColor: [['sat', 1], ['harmSat', 1], ['camSat', 1], ['speedAmt', 1]],
   scAmount: [['inject', 1], ['pEmit', 1], ['dropRate', 1], ['dropInk', 1], ['add', 1]],
   scLife: [['pLife', 1], ['pTrail', 1], ['echoDecay', 1], ['elEchoDecay', 1], ['expoDecay', 1], ['flowHold', 1], ['fade', -1], ['cool', -1]],
 };
-var MOD = { base: {}, rt: {}, uiT: 0, sideT: 0, side: new Set() };
+var MOD = { base: {}, rt: {}, uiT: 0, sideT: 0, side: new Set(), meas: new Map() };
 var MIDI = { on: false, err: '', cc: {}, learn: null, access: null, last: '', names: [] };
 var MOD_SRC = [
   ['Klang (Mikrofon)', [['auAll', 'Lautstärke (alles)'], ['auBass', 'Bässe'], ['auMid', 'Mitten'], ['auHigh', 'Höhen'], ['auBeat', 'Schlag (springt auf 1, klingt ab)'],
@@ -5917,33 +5934,35 @@ function modTargetsList() {             // alle Regler, die man verbinden kann (
   const out = [];
   for (const id in controls) {
     const c = controls[id];
-    if ((c.type !== 'range' && c.type !== 'span') || SETUP.has(id) || /^(mac\d|sc[A-Z])/.test(id) && false) continue;
+    if ((c.type !== 'range' && c.type !== 'span') || SETUP.has(id) || MOD_NO.has(id)) continue;
     const card = c.row && c.row.closest('details') ? c.row.closest('details').querySelector('summary').textContent.trim() : '';
     out.push({ id, label: c.label, card });
   }
   return out;
 }
 function modApply(now, rdt) {
-  const want = new Map();
+  MOD.now = now; const want = new Map();
   for (const sc in SCALERS) {
     const k = params[sc]; if (k === undefined || Math.abs(k - 1) < 1e-6) continue;
     for (const [id, e] of SCALERS[sc]) { if (!controls[id] || e === 0) continue; want.set(id, (want.get(id) ?? 1) * Math.pow(Math.max(k, 1e-4), e)); }
   }
-  const mods = (params.mods || []).filter(m => m.on && controls[m.tgt] && m.src);
+  const mods = (params.mods || []).filter(m => m.on && controls[m.tgt] && m.src && m.src !== m.tgt);   // Makro auf sich selbst: keine Rückkopplung
   for (const m of mods) if (!want.has(m.tgt)) want.set(m.tgt, 1);
   if (mods.some(m => /^au/.test(m.src)) && !AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
   for (const kind of ['p', 'e']) for (const m of pmList(kind)) if (!PM_LOCAL_ID[m.src]) {      // globale Quellen der Plätze: hier geglättet, Kurve im Shader
     if (/^au/.test(m.src) && !AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
     const rt = MOD.rt[kind + m.id] || (MOD.rt[kind + m.id] = { x: 0, y: 0 });
-    const x = Math.min(1, Math.max(0, srcVal(m, now))), tau = x > rt.x ? m.att : m.rel;
+    const x = srcIn(m, rt, now), tau = x > rt.x ? m.att : m.rel;
     rt.x += (x - rt.x) * (tau > 0 ? 1 - Math.exp(-rdt / tau) : 1);
   }
+  for (const [rk, M] of MOD.meas) { const rt = MOD.rt[rk]; if (rt && rt.xr !== undefined && !M.local) M.vals.push(rt.xr); if (now >= M.until) measDone(rk, M); }
   for (const id of Object.keys(MOD.base)) if (!want.has(id)) { params[id] = MOD.base[id]; delete MOD.base[id]; MOD.side.add(id); modMark(id, true); }
   for (const [id, f] of want) {
     if (!(id in MOD.base)) MOD.base[id] = clone(params[id]);
     const b = MOD.base[id];
     let v = isSpan(b) ? { lo: b.lo * f, hi: b.hi * f } : typeof b === 'number' ? b * f : b;
     for (const m of mods) if (m.tgt === id) v = modOne(v, m, now, rdt);
+    v = modSafe(id, v, b);
     const old = params[id]; params[id] = v;
     if (JSON.stringify(old) !== JSON.stringify(v)) MOD.side.add(id);
   }
@@ -5955,9 +5974,30 @@ function modApply(now, rdt) {
   }
   if (now - MOD.uiT > 0.1) { MOD.uiT = now; for (const id in MOD.base) modMark(id, false); modMeters(); }
 }
+// Quelle → Eingang von – bis → 0 … 1 (der rohe Wert wird für „Bereich messen“ gemerkt)
+function srcIn(m, rt, now) {
+  const xr = srcVal(m, now), lo = m.inLo ?? 0, hi = m.inHi ?? 1; rt.xr = xr;
+  return Math.min(1, Math.max(0, (xr - lo) / Math.max(hi - lo, 1e-4)));
+}
+// Wirksame Werte absichern: Anzahlen ganzzahlig und im Bereich; was nicht negativ sein darf (Größen, Zeiten, Raten …),
+// bleibt ≥ 0 bzw. knapp über dem kleinsten Wert – sonst entstehen z. B. aus negativem Verblassen unendlich helle Bilder.
+// Regler, deren Wert mit dem Vorzeichen-Knopf negativ ist, bleiben frei.
+var MOD_INT = /Rep$|^(svBands|svLines|pressCycles|diffIters|substeps|instTX|instTY|instPitch|outPixN)$/;
+var MOD_NO = new Set(['dlCount', 'dlStep']);      // legen Speicher an: nicht modulierbar (jede Änderung baut den Puffer neu)
+function modSafe(id, v, b) {
+  const c = controls[id]; if (!c || typeof v === 'string' || typeof v === 'boolean') return v;
+  const mn = c.base ? c.base.min : c.min;
+  const fix = (x, bx) => {
+    if (!Number.isFinite(x)) return bx;
+    if (MOD_INT.test(id)) return Math.min(c.max, Math.max(c.min, Math.round(x)));
+    if (mn >= 0 && bx >= 0) return Math.max(x, mn > 0 ? mn * 0.01 : 0);
+    return x;
+  };
+  return isSpan(v) ? { lo: fix(v.lo, b.lo), hi: fix(v.hi, b.hi) } : typeof v === 'number' ? fix(v, b) : v;
+}
 function modOne(v, m, now, rdt) {
   const rt = MOD.rt[m.id] || (MOD.rt[m.id] = { x: 0, y: 0 });
-  const x = Math.min(1, Math.max(0, srcVal(m, now))), tau = x > rt.x ? m.att : m.rel;
+  const x = srcIn(m, rt, now), tau = x > rt.x ? m.att : m.rel;
   rt.x += (x - rt.x) * (tau > 0 ? 1 - Math.exp(-rdt / tau) : 1);
   const y = curveEval(m.curve, rt.x, m.smooth); rt.y = y; rt.xi = x;
   const val = m.lo + (m.hi - m.lo) * y;
@@ -5995,7 +6035,7 @@ function modNew(tgt, how) {
   list.forEach(x => x.open = false); list.push(m);
   setControl('mods', list); onChange('mods');
   const card = controls.mods.row.closest('details'); if (card) { card.open = true; setTimeout(() => controls.mods.row.lastElementChild && controls.mods.row.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); }
-  return m;
+  return params.mods.find(x => x.id === id) || m;
 }
 function modRemoveFor(tgt) { setControl('mods', (params.mods || []).filter(m => m.tgt !== tgt)); onChange('mods'); }
 // ---------- MIDI
@@ -6073,7 +6113,7 @@ function modsRender(cid = 'mods') {
     const t = document.createElement('span'); t.className = 'mt'; t.textContent = `${tgtName(m)}  ←  ${m.src ? pmSrcName(m.src) : (MIDI.learn === m.id ? 'MIDI lernen …' : '–')}`;
     if (kind === 'g') { const cc = controls[m.tgt], card = cc && cc.row && cc.row.closest('details') ? cc.row.closest('details').querySelector('summary').textContent.trim() : '';
       if (card) { const sp = document.createElement('span'); sp.className = 'mc'; sp.textContent = card.length > 34 ? card.slice(0, 33) + '…' : card; t.append(sp); } }
-    const meter = document.createElement('span'); meter.className = 'mm'; meter.innerHTML = '<i></i>'; m._meter = meter;
+    const meter = document.createElement('span'); meter.className = 'mm'; meter.innerHTML = '<i></i><b></b>'; m._meter = meter;
     const del = document.createElement('button'); del.textContent = '×'; del.title = 'löschen';
     del.onclick = e => { e.stopPropagation(); params[cid] = list.filter(x => x !== m); save(); };
     h.append(on, t, meter, del); h.onclick = () => { m.open = !m.open; modsRender(cid); };
@@ -6098,8 +6138,21 @@ function modsRender(cid = 'mods') {
       if (kind !== 'g' && PM_LOCAL_ID[m.src] && !['pAge', 'pRnd', 'fMask', 'fY', 'fX', 'fCen'].includes(m.src)) lab('Empfindlichkeit der Quelle (×)', num(m.gain ?? 1, v => { m.gain = v; save(); }));
       lab('Wirkung', sel('<option value="mul">Multiplizieren (Faktor von – bis)</option><option value="set">Ersetzen (Wert von – bis)</option><option value="add">Addieren (von – bis dazu)</option>', m.mode,
         v => { m.mode = v; if (kind === 'g') { const cc = controls[m.tgt]; if (v === 'mul') { m.lo = 0; m.hi = 1; } else if (v === 'add') { m.lo = 0; m.hi = cc ? (cc.max - cc.min) * 0.25 : 1; } else if (cc) { m.lo = cc.min; m.hi = cc.max; } } save(); }));
-      lab('von (Quelle = 0)', num(m.lo, v => { m.lo = v; save(); }, 'any'));
-      lab('bis (Quelle = 1)', num(m.hi, v => { m.hi = v; save(); }, 'any'));
+      lab('von (Kurve = 0)', num(m.lo, v => { m.lo = v; save(); }, 'any'));
+      lab('bis (Kurve = 1)', num(m.hi, v => { m.hi = v; save(); }, 'any'));
+      { // Eingangsbereich: welcher Teil der Quelle auf die ganze Breite der Kurve gestreckt wird
+        const rk = kind === 'g' ? m.id : kind + m.id;
+        const w = document.createElement('div'); w.className = 'ml'; w.style.gridColumn = '1 / -1';
+        const sp = document.createElement('span'); sp.textContent = 'Eingang: Quelle von – bis wird auf die ganze Kurve gestreckt (links → rechts)';
+        const r = document.createElement('div'); r.className = 'inrow';
+        const a = num(m.inLo ?? 0, v => { m.inLo = v; save(); }, 'any'), b = num(m.inHi ?? 1, v => { m.inHi = v; save(); }, 'any');
+        const mb = document.createElement('button'), M = MOD.meas.get(rk);
+        mb.textContent = M ? 'misst …' : 'Bereich messen (3 s)'; mb.disabled = !!M;
+        mb.title = 'Beobachtet die Quelle 3 Sekunden lang und setzt den Eingang so, dass sie die ganze Kurve durchläuft';
+        mb.onclick = () => { MOD.meas.set(rk, { kind, id: m.id, cid, local: kind !== 'g' && !!PM_LOCAL_ID[m.src], until: (MOD.now || 0) + 3, vals: [] }); modsRender(cid); };
+        const rs = document.createElement('button'); rs.textContent = '0 – 1'; rs.title = 'Eingang zurücksetzen'; rs.onclick = () => { m.inLo = 0; m.inHi = 1; save(); };
+        r.append(a, b, mb, rs); w.append(sp, r); g.append(w);
+      }
       if (kind === 'g' || !PM_LOCAL_ID[m.src]) {
         lab('Anstieg (s, glättet nach oben)', num(m.att, v => { m.att = Math.max(0, v); save(); }));
         lab('Abfall (s, glättet nach unten)', num(m.rel, v => { m.rel = Math.max(0, v); save(); }));
@@ -6110,12 +6163,12 @@ function modsRender(cid = 'mods') {
         v => { if (!CURVES[v]) return; m.curve = clone(CURVES[v][1]); m.smooth = CURVES[v][2]; save(); });
       const sm = document.createElement('label'); sm.className = 'check'; const smc = document.createElement('input'); smc.type = 'checkbox'; smc.checked = !!m.smooth;
       smc.onchange = () => { m.smooth = smc.checked; save(); }; sm.append(smc, 'weich zwischen den Punkten');
-      const tip = document.createElement('div'); tip.className = 'bhint'; tip.textContent = 'Kurve: Punkte ziehen · Doppelklick setzt oder löscht einen Punkt · links = Quelle 0, rechts = Quelle 1';
+      const tip = document.createElement('div'); tip.className = 'bhint'; tip.textContent = 'Kurve: Punkte ziehen · Doppelklick setzt oder löscht einen Punkt · links = Eingang „von“, rechts = Eingang „bis“ · orange = wo die Quelle gerade ist';
       cw.append(cv, pre, sm, tip);
       if (kind === 'g') { const kp = document.createElement('label'); kp.className = 'check'; const kpc = document.createElement('input'); kpc.type = 'checkbox'; kpc.checked = !!m.keep;
         kpc.onchange = () => { m.keep = kpc.checked; save(); }; kp.append(kpc, 'bleibt beim Presetwechsel (z. B. für einen Controller)'); cw.append(kp); }
       g.append(cw);
-      curveEditor(m, cv, save, kind === 'g' ? m.id : kind + m.id);
+      curveEditor(m, cv, save, kind === 'g' ? m.id : kind + m.id, kind, () => onChange(cid));
       box.append(g);
     }
     L.append(box);
@@ -6123,35 +6176,78 @@ function modsRender(cid = 'mods') {
   if (!list.length) { const e = document.createElement('div'); e.className = 'bhint';
     e.textContent = kind === 'g' ? 'Noch keine Verbindungen. „+ Verbindung“ oder Rechtsklick auf einen Regler → „Modulieren …“ / „MIDI lernen“.' : 'Noch keine Plätze belegt.'; L.append(e); }
 }
-function curveEditor(m, cv, save, rk) {
+function inMap(m, xr) { return Math.min(1, Math.max(0, (xr - (m.inLo ?? 0)) / Math.max((m.inHi ?? 1) - (m.inLo ?? 0), 1e-4))); }
+function localSamples(kind, m) {             // Stichprobe der Partikel für diesen Platz (frisch), sonst null
+  const D = PROBE[kind] && PROBE[kind].data, i = D ? D.ids.indexOf(m.id) : -1;
+  return i >= 0 && performance.now() / 1000 - D.t < 1.5 ? probeVals(D, i) : null;
+}
+function curveEditor(m, cv, save, rk, kind = 'g', commit = save) {
   const W = cv.width, H = cv.height, P = 10, X = x => P + x * (W - 2 * P), Y = y => H - P - y * (H - 2 * P);
+  const local = kind !== 'g' && PM_LOCAL_ID[m.src];
   const draw = () => {
     const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.fillStyle = '#0d1016'; g.fillRect(0, 0, W, H);
     g.strokeStyle = '#232a35'; g.lineWidth = 1; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(X(i / 4), Y(0)); g.lineTo(X(i / 4), Y(1)); g.moveTo(X(0), Y(i / 4)); g.lineTo(X(1), Y(i / 4)); g.stroke(); }
+    let info = '';
+    if (local && m.on) {                                    // wo die Partikel gerade auf der Kurve liegen
+      const xs = localSamples(kind, m);
+      if (xs && xs.length) {
+        const bins = new Float32Array(32); let sy = 0;
+        for (const xr of xs) { const x = inMap(m, xr); bins[Math.min(31, Math.floor(x * 32))]++; sy += curveEval(m.curve, x, m.smooth); }
+        const mx = Math.max(...bins); g.fillStyle = 'rgba(255,179,71,0.16)';
+        for (let b = 0; b < 32; b++) if (bins[b]) { const h = 4 + 22 * bins[b] / mx; g.fillRect(X(b / 32), H - P - h, (W - 2 * P) / 32 - 1, h); }
+        g.fillStyle = 'rgba(255,179,71,0.45)';
+        for (let k = 0; k < xs.length; k += Math.max(1, xs.length >> 7)) { const x = inMap(m, xs[k]); g.beginPath(); g.arc(X(x), Y(curveEval(m.curve, x, m.smooth)), 2.2, 0, 6.2832); g.fill(); }
+        info = `${xs.length} Partikel (Stichprobe) · Kurve im Mittel ${(sy / xs.length).toFixed(2)}`;
+      } else info = 'Anzeige: Partikel sammeln …';
+    }
     g.strokeStyle = '#5aa9ff'; g.lineWidth = 2; g.beginPath();
     for (let i = 0; i <= 200; i++) { const x = i / 200, y = curveEval(m.curve, x, m.smooth); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.stroke();
     g.fillStyle = '#e8eef7'; for (const [x, y] of m.curve) { g.beginPath(); g.arc(X(x), Y(y), 4.5, 0, 6.2832); g.fill(); }
-    const rt = MOD.rt[rk]; if (rt && m.on) { const y = curveEval(m.curve, rt.x, m.smooth); g.fillStyle = '#ffb347'; g.beginPath(); g.arc(X(rt.x), Y(y), 5, 0, 6.2832); g.fill(); }
+    const rt = !local && MOD.rt[rk];
+    if (rt && m.on) { const y = curveEval(m.curve, rt.x, m.smooth); g.fillStyle = '#ffb347'; g.beginPath(); g.arc(X(rt.x), Y(y), 5, 0, 6.2832); g.fill();
+      info = `Quelle ${rt.xr !== undefined ? (+rt.xr).toFixed(2) : '–'} → Kurve ${y.toFixed(2)}`; }
+    if (info) { g.font = '11px system-ui, sans-serif'; g.fillStyle = '#9aa6b8'; g.fillText(info, P + 4, P + 12); }
   };
   m._draw = draw; draw();
-  let drag = -1;
+  let drag = -1, moved = false;
   const pos = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, ((e.clientX - r.left) * W / r.width - P) / (W - 2 * P))), Math.min(1, Math.max(0, (H - P - (e.clientY - r.top) * H / r.height) / (H - 2 * P)))]; };
   const near = (x, y) => { let b = -1, bd = 0.004; m.curve.forEach(([px, py], i) => { const d = (px - x) ** 2 + ((py - y) * 0.6) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
-  cv.onpointerdown = e => { const [x, y] = pos(e); drag = near(x, y); if (drag >= 0) cv.setPointerCapture(e.pointerId); };
-  cv.onpointermove = e => { if (drag < 0) return; let [x, y] = pos(e); const n = m.curve.length;
+  // Ziehen und Doppelklick ändern nur die Kurve (ohne die Karte neu aufzubauen – sonst ginge der zweite Klick ins Leere)
+  cv.onpointerdown = e => { const [x, y] = pos(e); drag = near(x, y); moved = false; if (drag >= 0) cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (drag < 0) return; let [x, y] = pos(e); const n = m.curve.length; moved = true;
     if (drag === 0) x = 0; else if (drag === n - 1) x = 1; else x = Math.min(m.curve[drag + 1][0], Math.max(m.curve[drag - 1][0], x));
     m.curve[drag] = [x, y]; draw(); };
-  cv.onpointerup = () => { if (drag >= 0) { drag = -1; save(); } };
+  cv.onpointerup = cv.onpointercancel = () => { if (drag >= 0 && moved) commit(); drag = -1; };
   cv.ondblclick = e => { const [x, y] = pos(e), i = near(x, y);
     if (i > 0 && i < m.curve.length - 1) m.curve.splice(i, 1);
     else if (i < 0) { let k = m.curve.findIndex(p => p[0] > x); if (k < 0) k = m.curve.length - 1; m.curve.splice(k, 0, [x, y]); }
-    save(); };
+    else return;
+    draw(); commit(); };
+}
+function measDone(rk, M) {                   // „Bereich messen“: 2 % – 98 % der beobachteten Werte als Eingang
+  MOD.meas.delete(rk);
+  const m = (params[M.cid] || []).find(x => x.id === M.id); if (!m) return;
+  const v = M.vals.filter(Number.isFinite).sort((a, b) => a - b);
+  if (v.length >= 3) {
+    let lo = v[Math.floor(v.length * 0.02)], hi = v[Math.min(v.length - 1, Math.ceil(v.length * 0.98) - 1)];
+    if (hi - lo < 0.02) { const c = (lo + hi) / 2; lo = Math.max(0, c - 0.01); hi = lo + 0.02; }
+    m.inLo = +lo.toFixed(3); m.inHi = +hi.toFixed(3);
+  }
+  setControl(M.cid, params[M.cid]); onChange(M.cid);
 }
 function modMeters() {
   for (const [cid, kind] of [['mods', 'g'], ['pmods', 'p'], ['emods', 'e']]) for (const m of params[cid] || []) {
-    const rt = MOD.rt[kind === 'g' ? m.id : kind + m.id];
-    const y = rt ? (kind === 'g' ? rt.y : curveEval(m.curve, rt.x, m.smooth)) : 0;
-    if (m._meter && m._meter.isConnected) m._meter.firstChild.style.width = (PM_LOCAL_ID[m.src] && kind !== 'g' ? 0 : y * 100) + '%';
+    if (!m._meter || !m._meter.isConnected) continue;
+    const local = kind !== 'g' && PM_LOCAL_ID[m.src], bar = m._meter.firstChild, band = m._meter.lastChild;
+    let y = 0, b0 = 0, b1 = 0;
+    if (local) {                                 // je Partikel verschieden: Mittel als Balken, 10 % – 90 % als Band
+      const xs = m.on ? localSamples(kind, m) : null;
+      if (xs && xs.length) { const ys = xs.map(x => curveEval(m.curve, inMap(m, x), m.smooth)).sort((a, b) => a - b);
+        y = ys.reduce((a, b) => a + b, 0) / ys.length; b0 = ys[Math.floor(ys.length * 0.1)]; b1 = ys[Math.min(ys.length - 1, Math.floor(ys.length * 0.9))]; }
+    } else { const rt = MOD.rt[kind === 'g' ? m.id : kind + m.id]; y = rt && m.on ? (kind === 'g' ? rt.y : curveEval(m.curve, rt.x, m.smooth)) : 0; }
+    bar.style.width = (y * 100) + '%';
+    band.style.left = (b0 * 100) + '%'; band.style.width = (Math.max(0, b1 - b0) * 100) + '%';
+    m._meter.title = local ? 'je Partikel verschieden: Balken = Mittel, helles Band = 80 % der Partikel' : 'Wert der Kurve gerade';
     if (m._draw && m._cv && m._cv.isConnected) m._draw();
   }
   modsStatus();
@@ -6170,7 +6266,7 @@ var PM_TGT = {
     [4, 'Sättigung', 'mul', 0, 1.5], [5, 'Streckung in Flugrichtung', 'add', 0, 3], [6, 'Drehung der Form (Umdrehungen)', 'add', 0, 1], [7, 'Lage im Farbverlauf', 'set', 0, 1],
     [8, 'Folgt der Strömung', 'mul', 0, 1.5], [9, 'Unruhe', 'add', 0, 0.5], [10, 'Steigen (Bildhöhen/s, − = sinken)', 'add', 0, 0.3], [11, 'Seitwärts (Bildhöhen/s, + = rechts)', 'add', -0.2, 0.2]],
   e: [[0, 'Größe', 'mul', 0.3, 1.6], [1, 'Deckkraft', 'mul', 0, 1], [2, 'Helligkeit', 'mul', 0.3, 2], [3, 'Farbton drehen (Umdrehungen)', 'add', 0, 0.5],
-    [4, 'Sättigung', 'mul', 0, 1.5], [6, 'Drehung der Form (Umdrehungen)', 'add', 0, 1], [7, 'Lage im Farbverlauf', 'set', 0, 1], [12, 'Glitzern', 'mul', 0, 2],
+    [4, 'Sättigung', 'mul', 0, 1.5], [6, 'Drehung der Form (Umdrehungen)', 'add', 0, 1], [7, 'Lage im Farbverlauf', 'set', 0, 1], [12, 'Glitzern (× Stärke aus „Glitzern“)', 'mul', 0, 2],
     [8, 'Folgt der Strömung', 'mul', 0, 1.5], [9, 'Unruhe', 'add', 0, 0.3]],
 };
 var MODCFG = { mods: { kind: 'g' }, pmods: { kind: 'p' }, emods: { kind: 'e' } };
@@ -6198,20 +6294,59 @@ function pmEval(kind, rdt) {
   const list = pmList(kind); sys.pmN = list.length; if (!list.length) return;
   const n = sys.n;
   if (!sys.ms || sys.ms[0].w !== n) { if (sys.ms) sys.ms.forEach(free); sys.ms = [target(n, n), target(n, n)]; }
-  const P_ = new Float32Array(32);
-  list.forEach((m, i) => { const rt = MOD.rt[kind + m.id]; P_.set([m.lo, m.hi, rt ? rt.x : 0, m.gain ?? 1], i * 4); });
+  const P_ = new Float32Array(32), MR = new Float32Array(16);
+  list.forEach((m, i) => { const rt = MOD.rt[kind + m.id]; P_.set([m.lo, m.hi, rt ? rt.x : 0, m.gain ?? 1], i * 4); MR.set([m.inLo ?? 0, m.inHi ?? 1], i * 2); });
   const C = pmCurves(kind, list), I = pmIdx(list);
-  for (let half = 0; half < (list.length > 4 ? 2 : 1); half++) {
+  const pass = (half, dst, probe) => {
     use(P.pmEval); texUnit = 0;
     tex('uState', sys.state.read); tex('uPrev', kind === 'p' ? sys.state.write : sys.state.read); tex('uTempP', kind === 'p' && PT.temp ? PT.temp.read || PT.temp : sys.state.read);
     tex('uVel', R.vel.read); tex('uDyeM', R.dye.read); tex('uPresM', R.pres.read); tex('uHeatM', R.heat.read); tex('uCurlM', R.curl || R.pres.read); tex('uMC', C);
     bindInput('uInSel', '0');
-    f2('uInvSim', 1 / R.simW, 1 / R.simH); i1('uMN', list.length); i1('uOff', half * 4); i1('uKindE', kind === 'e' ? 1 : 0);
-    gl.uniform4iv(cur.u['uMI[0]'], I); gl.uniform4fv(cur.u['uMP[0]'], P_);
+    f2('uInvSim', 1 / R.simW, 1 / R.simH); i1('uMN', list.length); i1('uOff', half * 4); i1('uKindE', kind === 'e' ? 1 : 0); i1('uProbe', probe);
+    gl.uniform4iv(cur.u['uMI[0]'], I); gl.uniform4fv(cur.u['uMP[0]'], P_); gl.uniform2fv(cur.u['uMR[0]'], MR);
     f1('uMPresK', 1.5 / R.simH); f1('uAsp', R.aspect); f1('uDtF', Math.max(rdt, 1e-3));
-    draw(sys.ms[half]);
-  }
+    draw(dst);
+  };
+  for (let half = 0; half < (list.length > 4 ? 2 : 1); half++) pass(half, sys.ms[half], 0);
   sys.pmI = I;
+  pmProbe(kind, list, n, pass);
+}
+// Anzeige der Plätze mit Quelle je Partikel / am Ort: Stichprobe von 16 × 16 Partikeln, höchstens 5× pro Sekunde,
+// ohne auf die Grafikkarte zu warten (Auslesen über einen Puffer, abgeholt, sobald er fertig ist)
+const PROBE = { p: { t: 0 }, e: { t: 0 } };
+function pmProbeWanted(kind, list) {
+  const c = controls[kind === 'p' ? 'pmods' : 'emods'];
+  return list.some(m => PM_LOCAL_ID[m.src]) && (MOD.meas.size > 0 || (c && c.row && c.row.offsetParent));
+}
+function pmProbe(kind, list, n, pass) {
+  const Q = PROBE[kind], now = performance.now() / 1000;
+  if (Q.sync) {                                            // fertig? abholen
+    const st = gl.getSyncParameter(Q.sync, gl.SYNC_STATUS);
+    if (st === gl.SIGNALED) {
+      gl.deleteSync(Q.sync); Q.sync = null;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, Q.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, Q.buf); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      Q.data = { ids: Q.ids, v: Q.buf.slice(), halves: Q.halves, t: now };
+      for (const [rk, M] of MOD.meas) if (M.kind === kind) { const i = Q.ids.indexOf(M.id); if (i >= 0) M.vals.push(...probeVals(Q.data, i, true)); }
+    } else if (now - Q.t > 2) { gl.deleteSync(Q.sync); Q.sync = null; }
+    return;
+  }
+  if (now - Q.t < 0.2 || !pmProbeWanted(kind, list)) return;
+  Q.t = now;
+  const S = 16, stride = Math.max(1, Math.floor(n / S)), halves = list.length > 4 ? 2 : 1;
+  if (!Q.tg) { Q.tg = [target(S, S), target(S, S)]; Q.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, Q.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, S * S * 4 * 4 * 2, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); Q.buf = new Float32Array(S * S * 4 * 2); }
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, Q.pbo);
+  for (let h = 0; h < halves; h++) {
+    pass(h, Q.tg[h], stride);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, Q.tg[h].fbo); gl.readPixels(0, 0, S, S, gl.RGBA, gl.FLOAT, h * S * S * 16);
+  }
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  Q.ids = list.map(m => m.id); Q.halves = halves;
+  Q.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+}
+function probeVals(D, i, raw) {             // Werte eines Platzes aus der Stichprobe (lebende Partikel), roh oder als Lage auf der Kurve
+  const out = [], base = (i >> 2) * 256 * 4, ch = i & 3;
+  for (let k = 0; k < 256; k++) { const v = D.v[base + k * 4 + ch]; if (v >= 0) out.push(v); }
+  return out;
 }
 // im jeweiligen Shader: Plätze anwenden (Bilder der Werte + Ziel und Wirkung je Platz)
 function pmBind(kind, on = true) {
@@ -7460,8 +7595,9 @@ let lastT = 0, fpsAcc = 0, fpsN = 0, wantShot = false;
 // (Zusammenhalt) – so entstehen Tropfen, die verschmelzen und von schneller Strömung wieder zerrissen werden.
 function elField(name, H) {             // Dichtefeld mit H Zeilen (Weichzeichnung ≈ 1,75 Pixel)
   H = Math.max(6, Math.min(1024, Math.round(H)));
+  if (H > 24) H = Math.round(2 ** (Math.round(Math.log2(H) * 12) / 12));   // in Halbtonschritten (≈ 6 %): ein bewegter Radius legt nicht jedes Bild neu an
   const W = Math.max(6, Math.min(2048, Math.round(H * R.aspect)));
-  if (!R[name] || R[name].h !== H || R[name].w !== W) { free(R[name]); R[name] = target(W, H); }
+  sizedTarget(name, W, H);
   if (!R.elTmp || R.elTmp.w < W || R.elTmp.h < H) { free(R.elTmp); R.elTmp = target(Math.max(W, R.elTmp ? R.elTmp.w : 0), Math.max(H, R.elTmp ? R.elTmp.h : 0)); }
   return R[name];
 }
@@ -7915,18 +8051,34 @@ function hdrFinal(dst) {
 // weichzeichnen – mit Schritten von höchstens 1,5 Punkten, sonst entsteht ein Raster. Vergrößert wird beim Lesen.
 // „Qualität“ legt fest, wie weit verkleinert wird und wie viele Durchgänge es gibt (Stufen).
 const BLUR_Q = { auto: 2.5, high: 4, fast: 1.5, min: 1 };
-const blurStats = {};
+const blurStats = {}, blurK = {};
+// Puffer passender Größe. Zuletzt benutzte Größen bleiben liegen (bis ~3 Mio. Bildpunkte je Puffer-Name): ein modulierter
+// Radius pendelt hin und her und findet seine Größen wieder, statt jedes Bild neuen Grafikspeicher anzulegen.
+var TPARK = {};
+function sizedTarget(name, w, h) {
+  const t = R[name]; if (t && t.w === w && t.h === h) return t;
+  const C = TPARK[name] || (TPARK[name] = []), i = C.findIndex(x => x.w === w && x.h === h);
+  const nt = i >= 0 ? C.splice(i, 1)[0] : target(w, h);
+  if (t) C.push(t);
+  let px = C.reduce((a, x) => a + x.w * x.h, 0);
+  while (C.length && (C.length > 48 || px > 3e6)) { const x = C.shift(); px -= x.w * x.h; free(x); }
+  return R[name] = nt;
+}
 function softBlur(name, src, sigma) {
   const q = BLUR_Q[params.blurQ] || 2.5, mxB = Math.max(1, params.blurMax | 0 || 4);
   // Durchgänge auf der kleinen Stufe ≈ (σ/k / 2,6)²: höchstens mxB – sonst stärker verkleinern (bei großen Radien unsichtbar)
-  const k = Math.max(1, sigma / q, sigma / (1.75 * 1.5 * Math.sqrt(mxB)));
+  const kd = Math.max(1, sigma / q, sigma / (1.75 * 1.5 * Math.sqrt(mxB)));
+  // Verkleinerung in Vierteloktaven und mit Spielraum: ändert sich der Radius laufend (Modulation), wird nicht jedes Bild
+  // ein neuer Puffer angelegt. k bleibt ≥ kd (nie mehr Durchgänge als erlaubt), höchstens 1,41× stärker verkleinert.
+  let k = blurK[name];
+  if (!(k >= kd && k <= kd * 1.41)) k = kd <= 1 ? 1 : 2 ** (Math.ceil(Math.log2(kd) * 4 - 1e-6) / 4);
+  blurK[name] = k;
   const w = Math.max(2, Math.ceil(src.w / k)), h = Math.max(2, Math.ceil(src.h / k));
-  for (const s of ['L', 'T']) if (!R[name + s] || R[name + s].w !== w || R[name + s].h !== h) { free(R[name + s]); R[name + s] = target(w, h); }
-  const L = R[name + 'L'], T = R[name + 'T'];
+  const L = sizedTarget(name + 'L', w, h), T = sizedTarget(name + 'T', w, h);
   // verkleinern (bei starkem Verkleinern in zwei Schritten, damit kein Punkt übersprungen wird)
   if (k > 6) {
     const mw = Math.max(2, Math.ceil(src.w / Math.sqrt(k))), mh = Math.max(2, Math.ceil(src.h / Math.sqrt(k)));
-    if (!R[name + 'M'] || R[name + 'M'].w !== mw || R[name + 'M'].h !== mh) { free(R[name + 'M']); R[name + 'M'] = target(mw, mh); }
+    sizedTarget(name + 'M', mw, mh);
     use(P.down); texUnit = 0; tex('uSrc', src); f2('uStep', 1 / mw, 1 / mh); draw(R[name + 'M']);
     use(P.down); texUnit = 0; tex('uSrc', R[name + 'M']); f2('uStep', 1 / w, 1 / h); draw(L);
   } else { use(P.down); texUnit = 0; tex('uSrc', src); f2('uStep', 1 / w, 1 / h); draw(L); }

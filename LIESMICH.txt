@@ -1,0 +1,505 @@
+Fluid-Kamera mit Intel RealSense D455
+=====================================
+
+Inhalt dieses Ordners
+  Fluid-Kamera starten.app            Doppelklick: Kamera starten und Seite öffnen
+  Fluid-Kamera beenden.app            Doppelklick: Kamera wieder freigeben
+  Fluid-Kamera Dienst einrichten.app  für Installationen: läuft immer im Hintergrund, auch nach Neustart
+  Fluid-Kamera Dienst entfernen.app   Dienst wieder abschalten
+  Fluid-Kamera.html                   die Seite (läuft auch ohne Tiefenkamera wie bisher)
+  realsense_bridge.py                 Hilfsprogramm: liest die D455 aus und schickt die Bilder an die Seite
+  start-realsense.sh                  Einrichtung und Start im Terminal
+  hilfsprogramm.sh                    startet das Hilfsprogramm und nach einem Kamera-Wackler neu
+  dienst.sh                           wird vom Hintergrunddienst benutzt
+
+
+Einmalig nach dem Entpacken
+---------------------------
+1. Den Ordner am besten aus „Downloads“ in deinen Benutzerordner legen (z.B. /Users/jensheinen/Fluid-Kamera).
+   In „Downloads“ fragt macOS sonst jedes Mal nach Zugriffsrechten.
+2. Terminal öffnen, „bash “ tippen (mit Leerzeichen), start-realsense.sh ins Fenster ziehen,
+   dann noch „ --setup-only“ dahinter schreiben und Enter:
+     bash /Users/jensheinen/Fluid-Kamera/start-realsense.sh --setup-only
+   Das richtet die Python-Umgebung ein (etwa eine Minute) und gibt die Apps für den Doppelklick frei.
+
+Voraussetzung: Python 3.9 bis 3.13. Auf dem Mac wird bewusst die RealSense-Bibliothek 2.54 installiert:
+2.55 und neuer stürzen mit der D455 beim Öffnen des Bewegungssensors ab.
+
+
+Im Alltag: Doppelklick
+----------------------
+- „Fluid-Kamera starten“: fragt nach deinem Mac-Passwort (macOS erlaubt den USB-Zugriff auf die RealSense
+  nur mit Administratorrechten), startet das Hilfsprogramm im Hintergrund und öffnet die Seite.
+- „Fluid-Kamera beenden“: gibt die Kamera wieder frei. Solange das Hilfsprogramm läuft, können andere
+  Programme die D455 nicht als Webcam nutzen.
+Das Hilfsprogramm wartet auf die Kamera, falls sie noch nicht angesteckt ist, und verbindet sich nach
+einem Abstecken oder Wackler von selbst neu; die Seite verbindet sich ebenfalls von allein wieder.
+Läuft etwas schief, zeigt „starten“ die letzten Zeilen an. Das ganze Protokoll steht in diesem Ordner
+in „Protokoll.txt“ (bei der ersten Einrichtung zusätzlich „Protokoll Einrichtung.txt“).
+
+
+Für Installationen: Hintergrunddienst
+-------------------------------------
+„Fluid-Kamera Dienst einrichten“ kopiert alles nach /Library/Application Support/Fluid-Kamera und richtet
+einen Dienst ein, der beim Hochfahren startet und auf die Kamera wartet. Wird sie abgesteckt, startet er
+neu, sobald sie wieder da ist. Die Seite ist dann immer unter
+  http://localhost:47811/Fluid-Kamera.html?rs=1
+erreichbar – als Lesezeichen speichern. „Fluid-Kamera starten“ öffnet dann nur noch die Seite.
+Wichtig: Änderungen an Dateien in diesem Ordner gelten für den Dienst erst nach erneutem Einrichten.
+Protokoll des Dienstes: „Protokoll Dienst.txt“ in diesem Ordner (eine Verknüpfung auf die Datei im
+Dienst-Ordner, sie entsteht beim Einrichten).
+„Fluid-Kamera Dienst entfernen“ schaltet ihn wieder ab und gibt die Kamera frei.
+
+
+Kamera auf die Wand abstimmen (Karte „Kamera-Mapping (4 Ecken)“)
+------------------------------------------------------------------
+Schalter an, dann „Ecken im Kamerabild setzen“. Das ganze Kamerabild erscheint verkleinert mit Rand.
+Die Punkte 1–4 auf die vier Ecken der Wand (bzw. der Projektionsfläche) im Kamerabild ziehen:
+1 oben links, 2 oben rechts, 3 unten rechts, 4 unten links. Beim Ziehen zeigt eine Lupe die Stelle
+fünffach vergrößert. Punkte dürfen auch außerhalb des Kamerabilds liegen (dort bleibt das Bild schwarz).
+Pfeiltasten verschieben den gewählten Punkt fein (mit Shift gröber), Tab oder 1–4 wählt den Punkt,
+die Fläche selbst ziehen verschiebt alle vier. „Fertig“ oder Enter übernimmt.
+Danach füllt genau diese Fläche das Bild: Person, Bewegung, Fluid und Partikel liegen deckungsgleich
+auf der Wand. Das Mapping gehört zum Aufbau vor Ort und bleibt beim Preset-Wechsel stehen.
+
+
+Einstellen in der Seite (Karte „Tiefenkamera (RealSense)“)
+----------------------------------------------------------
+- Ansicht → „Tiefenkamera: Tiefenfenster prüfen“: alles, was blau ist, gilt als Person.
+  Grau = andere Tiefe, dunkelrot = keine Messung.
+- Nah-Grenze / Fern-Grenze: das Tiefenfenster in Metern. Fern-Grenze knapp hinter die Person,
+  vor die Wand.
+- Weiche Kante, Löcher füllen, Kanten-Radius: Kontur der Person glätten.
+- Was ins Fluid kommt:
+    Farbbild × Maske            nur die Person in Farbe
+    Farbbild komplett           ganzes Bild, die Maske steuert nur Antrieb, Form und Partikel
+    Nur die Maske               Silhouette in einer Farbe
+    Maske mit Tiefe             nah = hell (gut für Relief)
+    Farbbild × Maske × Tiefe
+- IR-Projektor: an = bessere Tiefe. Er projiziert ein unsichtbares Punktmuster.
+Diese Einstellungen gehören zum Aufbau vor Ort: Sie bleiben beim Preset-Wechsel stehen.
+
+Oben rechts zeigt die Seite die Bildschirm-fps und „Tiefe … fps“: die Kamerabilder, die tatsächlich
+verarbeitet werden. Ist es zu langsam: zuerst --fps 30 probieren, dann --color-half, zuletzt --no-color.
+
+
+Start im Terminal (statt per Doppelklick)
+-----------------------------------------
+  bash start-realsense.sh                 normal
+  bash start-realsense.sh --simulate      ohne Kamera, mit simulierter Person
+  bash start-realsense.sh --diagnose      Kamera Schritt für Schritt prüfen, öffnet keine Seite
+Beenden: Ctrl+C.
+
+Optionen (hinten anhängen):
+  --fps 30               weniger Bilder pro Sekunde (Standard 60; die D455 kann bis 90 bei 848x480)
+  --color-half           Farbbild in halber Größe (ein Viertel der Daten)
+  --no-color             nur Tiefe senden (für Maske / Tiefe als Helligkeit)
+  --color-yuyv           Farbe im Kameraformat YUYV (ein Drittel weniger Daten; probieren, ob es läuft)
+  --width 640 --height 480
+  --filter holes         Löcher schon in der Kamera füllen
+  --filter spatial,temporal   ruhigere Kanten, temporal verzögert aber etwas
+  --preset density       Visual Preset der D455 (density, accuracy, hand, default)
+  --reset                Kamera vor dem Start zurücksetzen (wenn sie sich verhakt hat)
+  --align-cpu            Farbe im Rechner statt auf der Grafikkarte ausrichten (genauer am Rand, langsam)
+  --host 0.0.0.0         Kamera an einem anderen Rechner: dann in der Seite die Adresse
+                         ws://<IP-des-Kamerarechners>:8765 eintragen
+
+
+Wenn es nicht startet
+---------------------
+1. Diagnose:  bash start-realsense.sh --diagnose
+2. „failed to set power state“: macOS hält die Kamera als Webcam fest. Start-App, Startskript und Dienst
+   beenden dafür automatisch die Kamera-Dienste von macOS (UVCAssistant, VDCAssistant; sie starten bei
+   Bedarf selbst wieder). Hilft das nicht: Kamera ab- und anstecken, Programme mit Kamera schließen,
+   oder mit --reset starten.
+3. Anschluss prüfen:
+     ioreg -p IOUSB -l -w0 | grep -A40 "RealSense" | grep -i "Device Speed"
+   3 = USB 3 (gut), 2 = USB 2 (zu langsam: Stecker umdrehen, anderes Kabel, direkt am Mac).
+4. Hängt noch ein altes Hilfsprogramm? Zuerst „Fluid-Kamera beenden“. Sonst:
+     sudo pgrep -fl realsense_bridge   →   sudo pkill -f hilfsprogramm.sh; sudo pkill -f realsense_bridge
+   (ohne sudo zeigt macOS das Hilfsprogramm nicht an, weil es als Administrator läuft)
+5. Python neu einrichten: den versteckten Ordner .venv löschen (Finder: Cmd+Shift+Punkt zeigt ihn)
+   und --setup-only erneut ausführen.
+
+Neu in dieser Version
+---------------------
+- Modulation geprüft und verbessert:
+  · Neu bei jeder Verbindung und jedem Platz: „Eingang von – bis“. Dieser Teil der Quelle wird auf die ganze Breite
+    der Kurve gestreckt. „Bereich messen (3 s)“ beobachtet die Quelle und stellt den Eingang selbst ein.
+    Grund: Klang liegt oft dauerhaft im oberen Bereich – bei der Glocke (Mitte = voll) blieb der Wert dann unten.
+  · Kurve: Doppelklick auf einen Punkt löscht ihn jetzt wirklich (vorher baute der erste Klick die Karte neu auf).
+    Oben links steht, wo die Quelle gerade ist („Quelle 0,42 → Kurve 0,97“).
+  · Plätze mit Quelle je Partikel / am Ort: Die Kurve zeigt jetzt, wo die Partikel gerade liegen (Punkte und
+    Häufigkeit am unteren Rand), der Balken oben zeigt Mittel und Spanne – vorher blieb er leer.
+  · Tropfen-Look der Dauerpartikel: Platz „Größe“ und „Deckkraft“ wirken jetzt auch dort.
+    Partikel-Echo „lückenlos“: der Punktabstand berücksichtigt den Platz „Größe“.
+  · Weichzeichnen (Glow, Glühen, Relief, Glättungen) und die Felder der Dauerpartikel legen bei bewegten Radien
+    nicht mehr jedes Bild neuen Grafikspeicher an (Größen in Stufen, zuletzt benutzte bleiben liegen) – kein Ruckeln.
+  · Wirksame Werte abgesichert: Anzahlen bleiben ganzzahlig, Größen/Zeiten/Raten werden nie negativ.
+    „Anzahl Kopien“ und „Abstand zwischen den Kopien“ (Zeitversatz) sind nicht mehr modulierbar (bauen Speicher neu).
+    Skalierer „Farbe“ ändert nicht mehr die Zahl der Schillerringe.
+- Modulation pro Partikel und pro Dauerpartikel (Karten „Partikel 9“ und „Dauerpartikel 6“): je 8 Plätze.
+  Quelle je Partikel (Alter, Tempo, Zufall, Temperatur), am Ort (Strömung, Wirbel, Druck, Wärme, Tinte, Kamerahelligkeit,
+  Person, Höhe, Breite, Abstand zur Mitte) oder global (Klang, Zeit, Makros, MIDI) → eigene Kurve → Eigenschaft:
+  Größe, Deckkraft, Helligkeit, Farbton, Sättigung, Streckung, Drehung, Lage im Farbverlauf, Folgen der Strömung,
+  Unruhe, Steigen, Seitwärts (Dauerpartikel: zusätzlich Glitzern). Die bisherigen Verläufe über die Lebenszeit bleiben.
+- Neuer Abschnitt „Steuerung“:
+  · Skalierer: Zeit, Raum (Größe aller Strukturen), Energie, Strömung, Zähigkeit, Turbulenz, Licht, Farbe, Menge,
+    Dauer – je ein Regler skaliert eine ganze Gruppe von Parametern (1 = unverändert). Gespeichert wird immer der
+    eingestellte Wert; was gerade wirkt, zeigt eine orange Markierung am Regler.
+  · Makros 1–4: frei belegbare Quellen.
+  · Modulationen: Quelle → Kurve → Regler. Quellen: Klang (Lautstärke, Bänder, Schlag, Tonhöhe, Ton), Zeit (Welle,
+    Dreieck, Sägezahn, Rechteck, Zufall), Strömung, Makros, MIDI. Kurve zeichnen, Wirkung (multiplizieren, ersetzen,
+    addieren), Bereich, Glättung. Rechtsklick auf einen Regler: „Modulieren …“, „Mit dem Klang verbinden“, „MIDI lernen“.
+  · MIDI: Regler, Tasten und Tonhöhenrad; Verbindungen für Controller bleiben beim Presetwechsel erhalten.
+- Klang-Grafik (neue Karte): Equalizer als Balken oder kreisrund, Wellenlinie, viele Wellenlinien übereinander, Welle im
+  Kreis, Spektrum als Linie. Kommt statt des Bildes oder dazu ins Bild – Tinte, Flow und Partikel reagieren darauf;
+  stößt das Wasser an; Partikel-Quelle „Klang-Grafik“ lässt Partikel aus Balken und Wellen entstehen.
+  Farbe nach Frequenz, Ausschlag, erkanntem Ton (Farbenlehre: Quintenzirkel, chromatisch, Skrjabin), Farbharmonie.
+- Ton-Erkennung: Tonklasse (C … H) und Tonhöhe aus dem Mikrofon; die Karte zeigt den erkannten Ton.
+- Tropfen: Farbe nach Ton (Quintenzirkel, chromatisch, Skrjabin), Band → Farb-Dreiklang, Klang-Verlauf, warm–kalt,
+  komplementär im Takt; Lautstärke färbt (leise zart, laut satt). Ort nach Tonhöhe (wie ein Klavier) oder Band,
+  Größe nach Tonhöhe, Bewegung nach Band (Bässe fallen, Mitten wirbeln, Höhen spritzen).
+- Höchstzahl der Durchgänge (Karte „Auflösung“): automatisch, aber nie mehr als eingestellt – für Mittragen
+  (Rückverfolgung, Vorwärts-Verteilen), Zerfließen/Zähigkeit/Wärme, Weichzeichnen (Glow, Relief, Glühen, Magnetfeld,
+  Flow-Glättung) und Wellen. Große Weichheiten laufen über verkleinerte Stufen: wenige Durchgänge, trotzdem kein Raster.
+- Sehr schnelle Strömung beim Vorwärts-Mittragen: was nicht lückenlos vorwärts geht, übernimmt die Rückverfolgung
+  (vorher entstanden Löcher und Rauschen, und es wurde mit der Zeit immer langsamer).
+- „Tempo-Grenze“ (Karte „Advektion“): begrenzt die Strömung weich, damit sie sich über lange Zeit nicht aufschaukelt.
+- Partikel: zwölf neue Quellen unter „Entstehen bei“ – Bewegung des Fluids, Wirbel, Tinte, Rand der Tinte, Wärme,
+  Über- und Unterdruck, überall gleichmäßig, Punktquelle (Fontäne), Linie (z. B. vom Boden), Bildrand ringsum und
+  Ton (im Takt der Musik, Mikrofon). Dazu Empfindlichkeit, Ort und Größe der Quelle.
+- Dauerpartikel glitzern (Karte „Dauerpartikel 4 · Farbe“ → Glitzern): Jedes Element liegt schräg im Raum, die Neigung
+  kommt aus Zufall, Tempo, Strömungsrichtung, Druck, Wärme, Wirbel, Helligkeit oder der Oberfläche der Tinte. Eine
+  Sonne (Richtung, Höhe, Farbe) spiegelt sich darin – wo die Neigung passt, blitzt das Element auf, wahlweise als
+  Lichtstern. Taumeln lässt immer wieder andere aufblitzen. Neue Vorlagen: Pailletten, Goldstaub.
+- Bildqualität (Farbtiefe und Abstufungen):
+  · Gradienten werden im OKLab-Farbraum gemischt (keine grauen/schmutzigen Mitten) und als 16-Bit-Gleitkomma gespeichert.
+  · 16 Bit statt 8 Bit auch für: Ausgabe-Anpassungen (Helligkeit, Gamma, Pixel-Look), angepasstes Kamerabild,
+    Farb-Look (LUT, auch eigene .cube-Dateien), Zeitversatz und Zeit-Raum (abschaltbar in „Auflösung“, doppelter Speicher).
+  · Feines Rauschen gegen 8-Bit-Stufen jetzt in jedem letzten Schritt (auch Ausgabe-Anpassung und Installations-Vorschau).
+  · „Licht linear mischen“ (Karte „Ebenen mischen“, an): Ebenen und Partikel überlagern sich wie echtes Licht.
+    Partikel werden linear aufsummiert – ein einzelnes sieht gleich aus, Überlagerungen brennen weniger aus.
+    Zum Vergleichen einfach aus- und einschalten. Teil-Deckungen (Anteile unter 100 %) wirken dadurch heller.
+  · Tinte: „Tinte wirkt wie“ Licht (wie bisher), Farbstoff (dicht = satter und tiefer) oder Tinte auf hellem Grund.
+  · Ausgabe in Display P3 (Karte „Installation & Ausgabe“) mit Regler, wie weit Farben über sRGB hinaus gehen.
+  · Prüfen: Quelle „Prüfverlauf“ und in „Ansicht“ die Stufen-Lupe (dunkle Töne 16-fach, wie sie am Bildschirm ankommen).
+- Transparenz je Partikel und je Dauerpartikel als Bereich (von – bis), z. B. mit „Überdecken“.
+- Partikel und Dauerpartikel neu geordnet, beide nach demselben Schema in eigenen Abschnitten:
+  1 Entstehung · 2 Form & Größe · 3 Bewegung/Verhalten · 4 Farbe · dann Spuren, Echo, Verzweigung, Wärme.
+  Echo und Verzweigung lassen sich direkt in der Entstehungs-Karte ein- und ausschalten („Zusätze ein/aus“).
+- Echo jetzt auch für Dauerpartikel (eigene Karte „Dauerpartikel 5 · Echo“, mit Anteil).
+- Überlagerung untereinander wählbar: Partikel und Dauerpartikel je Addieren, Aufhellen (Screen), Überdecken,
+  Maximum (Partikel zusätzlich Durchmischen).
+- Dauerpartikel: Flimmern beim Abstoßen behoben (gedrängte Elemente sprangen jedes Bild hin und her). Neuer Regler
+  „Ruhe“ glättet die Kräfte. Variable Größen: „Größe nach“ Zufall, Pulsieren, Tempo, Ruhe, Helligkeit, Person, Mitte,
+  Höhe; „Größere brauchen mehr Platz“ beim Abstoßen. Neue Verteilung „Exaktes Raster“.
+- Zehn neue Vorlagen für Dauerpartikel: LED-Raster, Pixel-Mosaik, Bokeh, Glühwürmchen, Schnee, Zellen, Perlen,
+  Konfetti, Sternenfeld, Lavalampe. Eine Vorlage setzt jetzt alle ihre Werte (nicht Genanntes auf Standard).
+- Partikel-Karte neu geordnet: Entstehung und „Art des Partikels“ (Mischung, Form, Ausrichtung, Größe, Deckkraft)
+  stehen jetzt direkt untereinander, danach Farbe und der Rest des Aussehens.
+- Ausrichtung in Flugrichtung beruhigt: Die Richtung wird je Partikel mit Trägheit geglättet (Regler „Ausrichtung:
+  Trägheit“, Standard 0,2 s), fast stehende Partikel behalten ihre Richtung, neue starten in Strömungsrichtung.
+  Gilt auch für die Streckung in Flugrichtung.
+- Nach dem Präsentationsmodus ist der Mauszeiger sofort wieder sichtbar.
+- Gradienten-Auswahl mit Vorschau: Jede Vorlage wird als Farbbalken gezeigt. Feld anklicken (oder mit Tab hin) und mit
+  ↑ ↓ live durchblättern – auch ohne die Liste zu öffnen. In der Liste: Bild ↑↓ springen, Buchstabe = Anfang,
+  Enter übernehmen, Esc zurück zum vorherigen Verlauf. Gilt für alle Gradienten und die Verlaufs-Map im Farb-Look.
+- Wiederholungen direkt einstellbar: unter jedem Gradienten „Wiederholungen des Verlaufs“ (1–32) und „hin und zurück“
+  (weich, ohne harte Kante). Der Verlauf selbst bleibt dabei unverändert. Das Menü „Muster anwenden“ ist entfernt.
+- Testbild steuerbar (Karte „Quelle“, wenn „Testbild“ gewählt ist): Anzahl Kreise (1–12), Größe, Geschwindigkeit,
+  Bildrate (Standard 30 fps wie eine Kamera) und Struktur in den Kreisen (0 = einfarbig, zum Prüfen der Silhouette).
+  Vorher lief das Testbild im Bildschirm-Takt (bei 120 Hz winzige Schritte je Bild) – langsame Kreise lagen dadurch unter
+  der Bewegungsschwelle und wurden im Optical Flow nicht erkannt.
+- Silhouette-Flow verbessert: keine falsche Gegenrichtung mehr an der Vorderkante, die Richtung wird in die ganze Figur
+  verteilt und an den Umriss angeschmiegt.
+- Optical Flow „Nachhalten“: wo die Erkennung gerade unsicher ist, bleibt die letzte Bewegung stehen und klingt in der
+  eingestellten Zeit ab (Standard 0,25 s, 0 = aus); wo sie sicher ist, reagiert sie sofort. Gegen „phasenweise“ Erkennung.
+- Neue Flow-Methoden zum Ausprobieren: „Silhouette“ (Bewegung aus der Geschichte der Umrisse – braucht keine Struktur,
+  am besten mit Personenerkennung oder Tiefenkamera; ohne Maske über eine Helligkeits-Schwelle) und
+  „Lucas-Kanade + Silhouette“ (je Stelle das Sicherere). Regler: Gedächtnis der Spur, Schwelle ohne Maske.
+- Optical Flow aus der Pyramide zusammengesetzt: jede Stufe liefert Bewegung und Sicherheit; eine feinere Stufe ersetzt
+  die gröbere nur dort, wo sie selbst genug Struktur sieht („Feine Stufen nur nehmen, wo sie sicher sind“). Auf jeder
+  Stufe werden Lücken aus sicheren Nachbarn gefüllt. Glatte Flächen (einfarbige Kleidung, Haut) bekommen so die
+  Bewegung, die die gröbere Stufe am ganzen Fleck erkannt hat. Mit Maske (KI-Personenerkennung, Tiefenkamera)
+  gilt das innerhalb der Person; ohne Maske nur dicht an sicheren Stellen (Regler „Ohne Maske …“ lässt es weiter zu).
+- Mittragen (Advektion) ohne Raster: das höchste Tempo im Fluid wird laufend gemessen, danach rechnet jeder Schritt
+  in so vielen Teilschritten wie nötig – Rückverfolgung entlang der Strömung (höchstens ~1 Zelle je Teilschritt),
+  „Vorwärts“-Verteilen in mehreren Durchgängen (keine Lücken im Pixelraster), Kamera-Verzerrung entlang der geglätteten
+  Strömung (keine Knicke an den Zellgrenzen). Neue Einstellung „Qualität beim Mittragen“ (Karte Auflösung):
+  Automatisch (Standard), Hoch, Schnell, Minimal – mit Hinweis, wie viele Teilschritte gerade laufen.
+- Wirbelverstärkung (fein): erzeugte bei hohen Werten Riffel in Zellgröße. Die Richtung der Kraft wird jetzt weich
+  bestimmt und die Wirbelstärke leicht geglättet – im Test 4× weniger Zellrauschen in der Strömung.
+- 16 Formen für Partikel und Dauerpartikel: Punkt, Kugel (glänzend), Rauch, Glühen, Glitzer, Funke, Ring, Blase, Stern,
+  Herz, Blüte, Tropfen, Raute, Quadrat, Dreieck, Sechseck – mit geglätteten Kanten. „Ausrichtung der Form“:
+  in Flugrichtung, aufrecht, zufällig oder sich drehend.
+- Dauerpartikel: Größe als Bereich (von – bis), Farben wie bei den Partikeln (Kamerabild, Fluid an der Stelle,
+  Gradienten nach Tempo, Helligkeit, Abstand zur Mitte, Höhe, Breite, zufällig, Farbkreis nach Richtung …) mit eigenem Gradienten.
+- Dauerpartikel funkelten: die „Unruhe“ gab jedem Element in jedem Bild eine neue Zufallsrichtung (Zittern). Jetzt ändert
+  sich die Richtung weich über etwa eine Viertelsekunde. Außerdem werden sehr kleine Punkte (Partikel und Dauerpartikel)
+  mindestens 3 Pixel groß und entsprechend schwächer gezeichnet – sie flackern nicht mehr am Pixelraster.
+- Bezeichnungen werden nicht mehr abgeschnitten, sondern umgebrochen; Auswahllisten zeigen den vollen Text beim Darüberfahren.
+- Tinte: „Tinte addieren“ hat eine weiche Weißgrenze – helle Stellen wachsen sanft aus, statt hart weiß zu werden,
+  die Zeichnung in den Lichtern bleibt. Neu „Addieren: wie“: „Helligkeit bleibt“ (Standard für neue Einstellungen) –
+  das Bild bleibt so hell wie Eingang × Addieren, Verblassen bestimmt nur noch die Länge der Spuren.
+  Ältere Presets mit Addieren laufen als „Summe (wie früher)“ weiter, nur mit der weichen Grenze.
+  Verdichten hat ebenfalls eine eigene weiche Weißgrenze.
+- Anzeige der Tinte: „Lichter weich abfangen“ – statt hartem Weiß werden die Lichter über der hellsten Farbe sanft
+  gestaucht (Farbton bleibt, kein Kippen nach Gelb/Weiß).
+- Partikel „Farbe festhalten“: laufend an der Stelle (wie bisher), beim Entstehen übernehmen und behalten,
+  beim Entstehen übernehmen und über die Lebenszeit zur Farbe an der Stelle wechseln (eigene Kurve), oder unterwegs
+  aufnehmen (färbt sich langsam um, wie ein Pinsel; Tempo einstellbar). Gilt für jede Farbquelle.
+- Neue Partikel-Farben: je Partikel eine Farbe der Farbharmonie, zufällige Stelle im Gradienten, Gradient nach Abstand zur Mitte.
+  Neu über die Lebenszeit: Farbton-Drehung und Sättigung.
+- Alle Verläufe über die Lebenszeit (Größe, Helligkeit, Streckung, Tempo …): neue Kurvenform
+  „S-Kurve mit Ein- und Auslauf getrennt (Tapering)“ – Start, Ende, Einlauf und Auslauf einzeln einstellbar.
+- Gradienten-Muster: im Gradienten-Editor „Muster anwenden …“ – wiederholen (Sägezahn), hin und zurück (weich),
+  in harte Stufen teilen, dünne Linien, Kanten weich machen, umkehren, invertieren; ↶ nimmt die letzte Änderung zurück.
+  Damit lassen sich Streifen, Höhenlinien und Bänder aus jedem Verlauf machen.
+- 147 Gradienten: neu „Neon-Reihe“ (26 Variationen im Stil von „Neon“, auch vierfarbig und als dunkles Band),
+  „Einfach (2–3 Farben)“ (24) und „Streifen & Muster“ (22: Schwarz-Weiß-Streifen, Höhenlinien, Zebra, Ringe, Bänder, Strichcode …).
+- Zerfließen ohne Muster: Viskosität, „Tinte/Wärme zerfließt“, alle Diffusionen und das Wellen-Zerfließen rechnen jetzt
+  als Gauß in so vielen Durchgängen wie nötig – kein Schachbrett und kein Raster mehr bei hohen Werten. Die Wellen nehmen
+  so viele Teilschritte, dass sie stabil bleiben. Zähigkeit je nach Tempo (Honig, Stärke): gedämpftes Verfahren, mehr Durchläufe.
+- Weicher bei großen Radien: Kanten-Radius und Löcher füllen der Tiefenkamera, Lichtbox-Stoff, Magnetfeld und
+  Abstoßung der Elemente lesen ihre groben Stufen jetzt glatt (bikubisch) – keine Rauten, Blöcke oder Gitter-Bahnen.
+  Das Magnetfeld wird außerdem sauber verkleinert statt grob abgetastet (kein Flimmern bei großem Radius).
+- 75 Gradienten in Gruppen (Wissenschaft wie Viridis/Magma/Turbo, Natur, Metall, Neon, Kunst, Spektren, Gegensätze).
+- Mehrdimensional färben: Tinte nach zwei Größen (zwischen zwei Verläufen überblendet) und einer dritten
+  (Farbton, Helligkeit oder Sättigung). Größen: Helligkeit, Tempo, Wärme, Wirbel-Drehsinn, Richtung, Druck,
+  Kamerabild, Tiefe, Höhe, Breite, Abstand zur Mitte, Zeit. Dazu 12 fertige 2D-Färbungen.
+  Partikel: zweite Richtung nach Alter, Tempo, Video, Temperatur, Zufall, Ort, Flugrichtung oder Fluid.
+- Farb-Look: 41 Looks (Porträt- und Diafilme, Kunstlicht, Sofortbild, Technicolor, Amerikanische Nacht, Cyberpunk,
+  Infrarot-Falschfarbe, Posterisiert …) und „Verlaufs-Map“: jeder der 75 Gradienten als Look.
+- Behoben: Fehlermeldung beim ersten Öffnen der Ansichten Wärme/Druck/Magnetfeld; „Bild laden“ im Gradienten-Editor
+  traf alle Gradienten statt nur den gewählten.
+- Tiefenbild-Vorschau zeigt jetzt das Ergebnis: Tiefe nach „Löcher füllen“ und Tiefen-Dynamik, was die fertige
+  Maske (Kante, Radius, zeitliche Glättung) wegschneidet, ist abgedunkelt; weißer Umriss = Maske. Umschaltbar auf Rohdaten.
+- Neue Karte „Belichtung & HDR“ (Zusammensetzen): Ebenen im echten Licht mischen, Belichtung, Tonemapping
+  (Filmisch, Natürlich/AgX, Weich, Aus) mit Weißpunkt – die Mitten bleiben gleich hell, nur die Lichter werden abgefangen.
+  Auto-Belichtung (auf die hellen Stellen oder die Mitte). Glühen aus den Lichtern mit Schwelle, Übergang, Größe, Farbe.
+  Dichte-Ausgleich für Partikel & Spuren, Partikel-Echo und Langzeitbelichtung. Bestehende Presets bleiben unverändert,
+  solange die Karte aus ist.
+- Kamera starten und Kamera auswählen (z. B. MacBook-Pro-Kamera) sind jetzt in der Karte „Quelle“ – nur sichtbar,
+  wenn dort „Kamera (Webcam)“ gewählt ist. Die gewählte Kamera wird gemerkt. Video-Datei wählen ebenfalls dort.
+- Neue Quelle „Tropfen & Klang (statt Kamera)“: Farbtropfen fallen ins Wasser – zufällig, per Klick ins Bild
+  oder auf den Klang (Mikrofon oder Audio-Eingang): auf Schläge (Bass, Mitten, Höhen) oder je lauter, desto mehr.
+  Lautstärke macht Tropfen größer und kräftiger, die Farbe kann der Tonhöhe folgen. Eigene Karte mit Pegelanzeige.
+  Für Musik vom Mac selbst: ein virtuelles Audiogerät (z. B. BlackHole) als Eingang wählen.
+- Partikel-Echo: „Partikel zeichnen als“ Linien (gerade oder als Kurve entlang der Strömung) – lückenlos,
+  Helligkeit, Farbe und Größe laufen auf dem Strich mit. Zwischenpunkte automatisch nach Leistung.
+- Wirbel: „Größe der Wirbel“ – von fein (wie das Gitter) bis zu großen Wirbeln über ein Drittel der Bildhöhe.
+- Vollbild-Knopf unten links im Bild: Ausgabe im echten Browser-Vollbild, ohne Regler und Anzeigen (wie P).
+- Weichzeichnen ohne Raster: Glow und Relief-Weichheit rechnen jetzt über verkleinerte Stufen. Neue Einstellung
+  „Qualität beim Weichzeichnen“ (Karte Auflösung): Automatisch (Standard), Hoch, Schnell, Minimal – mit Hinweis,
+  wie viele Stufen gerade laufen.
+- Relief & Licht: „Grundlicht“ hebt die dunklen Stellen an, das Relief bleibt darin sichtbar.
+- Eigenes Raumfoto: Die Ecken saßen falsch (die Perspektive war gespiegelt), und das kleine Vorschaubild in
+  der Karte öffnete das Mapping der Kamera – beides behoben. Jetzt bis zu 8 Flächen („+ Fläche“), jede mit
+  eigenen vier Ecken direkt im großen Bild (gewählte Fläche gelb). Verteilung: nach Lage im Raum (ein
+  durchgehendes Bild, Lücken wie im Foto), der Reihe nach (direkt aneinander) oder jede Fläche das ganze Bild.
+- Kacheln je Fläche (z. B. 6×6 LED-Module oder Bildschirme): Anzahl waagerecht und senkrecht, Abstand in
+  beiden Richtungen getrennt. Das Bild läuft über die Lücken weiter. Gilt auch für die gezeichneten Räume.
+- Langzeitbelichtung: Quellen einzeln an- und abschaltbar und beliebig kombinierbar – Kamera, Fluid, Partikel,
+  Dauerpartikel (Elemente), Zeitversatz –, jede mit eigenem Anteil (Balken ziehen, Doppelklick = 1×).
+  Ein Hinweis zeigt, wenn eine gewählte Ebene selbst ausgeschaltet ist.
+- Ebenen mischen ist jetzt ein Mischpult: ein Kanal je Ebene (Kamera, Fluid, Zeitversatz, Elemente, Zeit-Raum,
+  Belichtung, Echo, Partikel) mit kleinem Live-Bild, Fader (ziehen, Mausrad, Shift = fein, Doppelklick = Standard),
+  Mischart und An/Aus – von links nach rechts in der Reihenfolge, in der die Ebenen übereinanderliegen.
+- Partikel „Umriss der Person“ und „Ganze Person“ brauchten eine Maske; ohne Maske (Webcam ohne Freistellen)
+  entstand gar nichts. Jetzt: ohne Maske die Kanten im Bild bzw. die hellen Stellen.
+- Zeitversatz & Stroboskop: weitere Arten, die Kopien zu überlagern – Screen, Dunkelstes bleibt, Multiplizieren,
+  Subtrahieren, Differenz (zeigt nur, was sich zwischen den Kopien verändert).
+- Installations-Vorschau: alle Flächen jetzt bodentief im Hochformat – Hotel-Lobby mit drei Stelen zwischen
+  Steinpfeilern, Lobby mit hoher Fläche hinter der Rezeption, Messe mit zwei Stelen, Store mit zwei Lichtwänden.
+  Mehrere Flächen zeigen zusammen ein durchgehendes Bild. Neu: „Eigenes Raumfoto“ – ein Foto laden, die vier
+  Ecken der Fläche im Bild ziehen, das Live-Bild sitzt perspektivisch richtig darin und leuchtet in den Raum.
+- Präsentation (Knopf oben, Taste P): Vollbild nur mit dem Bild, ohne Regler, Vorschau, Anzeigen und Zeiger.
+  P, Esc oder Doppelklick beendet.
+- Karte „Installation & Ausgabe“: Vorschau im Raum (Hotelzimmer, Messe, Store, Lobby, nur das Gerät) als
+  Lichtbox mit mattem Stoff (pixelfrei), LED-Wand (sichtbare Bildpunkte) oder Bildschirm – mit Licht, das auf
+  Wand und Boden fällt. Dazu Einstellungen für das echte Bild: auf das LED-Raster abbilden (ein Bildpunkt je
+  LED), höchste Helligkeit, Schwarz anheben, Gamma, Sättigung.
+- Kopf der Regler bleibt beim Blättern oben stehen: Name, echte Bildrate (gemessen, nicht begrenzt),
+  aktives Preset (mit „verändert“, sobald man selbst etwas verstellt) und Status.
+- „Person freistellen“ nimmt standardmäßig die KI-Personenerkennung.
+- Optical Flow flackert nicht mehr: Die Gewichtung nach „Sicherheit“ hat den Flow an unsicheren Stellen von
+  Bild zu Bild an- und ausgeschaltet. Jetzt zählen alle Stellen mit, die Mindest-Sicherheit ist weich (0 = aus).
+- Tiefenkamera: Nach einem Moduswechsel ließ sich der IR-Projektor nicht mehr schalten („failed to set power
+  state“) – behoben. Neu: Voreinstellung der Tiefe (Hohe Dichte = wenig Löcher), Projektor auf voller Leistung,
+  Netzfrequenz 50 Hz für die Farbkamera (gegen Pulsieren unter Kunstlicht), weitere Modi „Nur Farbe“ mit
+  848×480 @ 60 und 1280×800 @ 30. Die D455 kann höchstens 90 fps, Farbe mit 90 fps nur bis 640×360.
+- Regler anfassen zeigt sofort die passende Ansicht nebenher (Einstellungen der Tiefe zeigen das Tiefenbild).
+- Prüf-Ansichten (Flow, Geschwindigkeit, Wärme, Druck, Magnetfeld): Histogramm über dem Vorschaubild, mit
+  Griffen für den sichtbaren Bereich, γ−/γ+ und −/+ für die Verstärkung; Farbskalen (Glut, Viridis, Regenbogen,
+  Eis, Grau) in der Karte Ansicht.
+- Advektion: eine gemeinsame Art und Stärke für alle Felder; „Jedes Feld einzeln einstellen“ schaltet frei.
+- Neue Karte „Magnetismus“: Magnet = Person, helle Stellen, Bewegung, Wärme oder fester Magnet. Fluid: hinziehen,
+  herumströmen, ablenken. Partikel: hinziehen, Bahnen krümmen, untereinander anziehen/abstoßen, umgekehrte
+  Ladung, Reibung, Verlauf über die Lebenszeit. Ansicht „Magnetfeld“.
+- Neue Karte „Farb-Look (LUT)“: Film, Teal & Orange, Bleach Bypass, Cross, Kalt, Sepia, Schwarzweiß, Duoton,
+  Wärmebild, Neon, Negativ – oder eigene .cube-Datei.
+- Ebenen mischen: „Kamerabild durch die Strömung verzerren“ (das Bild wird vom Geschwindigkeitsfeld verschoben).
+- Eingebaute Presets übertragen die Bewegung jetzt mit „Angleichen“ statt „Addieren“.
+- Handy und Tablet: Die Seite erkennt das selbst. Bild über den ganzen Bildschirm, unten eine Leiste
+  (Regler, Kamera vorne/hinten, nächstes Preset, Foto, Leeren), Regler als großes Blatt darüber,
+  Bildschirm bleibt an. Die Tiefenkamera ist dort ausgeblendet. Wichtig: Kamerazugriff gibt es am
+  Handy nur, wenn die Seite über https geöffnet wird (nicht als Datei).
+- Wärme: „Heizen: Tonwerte“ und „Heizen: Mitten (Gamma)“ formen, wie stark welche Helligkeit des
+  Eingangs heizt; „Heizen: Verlauf“ macht unten (oder oben) heißer. „Automatisch“ heizt die ganze Maske
+  gleich stark – für helle Stellen heißer „Maske × Kamerabild“ wählen.
+- Langzeitbelichtung steht jetzt nach den Partikeln und Elementen. Was belichtet wird, ist eine einzige
+  Auswahl (Kamerabild, Fluid, Partikel, Elemente oder Kombinationen, alles zusammen); darunter nur beim
+  Kamerabild, welcher Eingang. Alte Presets werden umgerechnet.
+- Quelle → „Bild anpassen“: Tonwerte (Schwarz-/Weißpunkt), Mitten (Gamma), Helligkeit, Kontrast,
+  Sättigung. Gilt für alles, was das Kamerabild nutzt, auch für den Optical Flow. Im Optical Flow
+  zusätzlich Tonwerte und Gamma nur für die Bewegungserkennung.
+- Neue Ebene „Zeitversatz & Stroboskop“: merkt sich die letzten Bilder (Kamerabild, Fluid, Partikel
+  oder Elemente) und zeigt Kopien davon. Zeitversetzt: z. B. 5 Kopien im Abstand von 20 Bildern – die
+  Person zieht sich mehrfach hinter sich her, alle Kopien laufen mit. Stroboskop: nur jedes 20. Bild
+  wird festgehalten, die letzten Standbilder bleiben stehen. Dazu: übereinander (neuere/ältere vorne,
+  addieren, hellstes), Verblassen, Farbe wandert je Kopie, Auflösung der Ablage. In „Ebenen mischen“
+  mit Anteil und Mischart; Ansicht „Nur Zeitversatz“.
+- Bereichsregler (von–bis) können jetzt wie die anderen Regler mehr: Rechtsklick → Bereich ×10 oder ÷10
+  (feiner, um die eingestellten Werte), Bereich zurücksetzen, Werte eintippen („2 – 250“ oder ein
+  einzelner Wert). Ein Klick auf die Zahl tippt ebenfalls ein. Shift beim Ziehen = 10× feiner. Passt
+  ein eingetippter oder geladener Wert nicht in den Bereich, wird er erweitert; der Bereich wird gemerkt.
+- Neue Ebene „Elemente: Tropfen, Gitter, Staub (Dauerpartikel)“: eine feste Zahl Elemente, die immer
+  leben und von der Strömung getragen werden. Sie stoßen sich ab (gleicher Abstand), halten zusammen
+  und verschmelzen zu Tropfen wie Öl auf Wasser; schnelle Strömung reißt sie wieder auseinander.
+  Dazu: zurück an den eigenen Platz, Person schiebt weg oder zieht an, Unruhe. Darstellung als
+  Tropfen (mit Wölbung, Glanz und Ölfilm-Farben), Punkte, Leuchtpunkte oder Blasen. Vorlagen: Öl auf
+  Wasser, Quecksilber, Gitter, Schaum, Staub, Schwarm. In „Ebenen mischen“ mit Anteil und Mischart,
+  Ansicht „Nur Elemente“.
+- Tiefenkamera: Die Maske ist jetzt immer weiß (keine Maskenfarbe mehr). Das Tiefenbild („Maske mit
+  Tiefe“) füllt Löcher genauso wie die Maske.
+- Fehlt das Farbbild (macOS hält die Farbkamera fest), startet das Hilfsprogramm bis zu zweimal neu,
+  bevor es ohne Farbe weiterläuft. Die Statuszeile sagt es deutlich, und der Knopf „Tiefenkamera neu
+  starten“ in der Karte Quelle versucht es erneut.
+- Leistung anzeigen (Karte Ansicht): Bildrate der Ausgabe gegen den Takt des Bildschirms, Bildzeit,
+  verpasste Bilder, Zeit auf der Grafikkarte je Abschnitt (Eingang & Flow, Fluid, Tinte, Partikel,
+  Bild & Mischen) mit Reserve, Rechenzeit im Browser und wie viele Kamerabilder ankommen und
+  verarbeitet werden. Der Takt des Bildschirms wird erkannt oder lässt sich fest einstellen.
+- Kamera-Modus der Tiefenkamera (Karte Quelle): Tiefe + Farbe 60 fps, Tiefe + Farbe 90 fps (Farbe
+  640×360), Nur Tiefe 90 fps, Nur Farbe 90 fps (ohne Maske, wie eine Webcam) oder 1280×720 mit 30 fps.
+  Die D455 schafft höchstens 90 fps; Farbe mit 90 fps nur bis 640×360. Der Wechsel dauert etwa eine
+  Sekunde; geht ein Modus nicht, läuft der alte weiter. Das Hilfsprogramm merkt sich den Modus
+  (Datei .kamera-modus). Dafür das Hilfsprogramm einmal neu starten (beenden, dann starten).
+- Vorschau öffnet sich von selbst, sobald eine Karte mit Ansicht aufgeklappt wird (Ansicht →
+  „Beim Öffnen einer Karte ihre Ausgabe nebenher zeigen“). Am Vorschaubild: ⤢ = groß, ⧉ = wieder klein, ✕ = weg.
+- Quelle: „Standard-Eingang“ – das, was die Kamera liefert und alle Ebenen mit „wie bei der Kamera“
+  bekommen. Vorschau „Eingang“ zeigt ihn; „Tiefenbild“ zeigt das Tiefenbild jetzt groß, ohne
+  verkleinertes Bild darin.
+- Tiefenkamera-Maske neu gebaut: Kanten-Radius weichzeichnet die Maske wirklich (1–32 px),
+  „Löcher füllen“ schließt Stellen ohne Messung bis zur eingestellten Größe (Pixel ohne Messung
+  zählen nicht als „Hintergrund“), „Weiche Kante“ bestimmt die Breite des Übergangs.
+  Neu: „Maske zeitlich glätten“ gegen Flackern am Rand.
+- „Farbe der Maske“ (früher Silhouetten-Farbe) erscheint nur noch, wo sie benutzt wird.
+- Optical Flow: neue Filter Median (Ausreißer weg), Mindest-Sicherheit, Höchst-Tempo. Räumliche
+  Glättung jetzt als Radius bis 40 px (nach Sicherheit gewichtet), zeitliche Glättung bis 0,99.
+  Alte Presets: 3×3 → 8 px, 5×5 → 12 px.
+
+Davor:
+- Zeit-Raum: Schwelle als Bereich (von–bis = weicher Übergang); „Nur den 3D-Raum zeigen“.
+- Neue Karte „3D-Kamera“ (Blickwinkel, Kreisen) – gilt für Zeit-Raum und Partikel im Raum.
+- „Partikel im Raum“ (Karte Partikel: Bewegung): Zeit wird Tiefe, ältere Partikel laufen nach
+  hinten; Nebel nach hinten; wandernde Spuren liegen mit im Raum.
+- Ansicht: „Prüf-Ansichten verstärken“ (Flow, Geschwindigkeit, Wärme, Druck heller zeigen).
+- Antrieb: neue Art „Nur Beschleunigung“ (nur wenn die Bewegung schneller wird, bremst nie).
+- Partikel: Entstehung, Farbe und Aussehen in einer Karte. Histogramm wie eine Tonwertkorrektur:
+  Griffe für Anfang, Mitte (Gamma) und Ende direkt im Histogramm ziehen (Doppelklick = zurück).
+- „Partikel untereinander“: Addieren (Licht), Durchmischen mit Transparenz (Farben bleiben) oder
+  Hellstes bleibt.
+- Bereichsregler: in den Bereich greifen verschiebt beide Griffe; daneben klicken setzt den
+  nächsten Griff.
+- Spuren der Partikel: „Nachziehen“ (wie bisher) oder „Wandernd“ – die Spur besteht aus eigenen
+  Partikeln, die laufend ausgesandt werden und danach mit dem Fluid weiterfließen (Dichte, Folgen,
+  Zerstreuen, Größe, Helligkeit einstellbar).
+- Bereichsregler (von–bis, normalverteilt) auch für Lebensdauer, Größe, Dem Fluid folgen, Unruhe
+  und Flug-Tempo der Partikel (ersetzen die alten „Streuung“-Regler, alte Presets werden umgerechnet).
+- Verläufe über die Lebenszeit: neue Formen (S-Kurve, Glocke, Zulaufend) und neue Verläufe für
+  Unruhe, Sog/Kreisen und Streckung.
+- Karte „Quelle“ ganz oben: Kamera, Tiefenkamera, Video-Datei oder Testbild auswählen; darunter
+  nur die Regler, die zur gewählten Quelle passen (Tiefenkamera bzw. Freistellen).
+- „Ausgabe ansehen“ in den Karten Quelle, Optical Flow, Antrieb, Druck, Wärme und Partikel:
+  Nebenher (Bild im Bild rechts unten) oder Ganz.
+- Optical Flow: Methode wählbar (Lucas-Kanade oder Normal-Flow), dazu jetzt alle Regler für das
+  Bewegungssignal (Schwelle, Stärke, Dynamik, Drehen, Reichweite, nur die Person). Die Ansicht zeigt
+  den Flow so, wie er das Fluid antreibt.
+- Partikel: Karte „Farbe“ direkt unter „Entstehung“, mit Skalierung, Versatz, Gamma und einem
+  Live-Histogramm über dem Verlauf.
+- Verzweigung neu: Äste gehen im Winkel zur Bewegungsrichtung ab, bekommen einen kurzen Abstoß und
+  folgen danach dem Fluid wie alle Partikel. Winkel, Teilungszeitpunkt, Abstoß und Lebensdauer sind
+  Bereiche (von–bis), darin wird normalverteilt zufällig gewählt.
+- Neu sortiert: „Advektion (Mittragen)“ enthält jetzt alle Felder (Geschwindigkeit, Druckwellen,
+  Wärme, Tinte – je Art und Stärke, Stärke 0 = aus). „Viskosität & Diffusion“ enthält alles
+  Zerfließen (physikalisch und wie im alten Fluid). Wärme-Karte: nur Quellen, Abkühlen, Auftrieb, Wind.
+  Partikel: „Entstehung“ und „Bewegung“ sind getrennte Karten.
+- „Partikel: Verzweigung (Blitz, Baum)“: Partikel teilen sich in Äste (Gabel oder Seitenast), über
+  mehrere Generationen, mit Winkel, Streuung, Zickzack, eigenem Tempo, Ast-Lebensdauer, Dicke und
+  Helligkeit je Generation. Presets „Partikel: Blitz“ und „Partikel: Baum“.
+- „Zeit-Raum (3D aus Schichten)“ (Bereich Zusammensetzen, Modul – aus = alles 2D wie bisher):
+  Bilder werden zu Schichten hintereinander, die Zeit wird zur Tiefe. Drei Darstellungen:
+  Glasplatten, Zeitskulptur (massiver beleuchteter Körper), Leuchtendes Volumen. Quelle wählbar
+  (Fluid, Partikel, beides, Kamera-Eingang/Maske), Blickwinkel, Kreisen, Licht, Farbe nach Alter.
+  Als Ebene in „Ebenen mischen“ mit Anteil und Mischart.
+- Diffusion wie im alten Fluid V3 für jedes Feld: Geschwindigkeit, Druck (inkompressibel und
+  Druckwellen), Wärme, Tinte, dazu „Diffusions-Durchläufe“ (Karte „Viskosität & Diffusion“), je
+  mit Plus/Minus (Minus schärft, lila). Das frühere „Glätten je Zelle“ wird dabei 1:1 übernommen.
+- Partikel nach ihrem Tempo (Karte „Partikel: Aussehen“): Größe, Helligkeit und Streckung in
+  Flugrichtung (schnelle Partikel werden zu Strichen); „Bezugstempo“ = ab wann volle Wirkung.
+- Langzeitbelichtung: Summe jetzt in 32 Bit je Farbkanal (vorher gingen bei langen Belichtungen
+  kleine Beiträge in der Rundung verloren, nach 10 s schon ~16 %). Weiter: Eingänge linearisieren,
+  linear addieren, am Ende zurück ins Gamma; Ausgabe leicht gedithert (keine Stufen in Verläufen).
+- Mittragen: Tinte in jedem Unterschritt; Wärme und Druckwellen mit eigener Art und Stärke (±).
+- „Partikel: Wärme“: jedes Partikel hat eine Temperatur (beim Entstehen die Wärme des Ortes, dann
+  gleicht sie sich an). Daraus: Auftrieb, Helligkeit/Leuchten, Farbe „Gradient nach Temperatur“.
+- Ebenen und Farbe neu geordnet:
+  * „Farbharmonie“: Grundfarbe + Regel (Ton in Ton, Analog, Komplementär, Geteilt komplementär,
+    Triade, Quadrat) ergibt eine Palette aus vier Farben und einer dunklen Grundfarbe. Wahlweise
+    wandert der Farbkreis langsam. Knopf „Alle Ebenen auf die Harmonie stellen“.
+  * Jede Ebene wählt ihre Farbe selbst: Tinte („Tinte: Farbe“ → Verlauf: eigener oder aus der
+    Harmonie, jetzt auch nach Wärme), Partikel (feste Farbe oder Verlauf, eigen oder Harmonie),
+    Partikel-Echo (eigene Einfärbung), Hintergrund.
+  * Neuer Bereich „Zusammensetzen → Ebenen mischen“: Hintergrund, Kamerabild (unter/über dem Fluid
+    oder ganz oben), Fluid, Langzeitbelichtung, Partikel-Echo und Partikel – je Anteil und Mischart
+    (Normal, Addieren, Screen, Multiplizieren, Overlay, Weiches Licht, Maximum, Minimum, Differenz,
+    Schatten). Das frühere „Originalbild“ ist dort jetzt „Kamerabild als Ebene“.
+- Wärme überarbeitet: Alle Wärme-Regler stehen jetzt in der Karte „Wärme, Auftrieb & Wind“
+  (auch „Warmes steigt mit der Strömung auf“ und „Wärme zerfließt“). Die Form heizt bis zur vollen
+  Temperatur 1 – „Form heizt“ bestimmt, wie schnell. „Auftrieb“ ist damit die Beschleunigung bei voller
+  Temperatur (1 = eine Bildhöhe pro Sekunde²) und läuft nicht mehr davon. Neu: „Was heizt (Eingang)“.
+  Ist „Warmes steigt mit …“ aus, bleibt die Wärme an der Person kleben und es steigt nichts auf.
+- Physik überarbeitet: versetztes Gitter (keine festen Raster mehr), Mehrgitter-Drucklöser (Wasser bleibt
+  wirklich inkompressibel, wirbelt dadurch lebendiger), Grundturbulenz ohne sichtbares Muster.
+  Regler „Druck-Genauigkeit“ (Zyklen) statt „Druck-Iterationen“; „Feinstes glätten“ statt „Raster-Filter“.
+- Kamera-Mapping mit vier Ecken (siehe oben).
+- Partikel: Echo (Nachleuchten oder Standbilder), Entstehen am Umriss oder in der ganzen Person,
+  Sog zur Person und Kreisen um die Person.
+- Presets „Show: Aura“, „Show: Lichtmalerei“, „Show: Teilchenwolke“, „Echo: …“.
+- Das 3D-Modul (gekippte Bildebene) ist entfernt.
+
+Regler bedienen
+---------------
+- Zahl rechts anklicken: Wert eintippen. Liegt er außerhalb, wächst der Bereich des Reglers mit.
+- Rechtsklick auf den Regler: Bereich ×10 (größer), Bereich ÷10 (feiner, um den aktuellen Wert),
+  Bereich zurücksetzen, Standardwert. Geänderte Bereiche sind hellblau und bleiben gespeichert.
+- Shift beim Ziehen: zehnmal feiner. Doppelklick: Standardwert.
+
+Eigene Presets – diese Dateien NICHT überschreiben oder löschen
+----------------------------------------------------------------
+  Meine Presets.json              eigene Presets, Regler-Bereiche und der letzte Stand der Seite
+  Meine Presets (Sicherung).json  die Fassung davor (falls etwas schiefgeht: umbenennen)
+  .venv (versteckter Ordner)      die Python-Umgebung
+Die Seite schreibt die Datei automatisch, sobald sie über „Fluid-Kamera starten“ geöffnet ist.
+Bei einem Update nur die anderen Dateien ersetzen – nie den ganzen Ordner. Die Zip-Pakete enthalten
+diese Dateien nicht, sie können also nichts überschreiben, solange man den Ordner nicht löscht.
+Für einen zweiten Rechner: „Meine Presets.json“ einfach mitkopieren.
+
+Eingänge
+--------
+Tinte, Optical Flow, Partikel, Originalbild und Langzeitbelichtung haben je eine Auswahl „Eingang“:
+Kamerabild komplett, Maske × Kamerabild, nur die Maske, Tiefenbild (nah = hell), Tiefenbild × Maske,
+Kamerabild × Maske × Tiefe – oder „wie bei der Kamera eingestellt“ (Standard-Eingang in der Karte
+Tiefenkamera bzw. Freistellen). Tipp: Optical Flow aus „Tiefenbild × Maske“ reagiert nur auf die Person,
+nicht auf Lichtwechsel der LED-Wand.
