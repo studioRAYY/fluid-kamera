@@ -513,6 +513,11 @@ const GROUPS = [
     S_('srcKind', 'Quelle', [['cam', 'Kamera (Webcam)'], ['rs', 'Tiefenkamera (RealSense)'], ['video', 'Video-Datei'], ['test', 'Testbild (Animation)'], ['drops', 'Tropfen & Klang (statt Kamera)']], 'cam'),
     B_('bCamRestart', 'Kamera starten / neu starten', () => startCamera(camChoice())),
     B_('bVideoPick', 'Video-Datei wählen …', () => $('file').click()),
+    R_('testN', 'Testbild: Anzahl Kreise', 1, 12, 1, 5, '', 0),
+    R_('testSize', 'Testbild: Größe der Kreise', 0.2, 4, 0.01, 1, '×'),
+    R_('testSpeed', 'Testbild: Geschwindigkeit', 0, 5, 0.01, 1, '×'),
+    R_('testFps', 'Testbild: Bildrate (wie eine Kamera – pro Bild weiter springen)', 10, 120, 1, 30, ' fps', 0),
+    R_('testTex', 'Testbild: Struktur in den Kreisen (0 = einfarbig, wie glatte Kleidung)', 0, 1, 0.01, 1),
     V_('pvSrc', 'Kamerabild (Standard-Eingang) ansehen', () => 1),
     V_('pvDepth', 'Tiefenbild zum Einstellen ansehen', () => 5),
     S_('rsDbgView', 'Tiefenbild zeigt', [['res', 'Ergebnis – nach Löcher füllen, Kante, Radius, Glättung, Dynamik'], ['raw', 'Rohdaten der Kamera (Löcher dunkelrot)']], 'res'),
@@ -2020,7 +2025,7 @@ function buildUI() {
   }
 }
 // Einstellungen, die zum Aufbau vor Ort gehören und nicht zu einem Look: bleiben beim Preset-Wechsel stehen
-const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
+const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'testN', 'testSize', 'testSpeed', 'testFps', 'testTex', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
@@ -2056,6 +2061,7 @@ const RELEVANT = {
   keyCol: p => p.srcKind !== 'rs' && p.mKey && p.keyImg === '2',
   mRS: () => false,
   bCamRestart: p => p.srcKind === 'cam', bVideoPick: p => p.srcKind === 'video',
+  testN: p => p.srcKind === 'test', testSize: p => p.srcKind === 'test', testSpeed: p => p.srcKind === 'test', testFps: p => p.srcKind === 'test', testTex: p => p.srcKind === 'test',
   rsUrl: p => p.srcKind === 'rs', rsImg: p => p.srcKind === 'rs' && !/^c/.test(p.rsMode), rsNear: RSD, rsFar: RSD,
   rsSoft: RSD, rsTemporal: RSD, rsDbgView: RSD, pvDepth: RSD, rsFill: RSD, rsRad: RSD, rsPreset: RSD, rsEmitter: RSD, rsMode: p => p.srcKind === 'rs', perfHz: p => p.perfHud,
   mKey: p => p.srcKind !== 'rs',
@@ -2678,20 +2684,22 @@ void main(){
 }`,
 
   // Testbild, solange keine Kamera läuft
-  test: `uniform float uTime; uniform float uAspect; uniform int uKey;
+  test: `uniform float uTime, uAspect, uSize, uTex; uniform int uKey, uN;
 vec3 pal(float t){ return 0.55+0.45*cos(6.2832*(t+vec3(0.,0.33,0.67))); }
 void main(){
   vec2 p = vec2((vUv.x-0.5)*uAspect, vUv.y-0.5);
   vec3 col = vec3(0.05,0.06,0.09) + 0.06*vec3(vnoise(p*9.) + 0.5*vnoise(p*23.+7.));      // unregelmäßige Struktur, kein Raster
   float cover = 0.;
-  for(int i=0;i<5;i++){
-    float f = float(i);
-    float a = uTime*(0.5+0.17*f) + f*1.7;
-    vec2 c = vec2(cos(a)*(0.25+0.09*f)*uAspect*0.8, sin(a*1.3+f)*(0.18+0.05*f));
-    float r = 0.07+0.015*f;
+  for(int i=0;i<12;i++){
+    if(i >= uN) break;
+    float f = float(i), g = mod(f, 5.);
+    float a = uTime*(0.5+0.17*g) + f*1.7;
+    vec2 c = i < 5 ? vec2(cos(a)*(0.25+0.09*f)*uAspect*0.8, sin(a*1.3+f)*(0.18+0.05*f))           // die ersten fünf wie bisher
+                   : vec2(cos(a)*(0.12+0.26*fract(f*0.618))*uAspect, sin(a*1.3+f)*(0.1+0.3*fract(f*0.382+0.3)));
+    float r = (0.07+0.015*g)*uSize;
     float d = length(p-c);
     float m = smoothstep(r, r-0.012, d);
-    float stripes = 0.7+0.3*vnoise((p-c)*60.+f*13.);
+    float stripes = 1. - uTex*0.3*(1. - vnoise((p-c)*60.+f*13.));
     col = mix(col, pal(f*0.21+0.1)*stripes, m);
     cover = max(cover, m);
   }
@@ -2774,20 +2782,34 @@ void main(){
 }`,
   // Bewegung aus der Geschichte: sie zeigt von alt nach neu; Tempo = 1 / Steigung des Alters (Pixel je Sekunde)
   mhiFlow: `uniform sampler2D uAge; uniform vec2 uTexel; uniform float uDur, uDt, uEps;
-float A(vec2 p){ return 0.25*(texture(uAge, p + 0.5*uTexel).r + texture(uAge, p - 0.5*uTexel).r + texture(uAge, p + vec2(0.5, -0.5)*uTexel).r + texture(uAge, p + vec2(-0.5, 0.5)*uTexel).r); }
-void main(){
-  float l = A(vUv - vec2(uTexel.x, 0.)), r = A(vUv + vec2(uTexel.x, 0.)), b = A(vUv - vec2(0., uTexel.y)), t = A(vUv + vec2(0., uTexel.y)), c = A(vUv);
-  vec2 g = vec2(r - l, t - b)*0.5;                                     // Sekunden je Pixel
-  float mx = max(max(l, r), max(max(b, t), c));
-  float valid = (1. - smoothstep(uDur*0.6, uDur*0.95, mx))*smoothstep(0., uDt*0.5, max(max(l, r), max(b, t)));   // nur in frischer Spur
+void main(){            // Sobel über 3×3 Pixel; gültig nur, wo alle 3×3 in der frischen Spur oder in der Figur liegen
+  float a[9]; float mx = 0.;      // (sonst liefert die Vorderkante die Gegenrichtung und die Seiten quer laufende Richtungen)
+  for(int j=0;j<3;j++) for(int i=0;i<3;i++){ float v = texture(uAge, vUv + vec2(float(i-1), float(j-1))*uTexel).r; a[j*3+i] = v; mx = max(mx, v); }
+  vec2 g = vec2(a[2] + 2.*a[5] + a[8] - a[0] - 2.*a[3] - a[6], a[6] + 2.*a[7] + a[8] - a[0] - 2.*a[1] - a[2])/8.;   // Sekunden je Pixel
+  float valid = (1. - smoothstep(uDur*0.6, uDur*0.95, mx))*smoothstep(0., uDt*0.5, mx);
   vec2 v = -g/(dot(g, g) + uEps);                                     // Pixel je Sekunde, Richtung: zum Neuen hin
   float conf = valid*smoothstep(0., 0.3, length(g)*sqrt(1./uEps));
-  o = vec4(v*uDt*uTexel*conf, conf, conf);                            // wie Lucas-Kanade: Verschiebung je Kamerabild (Bildkoordinaten)
+  o = vec4(conf > 0.02 ? v*uDt*uTexel : vec2(0.), conf, conf);       // wie Lucas-Kanade: Verschiebung je Kamerabild (Bildkoordinaten)
+}`,
+  // Silhouette: Richtung aus der Spur ins Innere der Figur verteilen (Sprünge 1, 2, 4, 8 … Pixel), sichere Stellen sanft mitteln
+  silFill: `uniform sampler2D uSrc, uAge; uniform vec2 uTexel; uniform float uStep, uDur;
+void main(){
+  vec4 f = texture(uSrc, vUv); vec2 ag = texture(uAge, vUv).rg;
+  if(ag.g < 0.5){ o = f; return; }                                  // nur in die Figur füllen (die Spur behält ihre eigenen Werte)
+  vec3 acc = vec3(f.xy, 1.)*f.w*2.; float mc = 0.;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ if(i==0 && j==0) continue;
+    vec4 g = texture(uSrc, vUv + vec2(float(i), float(j))*uTexel*uStep);
+    acc += vec3(g.xy, 1.)*g.w; mc = max(mc, g.w); }
+  o = acc.z > 1e-4 ? vec4(acc.xy/acc.z, f.z, max(f.w, mc*0.92)) : f;
 }`,
   // zwei Flüsse zusammen: je Stelle der sicherere (weich gewichtet)
-  flowMix: `uniform sampler2D uA, uB;
+  // Silhouette auf volle Auflösung: weich hochrechnen, an die Figur (Maske oder Helligkeits-Schwelle) anschmiegen; optional mit Lucas-Kanade mischen
+  flowMix: `uniform sampler2D uA, uB, uMaskT, uGray; uniform vec2 uBSize; uniform float uMix, uKeyed, uThr;
 void main(){
-  vec4 a = texture(uA, vUv), b = texture(uB, vUv);
+  float m = uKeyed > 0.5 ? texture(uMaskT, vUv).a : smoothstep(uThr - 0.05, uThr + 0.05, texture(uGray, vUv).r);
+  vec4 b = texBicubic(uB, vUv, uBSize); b.zw = clamp(b.zw, 0., 1.)*m;
+  if(uMix < 0.5){ o = b; return; }
+  vec4 a = texture(uA, vUv);                         // je Stelle der sicherere (weich gewichtet)
   float wa = a.w*a.w + 1e-4, wb = b.w*b.w + 1e-4;
   o = vec4((a.xy*wa + b.xy*wb)/(wa + wb), max(a.z, b.z), max(a.w, b.w));
 }`,
@@ -5097,6 +5119,7 @@ const IS_MOBILE = matchMedia('(pointer: coarse)').matches && Math.min(screen.wid
 const video = document.createElement('video');
 video.playsInline = true; video.muted = true; video.loop = true;
 let source = 'test', stream = null, facing = 'user';
+let testT = 0, testAcc = 1;
 let frameReady = false, lastMediaTime = -1, lastVideoTime = -1, dtCam = 1 / 30, lastFrameAt = 0;
 
 function onVideoFrame(now, meta) {
@@ -5573,7 +5596,8 @@ function ingestFrame(time) {
   } else if (source === 'drops') {
     use(P.dropsImg); if (!dropUniforms('img', dropNow, 0)) { i1('uN', 0); f1('uAspect', R.aspect); } draw(R.frame);
   } else {
-    use(P.test); tex('uFrame', gradTex); tex('uFrameD', gradTex); f1('uTime', time); f1('uAspect', R.aspect); i1('uKey', keyActive()); draw(R.frame);
+    use(P.test); tex('uFrame', gradTex); tex('uFrameD', gradTex); f1('uTime', time); f1('uAspect', R.aspect); i1('uKey', keyActive());
+    i1('uN', params.testN | 0); f1('uSize', params.testSize); f1('uTex', params.testTex); draw(R.frame);
   }
 
   // 1b. Kamerabild anpassen (nur wenn etwas verstellt ist): in die Hilfsfläche, dann tauschen
@@ -5638,15 +5662,14 @@ function ingestFrame(time) {
     // Am Umriss zeigt jede Stelle nur quer zur Kante (wie Normal-Flow); gemittelt ergibt sich die wirkliche Richtung.
     // Dann ins Innere der Silhouette füllen (vom Rand der Spur aus).
     const other = SL === R.flowT[L] ? R.flowL[L] : R.flowT[L];
-    for (let k = 0; k < (params.flowMethod === '2' ? 8 : 4); k++) {
-      use(P.flowFill); texUnit = 0; tex('uSrc', SL); f2('uTexel', 1 / W, 1 / H2); f1('uAll', k < 4 ? 1 : 0); draw(other);
+    for (const st of [1, 2, 4, 8, 4, 2, 1]) {
+      use(P.silFill); texUnit = 0; tex('uSrc', SL); tex('uAge', R.mhi.read); f2('uTexel', 1 / W, 1 / H2); f1('uStep', st); f1('uDur', params.flowSilDur); draw(other);
       use(P.scale); texUnit = 0; tex('uSrc', other); f1('uK', 1); draw(SL);
     }
-    if (params.flowMethod === '2') { use(P.scale); texUnit = 0; tex('uSrc', SL); f1('uK', 1); draw(R.flowL[0]); }
-    else {                                           // mit Lucas-Kanade mischen: je Stelle das Sicherere
-      use(P.flowMix); tex('uA', R.flowL[0]); tex('uB', SL); draw(R.flowT[0]);
-      use(P.scale); texUnit = 0; tex('uSrc', R.flowT[0]); f1('uK', 1); draw(R.flowL[0]);
-    }
+    const mix = params.flowMethod === '3' ? 1 : 0;   // 3: mit Lucas-Kanade mischen, je Stelle das Sicherere
+    use(P.flowMix); tex('uA', R.flowL[0]); tex('uB', SL); tex('uMaskT', R.frame); tex('uGray', R.gray[0].a); f2('uBSize', W, H2);
+    f1('uMix', mix); f1('uKeyed', frameKeyed ? 1 : 0); f1('uThr', params.flowSilThr); draw(R.flowT[0]);
+    use(P.scale); texUnit = 0; tex('uSrc', R.flowT[0]); f1('uK', 1); draw(R.flowL[0]);
   }
 
   // 4. Filtern und glätten
@@ -7204,6 +7227,9 @@ function step(now) {
       lastVideoTime = video.currentTime; frameReady = true;
     }
     if (frameReady && video.readyState >= 2 && video.videoWidth) { frameReady = false; ingestFrame(now); lastFrameAt = now; }
+  } else if (source === 'test') {                                   // Testbild wie eine Kamera: feste Bildrate, eigene Zeit (Tempo ohne Sprung)
+    testAcc += rdt;
+    if (testAcc + 1e-4 >= 1 / Math.max(1, params.testFps)) { dtCam = testAcc; testT += testAcc * params.testSpeed; testAcc = 0; ingestFrame(testT); lastFrameAt = now; }
   } else {
     dtCam = rdt; ingestFrame(now); lastFrameAt = now;
   }
