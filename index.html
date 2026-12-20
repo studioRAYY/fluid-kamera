@@ -590,7 +590,10 @@ const GROUPS = [
     B_('bMapReset', 'Ecken zurücksetzen', () => { setControl('mapQ', QUAD0); saveLast(); }),
   ], 'mMap', false],
   ['Optical Flow (Bewegungserkennung)', false, [
-    S_('flowMethod', 'Methode', [['0', 'Lucas-Kanade (Richtung genau, Standard)'], ['1', 'Normal-Flow (sehr schnell, nur quer zu Kanten)']], '0'),
+    S_('flowMethod', 'Methode', [['0', 'Lucas-Kanade (Richtung genau, Standard)'], ['1', 'Normal-Flow (sehr schnell, nur quer zu Kanten)'],
+      ['2', 'Silhouette (Bewegung der Umrisse – am besten mit Personenerkennung oder Tiefenkamera)'], ['3', 'Lucas-Kanade + Silhouette (jeweils das Sicherere)']], '0'),
+    R_('flowSilDur', 'Silhouette: Gedächtnis (so lange zählt eine Spur)', 0.05, 1.5, 0.01, 0.3, ' s', 2),
+    R_('flowSilThr', 'Silhouette ohne Maske: Helligkeits-Schwelle', 0.02, 0.98, 0.01, 0.35),
     S_('flowIn', 'Eingang', INPUTS, 'def'),
     N_('flowLevels', 'Helligkeit für den Flow: Tonwerte', 0, 1, 0.005, 0, 1, '', 3),
     R_('flowInG', 'Helligkeit für den Flow: Mitten (Gamma)', 0.2, 5, 0.01, 1),
@@ -604,6 +607,7 @@ const GROUPS = [
     R_('flowConf', 'Mindest-Sicherheit (0 = aus; unsichere Stellen ignorieren)', 0, 1, 0.01, 0),
     R_('flowMax', 'Tempolimit (Sprünge kappen)', 0.1, 10, 0.05, 4, ' Bildh./s'),
     R_('flowTime', 'Zeitliche Glättung', 0, 0.99, 0.01, 0.5),
+    R_('flowHold', 'Nachhalten: unsichere Stellen behalten die letzte Bewegung (Abklingzeit, 0 = aus)', 0, 2, 0.01, 0.25, ' s', 2),
     R_('flowBlur', 'Räumliche Glättung (Radius)', 0, 40, 0.5, 8, ' px', 1),
     R_('thr', 'Bewegungsschwelle', 0, 1, 0.01, 0.2),
     R_('gain', 'Flow-Stärke', 0, 5, 0.05, 1, '×', 2, true),
@@ -2024,7 +2028,9 @@ const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol 
 const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmodi, die einen Gradienten nutzen
 const EL_GRADM = ['speed', 'gbright', 'grnd', 'gcent', 'gy', 'gx'];
 const RELEVANT = {
-  flowGate: p => p.flowMethod !== '1', flowFill: p => p.flowMethod !== '1', flowFillOut: p => p.flowMethod !== '1',
+  flowGate: p => p.flowMethod === '0' || p.flowMethod === '3', flowFill: p => p.flowMethod !== '1', flowFillOut: p => p.flowMethod === '0' || p.flowMethod === '3',
+  flowSilDur: p => p.flowMethod === '2' || p.flowMethod === '3', flowSilThr: p => p.flowMethod === '2' || p.flowMethod === '3',
+  flowIters: p => p.flowMethod === '0' || p.flowMethod === '3', flowWin: p => p.flowMethod === '0' || p.flowMethod === '3',
   elRot: p => /^s/.test(p.elLook), pRot: p => !['0', '1', '4', '3'].includes(p.pStyle),
   elImg: p => p.elCol === 'camtint', elGradSrc: p => EL_GRADM.includes(p.elCol), elGrad: p => EL_GRADM.includes(p.elCol) && p.elGradSrc === '1',
   addMode: p => p.add > 0, addCap: p => p.add > 0, compCap: p => p.compress > 0,
@@ -2758,8 +2764,35 @@ void main(){
   o = vec4(d + du*uTexel*use, conf, max(conf, dc.w*uKeep));
 }`,
 
+  // Silhouette: Bewegungsgeschichte – je Pixel, wie lange die Person (Maske) schon weg ist (0 = jetzt da)
+  mhi: `uniform sampler2D uPrevAge, uMaskT, uGray; uniform float uKeyed, uDt, uDur, uThr;
+void main(){
+  float m = uKeyed > 0.5 ? texture(uMaskT, vUv).a : smoothstep(uThr - 0.05, uThr + 0.05, texture(uGray, vUv).r);
+  float age = texture(uPrevAge, vUv).r;
+  age = m > 0.5 ? 0. : min(age + uDt, uDur);
+  o = vec4(age, m, 0., 1.);
+}`,
+  // Bewegung aus der Geschichte: sie zeigt von alt nach neu; Tempo = 1 / Steigung des Alters (Pixel je Sekunde)
+  mhiFlow: `uniform sampler2D uAge; uniform vec2 uTexel; uniform float uDur, uDt, uEps;
+float A(vec2 p){ return 0.25*(texture(uAge, p + 0.5*uTexel).r + texture(uAge, p - 0.5*uTexel).r + texture(uAge, p + vec2(0.5, -0.5)*uTexel).r + texture(uAge, p + vec2(-0.5, 0.5)*uTexel).r); }
+void main(){
+  float l = A(vUv - vec2(uTexel.x, 0.)), r = A(vUv + vec2(uTexel.x, 0.)), b = A(vUv - vec2(0., uTexel.y)), t = A(vUv + vec2(0., uTexel.y)), c = A(vUv);
+  vec2 g = vec2(r - l, t - b)*0.5;                                     // Sekunden je Pixel
+  float mx = max(max(l, r), max(max(b, t), c));
+  float valid = (1. - smoothstep(uDur*0.6, uDur*0.95, mx))*smoothstep(0., uDt*0.5, max(max(l, r), max(b, t)));   // nur in frischer Spur
+  vec2 v = -g/(dot(g, g) + uEps);                                     // Pixel je Sekunde, Richtung: zum Neuen hin
+  float conf = valid*smoothstep(0., 0.3, length(g)*sqrt(1./uEps));
+  o = vec4(v*uDt*uTexel*conf, conf, conf);                            // wie Lucas-Kanade: Verschiebung je Kamerabild (Bildkoordinaten)
+}`,
+  // zwei Flüsse zusammen: je Stelle der sicherere (weich gewichtet)
+  flowMix: `uniform sampler2D uA, uB;
+void main(){
+  vec4 a = texture(uA, vUv), b = texture(uB, vUv);
+  float wa = a.w*a.w + 1e-4, wb = b.w*b.w + 1e-4;
+  o = vec4((a.xy*wa + b.xy*wb)/(wa + wb), max(a.z, b.z), max(a.w, b.w));
+}`,
   // Lücken einer Pyramidenstufe füllen: unsichere Stellen übernehmen die Bewegung sicherer Nachbarn (5×5, nach Sicherheit gewichtet)
-  flowFill: `uniform sampler2D uSrc; uniform vec2 uTexel;
+  flowFill: `uniform sampler2D uSrc; uniform vec2 uTexel; uniform float uAll;
 void main(){
   vec4 f = texture(uSrc, vUv);
   vec3 acc = vec3(0.); float ws = 0.;
@@ -2770,7 +2803,7 @@ void main(){
   }
   vec2 avg = acc.z > 1e-4 ? acc.xy/acc.z : f.xy;
   float nb = acc.z/ws;                                     // wie sicher die Nachbarschaft ist
-  float fill = (1. - smoothstep(0., 0.5, f.w))*smoothstep(0.15, 0.45, nb);   // nur dicht an sicheren Stellen füllen
+  float fill = (uAll > 0.5 ? 1. : 1. - smoothstep(0., 0.5, f.w))*smoothstep(0.15, 0.45, nb);   // nur dicht an sicheren Stellen füllen (uAll: auch mitteln)
   o = vec4(mix(f.xy, avg, fill), f.z, max(f.w, nb*0.8*fill));
 }`,
 
@@ -2824,11 +2857,17 @@ void main(){
 }`,
 
   // Fluss räumlich (3x3) und zeitlich glätten
-  flowSmooth: `uniform sampler2D uNew, uOld; uniform float uMix;
+  flowSmooth: `uniform sampler2D uNew, uOld; uniform float uMix, uHoldOn, uHoldK;
 void main(){            // gewichtete Mittelung auflösen, dann zeitlich glätten
   vec4 g = texture(uNew, vUv);
   vec3 nf = vec3(g.xy, g.w)/max(g.z, 1e-4);
-  o = vec4(mix(texture(uOld,vUv).xyz, nf, uMix), 1.);
+  vec3 old = texture(uOld,vUv).xyz;
+  vec3 r = mix(old, nf, uMix);
+  if(uHoldOn > 0.5){                    // Nachhalten: wo die neue Messung unsicher ist, klingt die letzte Bewegung nur langsam ab
+    float c = smoothstep(0.05, 0.5, nf.z);
+    r = mix(old*uHoldK, r, c);
+  }
+  o = vec4(r, 1.);
 }`,
 
   // Kamerabewegung treibt das Fluid: angleichen (Fluid folgt) oder addieren (Bewegung schiebt an)
@@ -5558,7 +5597,8 @@ function ingestFrame(time) {
 
   // 3. Lucas-Kanade von grob nach fein, je Stufe mehrfach verfeinert (Bild jeweils neu verschoben) – oder Normal-Flow
   const iters = +params.flowIters || 1;
-  if (params.flowMethod === '1') {
+  if (params.flowMethod === '2') { /* nur Silhouette: weiter unten */ }
+  else if (params.flowMethod === '1') {
     const g = R.gray[Math.min(1, LEVELS - 1)];
     use(P.nflow); tex('uPrev', g.b); tex('uCurr', g.a); f2('uTexel', 1 / g.a.w, 1 / g.a.h); draw(R.flowL[0]);
   } else
@@ -5576,15 +5616,44 @@ function ingestFrame(time) {
     }
     if (params.flowFill) {                          // Lücken dieser Stufe füllen, bevor die nächstfeinere darauf aufbaut
       const L = R.flowL[l], T = R.flowT[l];
-      use(P.flowFill); texUnit = 0; tex('uSrc', L); f2('uTexel', 1 / L.w, 1 / L.h); draw(T);
+      use(P.flowFill); texUnit = 0; tex('uSrc', L); f2('uTexel', 1 / L.w, 1 / L.h); f1('uAll', 0); draw(T);
       use(P.scale); texUnit = 0; tex('uSrc', T); f1('uK', 1); draw(L);
+    }
+  }
+
+  // Silhouette: Bewegungsgeschichte auf einer groben Stufe (Person ≈ 10–40 Pixel breit), dort füllen, dann nach oben
+  if (params.flowMethod === '2' || params.flowMethod === '3') {
+    const L = Math.min(3, LEVELS - 1), g = R.gray[L], W = g.a.w, H2 = g.a.h;      // grob: Umriss-Richtungen mitteln sich über die ganze Figur
+    if (!R.mhi || R.mhi.read.w !== W || R.mhi.read.h !== H2) {
+      if (R.mhi) { free(R.mhi.read); free(R.mhi.write); }
+      const mk = () => { const t = target(W, H2); bindTarget(t); gl.clearColor(params.flowSilDur, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return t; };
+      R.mhi = { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } };
+    }
+    use(P.mhi); tex('uPrevAge', R.mhi.read); tex('uMaskT', R.frame); tex('uGray', g.a); f1('uKeyed', frameKeyed ? 1 : 0);
+    f1('uDt', Math.max(dtCam, 1 / 240)); f1('uDur', params.flowSilDur); f1('uThr', params.flowSilThr); draw(R.mhi.write); R.mhi.swap();
+    const vmaxPx = Math.max(0.2, params.flowMax) * H2;               // Tempolimit in Pixeln dieser Stufe je Sekunde
+    const SL = params.flowMethod === '3' ? R.flowT[L] : R.flowL[L];
+    use(P.mhiFlow); tex('uAge', R.mhi.read); f2('uTexel', 1 / W, 1 / H2); f1('uDur', params.flowSilDur); f1('uDt', Math.max(dtCam, 1 / 240));
+    f1('uEps', 1 / (vmaxPx * vmaxPx)); draw(SL);
+    // Am Umriss zeigt jede Stelle nur quer zur Kante (wie Normal-Flow); gemittelt ergibt sich die wirkliche Richtung.
+    // Dann ins Innere der Silhouette füllen (vom Rand der Spur aus).
+    const other = SL === R.flowT[L] ? R.flowL[L] : R.flowT[L];
+    for (let k = 0; k < (params.flowMethod === '2' ? 8 : 4); k++) {
+      use(P.flowFill); texUnit = 0; tex('uSrc', SL); f2('uTexel', 1 / W, 1 / H2); f1('uAll', k < 4 ? 1 : 0); draw(other);
+      use(P.scale); texUnit = 0; tex('uSrc', other); f1('uK', 1); draw(SL);
+    }
+    if (params.flowMethod === '2') { use(P.scale); texUnit = 0; tex('uSrc', SL); f1('uK', 1); draw(R.flowL[0]); }
+    else {                                           // mit Lucas-Kanade mischen: je Stelle das Sicherere
+      use(P.flowMix); tex('uA', R.flowL[0]); tex('uB', SL); draw(R.flowT[0]);
+      use(P.scale); texUnit = 0; tex('uSrc', R.flowT[0]); f1('uK', 1); draw(R.flowL[0]);
     }
   }
 
   // 4. Filtern und glätten
   use(P.flowFilter); tex('uSrc', R.flowL[0]); f2('uTexel', 1 / R.flowL[0].w, 1 / R.flowL[0].h);
   f1('uMed', params.flowMed ? 1 : 0); f1('uConf', params.flowConf); f1('uMax', params.flowMax * dtCam); f1('uAsp', R.aspect);
-  tex('uMaskT', R.frame); f1('uMaskOn', frameKeyed && params.flowMethod !== '1' ? 1 : 0); f1('uFillOut', params.flowMethod === '1' ? 0 : params.flowFillOut);
+  { const lk = params.flowMethod === '0' || params.flowMethod === '3';      // Silhouette: ihre Sicherheit gilt so, wie sie ist
+    tex('uMaskT', R.frame); f1('uMaskOn', frameKeyed && lk ? 1 : 0); f1('uFillOut', params.flowMethod === '2' ? 1 : lk ? params.flowFillOut : 0); }
   draw(R.flowT[0]);
   // räumlich: gaußsch weichzeichnen (mehrere Durchgänge bei großem Radius, damit keine Lücken entstehen)
   if (params.flowBlur > 0) {
@@ -5597,7 +5666,7 @@ function ingestFrame(time) {
     }
   }
   use(P.flowSmooth); tex('uNew', R.flowT[0]); tex('uOld', R.flow.read);
-  f1('uMix', 1 - params.flowTime);
+  f1('uMix', 1 - params.flowTime); f1('uHoldOn', params.flowHold > 0 ? 1 : 0); f1('uHoldK', params.flowHold > 0 ? Math.exp(-Math.max(dtCam, 1 / 240) / params.flowHold) : 0);
   draw(R.flow.write); R.flow.swap();
   impulsePending = true;
 }
