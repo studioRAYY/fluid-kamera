@@ -652,6 +652,7 @@ const GROUPS = [
   ['Advektion (Mittragen)', false, [
     S_('advMode', 'Art (für alle Felder)', [['0', 'MacCormack (scharf)'], ['1', 'Einfach rückwärts (weich)'], ['2', 'Vorwärts (massenerhaltend, staut sich)'], ['3', 'Vorwärts + rückwärts (wie Fluid V3)']], '0'),
     R_('advK', 'Stärke (für alle Felder)', 0, 3, 0.01, 1, '×', 2, true),
+    R_('velCap', 'Tempo-Grenze: Strömung höchstens (weich, 0 = aus) – hält das Bild über lange Zeit ruhig', 0, 3, 0.01, 0, ' Bildh./s', 2),
     C_('advSep', 'Jedes Feld einzeln einstellen (Geschwindigkeit, Druck, Wärme, Tinte)', false),
     S_('velAdvMode', 'Art für die Geschwindigkeit', [['0', 'MacCormack (scharf)'], ['1', 'Einfach rückwärts (weich)'], ['2', 'Vorwärts (massenerhaltend, staut sich)'], ['3', 'Vorwärts + rückwärts (wie Fluid V3)']], '0'),
     R_('velAdv', 'Stärke Geschwindigkeit', 0, 3, 0.01, 1, '×', 2, true),
@@ -1225,6 +1226,12 @@ const GROUPS = [
     S_('advQ', 'Qualität beim Mittragen (Advektion, Kamera-Verzerrung)', [['auto', 'Automatisch – so viele Teilschritte wie die Strömung braucht'],
       ['high', 'Hoch – mehr Teilschritte, noch genauer'], ['fast', 'Schnell – weniger Teilschritte'], ['min', 'Minimal – ein Schritt (wie früher)']], 'auto'),
     C_('bufHi', 'Zeitversatz und Zeit-Raum mit 16 Bit speichern (feinere Abstufung, doppelter Grafikspeicher)', true),
+    L_('Höchstens so viele Durchgänge (automatisch bis zu dieser Grenze)'),
+    R_('advMaxB', 'Mittragen (Advektion): Teilschritte der Rückverfolgung höchstens', 1, 32, 1, 8, '×', 0),
+    R_('advMaxF', 'Mittragen vorwärts (Verteilen): Durchgänge höchstens', 1, 12, 1, 4, '×', 0),
+    R_('diffMax', 'Zerfließen, Zähigkeit, Wärme: Durchgänge höchstens (darüber über verkleinerte Stufen, ohne Raster)', 1, 32, 1, 4, '×', 0),
+    R_('blurMax', 'Weichzeichnen (Glow, Relief, Glühen, Magnetfeld, Flow-Glättung): Durchgänge höchstens', 1, 16, 1, 4, '×', 0),
+    R_('waveMax', 'Wellen: Teilschritte höchstens', 1, 32, 1, 12, '×', 0),
   ]],
 ];
 
@@ -2204,7 +2211,7 @@ function buildUI() {
   }
 }
 // Einstellungen, die zum Aufbau vor Ort gehören und nicht zu einem Look: bleiben beim Preset-Wechsel stehen
-const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'bufHi', 'outCS', 'outP3K', 'bandLupe', 'testN', 'testSize', 'testSpeed', 'testFps', 'testTex', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
+const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'bufHi', 'advMaxB', 'advMaxF', 'diffMax', 'blurMax', 'waveMax', 'outCS', 'outP3K', 'bandLupe', 'testN', 'testSize', 'testSpeed', 'testFps', 'testTex', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
@@ -3632,6 +3639,10 @@ void main(){            // wie blur, aber mit allen vier Kanälen
   c += (texture(uSrc,vUv+uDir*3.231) + texture(uSrc,vUv-uDir*3.231))*0.0703;
   o = c;
 }`,
+  velCap: `uniform sampler2D uVel; uniform float uCap;
+void main(){ vec4 v = texture(uVel, vUv); float m = length(v.xy)/uCap; o = vec4(v.xy/pow(1. + m*m*m*m, 0.25), v.zw); }`,
+  upCubic: `uniform sampler2D uSrc; uniform vec2 uSize;
+void main(){ o = texBicubic(uSrc, vUv, uSize); }`,
   scale: `uniform sampler2D uSrc; uniform float uK;
 void main(){ o = texture(uSrc,vUv)*uK; }`,
 
@@ -6083,16 +6094,13 @@ function ingestFrame(time) {
     tex('uMaskT', R.frame); f1('uMaskOn', frameKeyed && lk ? 1 : 0); f1('uFillOut', params.flowMethod === '2' ? 1 : lk ? params.flowFillOut : 0); }
   draw(R.flowT[0]);
   // räumlich: gaußsch weichzeichnen (mehrere Durchgänge bei großem Radius, damit keine Lücken entstehen)
+  let flowNew = R.flowT[0];
   if (params.flowBlur > 0) {
-    // ein Durchgang ≈ Sigma 1,75·Schritt; Schritt höchstens 2 Texel (sonst Gitter-Muster), dafür mehrere Durchgänge
-    const sig = params.flowBlur * 0.5, n = Math.min(40, Math.max(1, Math.ceil((sig / 3.5) ** 2))), st = sig / (1.75 * Math.sqrt(n)), t0 = R.flowT[0], t1 = R.flowL[0];
-    use(P.blurA);
-    for (let k = 0; k < n; k++) {
-      texUnit = 0; tex('uSrc', t0); f2('uDir', st / t0.w, 0); draw(t1);
-      texUnit = 0; tex('uSrc', t1); f2('uDir', 0, st / t0.h); draw(t0);
-    }
+    // über verkleinerte Stufen (wie Glow): wenige Durchgänge, kein Raster, auch bei großem Radius; bikubisch zurück
+    const L = softBlur('flwB', R.flowT[0], params.flowBlur * 0.5); blurStats.flwB.used = true;
+    use(P.upCubic); texUnit = 0; tex('uSrc', L); f2('uSize', L.w, L.h); draw(R.flowL[0]); flowNew = R.flowL[0];
   }
-  use(P.flowSmooth); tex('uNew', R.flowT[0]); tex('uOld', R.flow.read);
+  use(P.flowSmooth); tex('uNew', flowNew); tex('uOld', R.flow.read);
   f1('uMix', 1 - params.flowTime); f1('uHoldOn', params.flowHold > 0 ? 1 : 0); f1('uHoldK', params.flowHold > 0 ? Math.exp(-Math.max(dtCam, 1 / 240) / params.flowHold) : 0);
   draw(R.flow.write); R.flow.swap();
   impulsePending = true;
@@ -6129,21 +6137,30 @@ function vmaxUpdate() {
 }
 // Teilschritte: Rückverfolgung höchstens ~1 Zelle je Schritt, Vorwärts-Verteilen höchstens ~¾ Pixel je Durchgang
 const ADV_Q = { auto: [1, 0.75, 16, 6], high: [0.5, 0.5, 32, 10], fast: [2.5, 1.5, 6, 2], min: [1e9, 1e9, 1, 1] };
-const advStats = { cfl: 0, back: 1, fwd: 1, cam: 1 };
-function advSteps(cells, kind) {
+const advStats = { cfl: 0, back: 1, fwd: 1, cam: 1, capB: false, capF: false };
+function advSteps(cells, kind) {            // automatisch, aber nie mehr als die eingestellte Höchstzahl
   const q = ADV_Q[params.advQ] || ADV_Q.auto;
-  return kind === 'back' ? Math.min(q[2], Math.max(1, Math.ceil(cells / q[0]))) : Math.min(q[3], Math.max(1, Math.ceil(cells / q[1])));
+  if (kind === 'back') {
+    const want = Math.max(1, Math.ceil(cells / q[0])), mx = Math.min(q[2], Math.max(1, params.advMaxB | 0 || 8));
+    if (want > mx) advStats.capB = true; return Math.min(want, mx);
+  }
+  const want = Math.max(1, Math.ceil(cells / q[1])), mx = Math.min(q[3], Math.max(1, params.advMaxF | 0 || 4));
+  if (want > mx) advStats.capF = true; return Math.min(want, mx);
 }
 function advectField(field, hat, dt, mode, hi, stag = false) {
   const cfl = VMAX.v * Math.abs(dt), nB = advSteps(cfl, 'back');
   advStats.cfl = Math.max(advStats.cfl, cfl); advStats.back = Math.max(advStats.back, nB);
-  const back = dst => {
+  const back = (dst, d = dt) => {
     use(stag ? P.advectVel : hi ? P.advectHi : P.advect); tex('uSrc', field.read); tex('uVel', R.vel.read);
-    f2('uVelTexel', 1 / R.simW, 1 / R.simH); f1('uDt', dt); i1('uSteps', nB); draw(dst);
+    f2('uVelTexel', 1 / R.simW, 1 / R.simH); f1('uDt', d); i1('uSteps', Math.max(1, Math.min(nB, advSteps(VMAX.v * Math.abs(d), 'back')))); draw(dst);
   };
   // vorwärts: in so vielen Durchgängen, dass jeder Pixel höchstens etwa ¾ Pixel weit wandert (sonst Lücken im Raster)
-  const fwd = d => { const nF = advSteps(VMAX.v * Math.abs(d) * (stag ? 1 : field.read.h / R.simH), 'fwd'); advStats.fwd = Math.max(advStats.fwd, nF);
+  const pxPer = VMAX.v * (stag ? 1 : field.read.h / R.simH);           // Pixel je Zeiteinheit an der schnellsten Stelle
+  const fwd = d => { const nF = advSteps(pxPer * Math.abs(d), 'fwd'); advStats.fwd = Math.max(advStats.fwd, nF);
     for (let i = 0; i < nF; i++) scatter(field, d / nF, stag); };
+  // was vorwärts in der erlaubten Zahl Durchgänge nicht lückenlos geht, übernimmt die Rückverfolgung (immer stabil, ohne Löcher)
+  const q = ADV_Q[params.advQ] || ADV_Q.auto, fMax = Math.min(q[3], Math.max(1, params.advMaxF | 0 || 4)) * Math.min(q[1], 1.5);
+  const fwdLim = d => pxPer > 1e-6 ? Math.sign(d) * Math.min(Math.abs(d), fMax / pxPer) : d;
   if (mode === 0) {
     back(hat);
     use(stag ? P.macVel : hi ? P.macHi : P.mac); tex('uSrc', field.read); tex('uHat', hat); tex('uVel', R.vel.read);
@@ -6152,21 +6169,32 @@ function advectField(field, hat, dt, mode, hi, stag = false) {
   } else if (mode === 1) {
     back(field.write); field.swap();
   } else if (mode === 2) {
-    fwd(dt);
+    const dF = fwdLim(dt); fwd(dF);
+    if (Math.abs(dt - dF) > 1e-7) { back(field.write, dt - dF); field.swap(); advStats.over = true; }
   } else {                    // vorwärts und rückwärts je um den halben Schritt: zusammen genau so weit wie die Strömung
-    dt /= 2;                  // back() liest dt
-    fwd(dt);
-    back(field.write); field.swap();
+    const dF = fwdLim(dt / 2); fwd(dF);
+    if (Math.abs(dF) < Math.abs(dt / 2) - 1e-7) advStats.over = true;
+    back(field.write, dt - dF); field.swap();
   }
 }
 // Zerfließen ohne Muster: Diffusion der Stärke a (Zellen², wie c += a·Laplace) ist genau ein Gauß mit σ² = 2a.
 // Gerechnet als getrennter Gauß in so vielen Durchgängen, dass jeder Schritt höchstens 1,5 Zellen weit greift –
 // dadurch kein Schachbrett und kein Raster, egal wie hoch der Wert. (Die Nachbar-Mittelung schwingt ab a ≈ 0,125.)
-const diffStats = { n: 0 };
+const diffStats = { n: 0, pyr: 0 };
+let hbId = 0;
 function heatBlur(field, a) {
   if (!(a > 1e-5)) return;
-  const sig2 = 2 * a, n = Math.min(64, Math.max(1, Math.ceil(sig2 / (2.68 * 2.25)))), st = Math.sqrt(sig2 / (2.68 * n));
+  const sig2 = 2 * a, want = Math.max(1, Math.ceil(sig2 / (2.68 * 2.25))), mx = Math.max(1, params.diffMax | 0 || 4);
   const w = field.read.w, h = field.read.h;
+  if (want > mx) {
+    // stark: auf verkleinerter Stufe weichzeichnen und weich (bikubisch) zurückrechnen – gleiches Ergebnis, wenige Durchgänge
+    const nm = field._hb || (field._hb = 'hb' + (hbId++));
+    const L = softBlur(nm, field.read, Math.sqrt(sig2));
+    use(P.upCubic); texUnit = 0; tex('uSrc', L); f2('uSize', L.w, L.h); draw(field.write); field.swap();
+    diffStats.pyr = Math.max(diffStats.pyr, Math.round(blurStats[nm].k * 10) / 10); diffStats.n = Math.max(diffStats.n, blurStats[nm].n);
+    return;
+  }
+  const n = want, st = Math.sqrt(sig2 / (2.68 * n));
   use(P.blurA);
   for (let i = 0; i < n; i++) {
     texUnit = 0; tex('uSrc', field.read); f2('uDir', st / w, 0); draw(field.write);
@@ -6393,11 +6421,15 @@ function simStep(dt, first, flowFresh, rdt) {
   };
   if (obst) obstacle();
 
+  // Tempo-Grenze: Strömung weich begrenzen (sonst schaukelt sie sich mit starker Wirbelverstärkung über die Zeit auf)
+  if (p.velCap > 0) {
+    use(P.velCap); tex('uVel', R.vel.read); f1('uCap', p.velCap * R.simH); draw(R.vel.write); R.vel.swap();
+  }
   // 8. Druck: Druckwellen (kompressibel) und/oder Projektion (inkompressibel)
   if (waves) {
     // so viele Teilschritte, dass eine Welle je Schritt höchstens eine halbe Zelle läuft (sonst schaukelt es sich auf);
     // reichen 32 nicht, wird das Tempo begrenzt statt instabil zu werden
-    const n = Math.min(32, Math.max(1, Math.ceil(p.waveSpeed * H * dt / 0.5))), h = dt / n, c = Math.min(p.waveSpeed * H, 0.5 / h);
+    const n = Math.min(Math.max(1, p.waveMax | 0 || 12), Math.max(1, Math.ceil(p.waveSpeed * H * dt / 0.5))), h = dt / n, c = Math.min(p.waveSpeed * H, 0.5 / h);
     const wk = Math.min(0.9, p.waveDiff), wk0 = Math.min(wk, 0.5);
     for (let i = 0; i < n; i++) {
       use(P.waveVel); tex('uVel', R.vel.read); tex('uP', R.wave.read); f2('uTexel', tx, ty); f1('uDt', h); i1('uBound', bound);
@@ -7140,7 +7172,9 @@ function hdrFinal(dst) {
 const BLUR_Q = { auto: 2.5, high: 4, fast: 1.5, min: 1 };
 const blurStats = {};
 function softBlur(name, src, sigma) {
-  const q = BLUR_Q[params.blurQ] || 2.5, k = Math.max(1, sigma / q);
+  const q = BLUR_Q[params.blurQ] || 2.5, mxB = Math.max(1, params.blurMax | 0 || 4);
+  // Durchgänge auf der kleinen Stufe ≈ (σ/k / 2,6)²: höchstens mxB – sonst stärker verkleinern (bei großen Radien unsichtbar)
+  const k = Math.max(1, sigma / q, sigma / (1.75 * 1.5 * Math.sqrt(mxB)));
   const w = Math.max(2, Math.ceil(src.w / k)), h = Math.max(2, Math.ceil(src.h / k));
   for (const s of ['L', 'T']) if (!R[name + s] || R[name + s].w !== w || R[name + s].h !== h) { free(R[name + s]); R[name + s] = target(w, h); }
   const L = R[name + 'L'], T = R[name + 'T'];
@@ -7173,15 +7207,19 @@ function advHint() {
   const a = advStats;
   el.textContent = `Strömung bis ${a.cfl.toFixed(1)} Zellen je Schritt → Rückverfolgung in ${a.back} Teilschritt${a.back > 1 ? 'en' : ''}` +
     (a.fwd > 1 ? `, Vorwärts-Verteilen in ${a.fwd} Durchgängen` : '') + (a.cam > 1 ? `, Kamera-Verzerrung in ${a.cam} Teilschritten` : '') +
-    (params.advQ === 'auto' ? ' – automatisch' : '');
-  advStats.cfl = 0; advStats.back = 1; advStats.fwd = 1; advStats.cam = 1;
+    (params.advQ === 'auto' ? ' – automatisch' : '') +
+    (a.over ? ' · sehr schnelle Strömung: Vorwärts-Anteil begrenzt, den Rest übernimmt die Rückverfolgung (sonst Löcher)' : '') +
+    (a.capB || a.capF ? ` · an der Grenze (${a.capB ? 'Rückverfolgung ' + params.advMaxB + '×' : ''}${a.capB && a.capF ? ', ' : ''}${a.capF ? 'Verteilen ' + params.advMaxF + '×' : ''}) – schnelle Stellen werden etwas ungenauer` : '');
+  advStats.cfl = 0; advStats.back = 1; advStats.fwd = 1; advStats.cam = 1; advStats.capB = false; advStats.capF = false; advStats.over = false;
 }
 function blurHint() {                     // Hinweis unter „Qualität“: wie viele Stufen gerade laufen
   const c = controls.blurQ; if (!c || !c.row) return;
   let el = c.row.querySelector('.bhint');
   if (!el) { el = document.createElement('div'); el.className = 'bhint'; c.row.appendChild(el); }
   const part = [];
-  for (const [k, n] of [['glw', 'Glow'], ['hgt', 'Relief'], ['blmA', 'Glühen'], ['magB', 'Magnetfeld']]) { const b = blurStats[k]; if (b && b.used) part.push(`${n}: ${b.levels} Stufen (1/${Math.round(b.k)} Auflösung, ${b.n}× weichgezeichnet)`); }
+  for (const [k, n] of [['glw', 'Glow'], ['hgt', 'Relief'], ['blmA', 'Glühen'], ['magB', 'Magnetfeld'], ['flwB', 'Flow-Glättung']]) { const b = blurStats[k]; if (b && b.used) part.push(`${n}: ${b.levels} Stufen (1/${Math.round(b.k)} Auflösung, ${b.n}× weichgezeichnet)`); }
+  if (diffStats.n) part.push(`Zerfließen: ${diffStats.n}×` + (diffStats.pyr ? ` auf 1/${diffStats.pyr} verkleinert` : ' in voller Auflösung'));
+  diffStats.n = 0; diffStats.pyr = 0;
   el.textContent = part.length ? part.join(' · ') + (params.blurQ === 'auto' ? ' – automatisch optimal' : '') : 'Gerade wird nichts weichgezeichnet.';
   for (const k in blurStats) blurStats[k].used = false;
 }
