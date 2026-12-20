@@ -968,7 +968,8 @@ const GROUPS = [
       ['swarm', 'Schwarm (halten zusammen, ohne zu verschmelzen)'], ['led', 'LED-Raster (Kamerabild in Punkten, federt zurück)'], ['pixel', 'Pixel-Mosaik (Quadrate, werden weggeschoben)'],
       ['bokeh', 'Bokeh (große weiche Lichter, atmen)'], ['fire', 'Glühwürmchen (pulsieren, schwirren)'], ['snow', 'Schnee (fein, treibt mit)'],
       ['cells', 'Zellen (Blasen in vielen Größen)'], ['pearls', 'Perlen (glänzende Kugeln, verschiedene Größen)'], ['confetti', 'Konfetti (Formen, bunt, drehen mit)'],
-      ['stars', 'Sternenfeld (funkeln, kehren zurück)'], ['lava', 'Lavalampe (große, träge Tropfen)']], 'free'),
+      ['stars', 'Sternenfeld (funkeln, kehren zurück)'], ['lava', 'Lavalampe (große, träge Tropfen)'],
+      ['sequins', 'Pailletten (glitzern in der Sonne, kippen mit der Strömung)'], ['gold', 'Goldstaub (feine Flitter, blitzen auf)']], 'free'),
     V_('pvEl', 'Elemente ansehen', () => 9),
     S_('elCount', 'Anzahl', [['32', '1 024'], ['64', '4 096'], ['128', '16 384'], ['256', '65 536']], '64'),
     S_('elInit', 'Verteilung am Anfang', [['0', 'Gleichmäßig über das Bild'], ['3', 'Exaktes Raster (wie LED-Punkte)'], ['1', 'Ein großer Fleck in der Mitte'], ['2', 'Aus der Person (Maske)']], '0'),
@@ -1019,6 +1020,18 @@ const GROUPS = [
     R_('elColGain', 'Farbe: Helligkeit', 0, 4, 0.01, 1),
     R_('elFilm', 'Schillern: Farbringe', 0.2, 8, 0.05, 2),
     R_('elBright', 'Helligkeit', 0, 3, 0.01, 1),
+    L_('Glitzern (Sonne spiegelt sich in den Elementen)'),
+    R_('elGlint', 'Glitzern: Stärke (0 = aus)', 0, 6, 0.01, 0),
+    S_('elGlSrc', 'Neigung der Elemente im Raum nach', [['rnd', 'Zufall (jedes Element liegt anders)'], ['speed', 'Tempo der Strömung'], ['dir', 'Strömung (kippen in Flussrichtung)'],
+      ['pres', 'Druck (Über- und Unterdruck kippen gegensinnig)'], ['heat', 'Wärme'], ['curl', 'Wirbel (Drehsinn)'], ['bright', 'Helligkeit des Videos'], ['ink', 'Oberfläche der Tinte (wie ein Hang)']], 'rnd'),
+    R_('elGlGain', 'Neigung: Empfindlichkeit', 0.1, 10, 0.01, 1, '×'),
+    R_('elGlTilt', 'Neigung: größter Winkel', 0, 90, 0.5, 35, '°', 1),
+    R_('elGlSpin', 'Taumeln (jedes im eigenen Takt)', 0, 3, 0.01, 0.4, ' Hz', 2),
+    R_('elGlSharp', 'Schärfe des Reflexes (höher = seltener, kürzer, heller)', 0, 1, 0.01, 0.55),
+    D_('elGlSun', 'Sonne: Richtung (Mitte = genau von vorn)', { x: -0.35, y: 0.45 }, v => Math.round(Math.atan2(v.x, v.y) * 180 / Math.PI) + '° · Höhe ' + Math.round(Math.acos(Math.min(1, Math.hypot(v.x, v.y))) * 180 / Math.PI) + '°'),
+    K_('elGlCol', 'Farbe des Sonnenlichts', '#fff3dc'),
+    C_('elGlStar', 'Reflex als Lichtstern (Kreuz)', true),
+    R_('elGlSize', 'Lichtstern: Größe (× Element)', 1, 8, 0.01, 3, '×'),
   ], null, false, 'mEl'],
   ['Dauerpartikel 5 · Echo', false, [
     S_('elEchoMode', 'Art', [['0', 'Nachleuchten (fließend)'], ['1', 'Standbilder (Stroboskop)']], '0'),
@@ -2240,7 +2253,9 @@ const RELEVANT = {
   harmSpread: p => p.harmRule === 'analog' || p.harmRule === 'split',
   echoCol: p => p.echoTint === 'own', inkDens: p => p.inkModel !== 'light', inkSat: p => p.inkModel !== 'light', inkPaper: p => p.inkModel === 'paper',
   outP3K: p => p.outCS === 'p3', elEchoCol: p => p.elEchoTint === 'own', elEchoEvery: p => p.elEchoMode === '1',
-  elMix: p => p.elLook !== 'drop', elOpac: p => p.elLook !== 'drop',
+  elMix: p => p.elLook !== 'drop', elOpac: p => p.elLook !== 'drop', elGlint: p => p.elLook !== 'drop',
+  ...Object.fromEntries(['elGlSrc', 'elGlGain', 'elGlTilt', 'elGlSpin', 'elGlSharp', 'elGlSun', 'elGlCol', 'elGlStar'].map(k => [k, p => p.elLook !== 'drop' && p.elGlint > 0])),
+  elGlSize: p => p.elLook !== 'drop' && p.elGlint > 0 && p.elGlStar,
   bgCol: p => p.bgSrc === 'own',
   origIn: p => p.mOrig, camOrder: p => p.mOrig, origAmt: p => p.mOrig, origMode: p => p.mOrig, origDisp: p => p.mOrig,
   fluidAmt: p => p.mInk, fluidBlend: p => p.mInk, fluidClear: p => p.mInk,
@@ -4895,7 +4910,9 @@ const VS_EL = `
 precision highp float; precision highp sampler2D;
 uniform sampler2D uState, uFrame, uFrameD, uVel, uGrad; uniform int uN, uColMode, uHasDepth, uAlive; uniform vec3 uInCol, uCol, uPal[4];
 uniform float uPS, uSpdK, uBright, uPSK, uImgK, uColGain, uAsp, uTimeEl, uPulse, uSzSpace; uniform vec2 uTgt, uVelTexel, uPSR, uSzR, uOpacR; uniform sampler2D uDye; uniform int uRotM, uSizeBy;
-out vec2 vC; out vec4 vCol; out float vSig, vRot;
+// Glitzern: jedes Element liegt schräg im Raum (Neigung aus einem Feld), eine Sonne spiegelt sich darin
+uniform int uGlSrc; uniform float uGlint, uGlTilt, uGlSpin, uGlShin, uGlGain, uGlStar, uGlSize, uPresK; uniform vec3 uSun; uniform sampler2D uPres, uHeatT, uCurlT;
+out vec2 vC; out vec4 vCol; out float vSig, vRot, vGl, vSc;
 float hh(float n){ return fract(sin(n*12.9898)*43758.5453); }
 vec3 hsv2rgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(0., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 void main(){
@@ -4928,6 +4945,33 @@ void main(){
 #if !defined(SPLAT) && !defined(FIELD)
   if(gl_PointSize < 3.){ aMin = gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }   // kleine Punkte flackern sonst am Pixelraster
   aMin *= mix(uOpacR.x, uOpacR.y, hh(k*7.7 + 2.3));               // Transparenz je Element (von – bis)
+  vGl = 0.; vSc = 1.;
+  if(uGlint > 0.){
+    vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y)*uVelTexel.y;
+    float r1 = hh(k*4.11 + 0.7), r2 = hh(k*6.37 + 3.3);
+    float phi = r1*6.2831853, s = 0.;                    // Richtung der Neigung (je Element) und Stärke der Neigung (−1 … 1)
+    if(uGlSrc==0) s = 0.6;                                                            // nur Zufall
+    else if(uGlSrc==1) s = clamp(length(v)*uSpdK*uGlGain, 0., 1.);                    // Tempo
+    else if(uGlSrc==2){ s = clamp(length(v)*uSpdK*uGlGain, 0., 1.); if(length(v) > 1e-6) phi = atan(v.y, v.x); }   // Strömung: kippt in Flussrichtung
+    else if(uGlSrc==3) s = tanh(textureLod(uPres, uv, 0.).r*uPresK*uGlGain);          // Druck (Über- und Unterdruck kippen gegensinnig)
+    else if(uGlSrc==4) s = clamp(textureLod(uHeatT, uv, 0.).r*uGlGain, 0., 1.);       // Wärme
+    else if(uGlSrc==5) s = tanh(textureLod(uCurlT, uv, 0.).r*0.05*uGlGain);           // Wirbel (Drehsinn)
+    else if(uGlSrc==6) s = clamp(dot(textureLod(uFrame, uv, 0.).rgb, vec3(0.299,0.587,0.114))*uGlGain, 0., 1.);   // Helligkeit des Videos
+    else {                                                                            // Oberfläche der Tinte: Neigung wie ein Hang
+      vec2 e = vec2(2./uTgt.x, 2./uTgt.y);
+      float hx = dot(textureLod(uDye, uv + vec2(e.x, 0.), 0.).rgb - textureLod(uDye, uv - vec2(e.x, 0.), 0.).rgb, vec3(0.333));
+      float hy = dot(textureLod(uDye, uv + vec2(0., e.y), 0.).rgb - textureLod(uDye, uv - vec2(0., e.y), 0.).rgb, vec3(0.333));
+      vec2 g = vec2(hx, hy)*uGlGain*3.; s = clamp(length(g), 0., 1.); if(length(g) > 1e-6) phi = atan(-g.y, -g.x);
+    }
+    // Taumeln: jedes Element wackelt in seinem eigenen Takt – so blitzen immer wieder andere auf
+    float wob = uGlSpin > 0. ? sin(6.2831853*(uTimeEl*uGlSpin*(0.6 + 0.8*r2) + r1)) : 0.;
+    phi += wob*0.6;
+    float th = uGlTilt*(s + 0.35*wob*(uGlSrc==0 ? 1. : 0.5));
+    vec3 n = vec3(sin(th)*cos(phi), sin(th)*sin(phi), cos(th));
+    vec3 H = normalize(uSun + vec3(0., 0., 1.));         // Blick von vorn auf das Bild
+    vGl = uGlint*pow(max(dot(n, H), 0.), uGlShin);
+    if(uGlStar > 0.5 && vGl > 0.02){ vSc = mix(1., uGlSize, smoothstep(0.02, 0.4, vGl)); gl_PointSize = min(gl_PointSize*vSc, 256.); }
+  }
   { vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y);
     vRot = uRotM==0 ? hh(k*3.17 + 1.3)*6.2831853 : uRotM==2 && length(v) > 1e-6 ? atan(v.y, v.x) : 0.; }
 #endif
@@ -4965,8 +5009,21 @@ void main(){
 }`;
 const FS_EL = `
 precision highp float;
-uniform float uSig; uniform int uLook;
-in vec2 vC; in vec4 vCol; in float vSig, vRot; out vec4 o;
+uniform float uSig, uGlStar; uniform int uLook; uniform vec3 uSunCol;
+in vec2 vC; in vec4 vCol; in float vSig, vRot, vGl, vSc; out vec4 o;
+// Glanzpunkt und (wahlweise) Lichtstern um das Element; p = Lage im (vergrößerten) Punkt, -0.5 … 0.5
+vec3 glintAt(vec2 p, float inside){
+  if(vGl <= 0.) return vec3(0.);
+  vec3 g = uSunCol*vGl*inside;
+  if(uGlStar > 0.5){
+    vec2 a = abs(p)*2.;                                   // Kreuz und schwächeres Diagonalkreuz, laufen zum Rand aus
+    float cr = exp(-a.y*40.)*(1. - a.x) + exp(-a.x*40.)*(1. - a.y);
+    vec2 d = abs(vec2(p.x + p.y, p.x - p.y))*1.414;
+    cr += 0.45*(exp(-d.y*40.)*(1. - d.x) + exp(-d.x*40.)*(1. - d.y));
+    g += uSunCol*vGl*max(cr, 0.)*smoothstep(0.02, 0.4, vGl);
+  }
+  return g;
+}
 ${SHAPES_GLSL}
 void main(){
 #ifdef SPLAT
@@ -4977,20 +5034,24 @@ void main(){
   float w = r2 < 9. ? exp(-0.5*r2) : 0.;
   o = vec4(w, vCol.rgb*w);
 #else
+  vec2 P0 = gl_PointCoord - 0.5, pc = P0*vSc + 0.5;      // vSc > 1: Punkt für den Lichtstern vergrößert, Element bleibt gleich groß
+  float inb = step(abs(pc.x - 0.5), 0.5)*step(abs(pc.y - 0.5), 0.5);
   if(uLook >= 10){                              // Formen wie bei den Partikeln
-    vec2 q = gl_PointCoord - 0.5; if(vRot != 0.){ vec2 dir = vec2(cos(vRot), -sin(vRot)); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); }
-    vec3 sh = shapeA(q, uLook - 10); float a2 = sh.x*vCol.a;
-    o = vec4((vCol.rgb*sh.y + sh.z)*a2, a2); return;
+    vec2 q = pc - 0.5; if(vRot != 0.){ vec2 dir = vec2(cos(vRot), -sin(vRot)); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); }
+    vec3 sh = inb > 0. ? shapeA(q, uLook - 10) : vec3(0.); float a2 = sh.x*vCol.a;
+    o = vec4((vCol.rgb*sh.y + sh.z)*a2 + glintAt(P0, sh.x), a2); return;
   }
-  float d = length(gl_PointCoord - 0.5)*2.;
+  float d = length(pc - 0.5)*2.;
   float a = uLook==2 ? exp(-d*d*4.)*(1.-d) : smoothstep(1., 0.6, d);
   if(uLook==3){                 // Blase: dünner Ring mit Lichtpunkt, innen fast durchsichtig
-    vec2 q = gl_PointCoord - 0.5;
+    vec2 q = pc - 0.5;
     a = exp(-pow((d - 0.82)/0.09, 2.))*0.9 + 0.06*step(d, 0.8) + 0.8*exp(-dot(q - vec2(-0.17, -0.17), q - vec2(-0.17, -0.17))*260.);
     a *= step(d, 1.);
   }
-  a = max(a, 0.)*vCol.a;
-  o = vec4(vCol.rgb*a, uLook==2 ? 0. : a);
+  a = max(a, 0.)*inb;
+  vec3 gl2 = glintAt(P0, a);
+  a *= vCol.a;
+  o = vec4(vCol.rgb*a + gl2, uLook==2 ? 0. : a);
 #endif
 }`;
 
@@ -5147,10 +5208,15 @@ const EL_KINDS = {
   pearls:{ elCount: '64', elFollow: 0.8, elRep: 1.3, elRad: 1.05, elJit: 0.01, elLook: 's3', elSize: { lo: 6, hi: 18 }, elSizeSpace: 1, elCol: 'one', elColor: '#f2efe8', elBright: 1.1 },
   confetti:{ elCount: '64', elFollow: 1.1, elRep: 0.4, elJit: 0.12, elLook: 's11', elRot: 'dir', elSize: { lo: 5, hi: 11 }, elCol: 'pal' },
   stars: { elCount: '128', elFollow: 0.6, elRep: 0.2, elHome: 0.4, elJit: 0.02, elLook: 's7', elRot: 'rnd', elSize: { lo: 2, hi: 9 }, elSizeBy: 'pulse', elPulse: 0.9, elCol: 'one', elColor: '#dfe8ff' },
+  sequins: { elCount: '64', elFollow: 1, elRep: 0.9, elRad: 1, elJit: 0.02, elLook: 's12', elRot: 'rnd', elSize: { lo: 6, hi: 10 }, elMix: 'over',
+    elCol: 'one', elColor: '#5a4a6e', elBright: 0.9, elGlint: 3, elGlSrc: 'dir', elGlTilt: 40, elGlSpin: 0.5, elGlSharp: 0.6, elGlStar: true, elGlSize: 3 },
+  gold:  { elCount: '128', elFollow: 1.1, elRep: 0.2, elJit: 0.1, elLook: 'dot', elSize: { lo: 1.5, hi: 3.5 }, elCol: 'one', elColor: '#7a5a22', elBright: 0.8,
+    elGlint: 4, elGlSrc: 'rnd', elGlTilt: 50, elGlSpin: 0.8, elGlSharp: 0.75, elGlStar: true, elGlSize: 5, elGlCol: '#ffe6a8' },
   lava:  { elCount: '32', elFollow: 0.5, elRep: 0.6, elRad: 1.1, elCoh: 1.8, elCohR: 3.5, elTear: 0.2, elJit: 0.05, elCalm: 0.2, elLook: 'drop', elSize: { lo: 28, hi: 48 }, elThr: 1, elSoft: 0.2, elCol: 'gy', elShine: 0.5 },
 };
 const EL_KIND_KEYS = ['elRep', 'elRad', 'elCoh', 'elCohR', 'elTear', 'elLook', 'elSize', 'elThr', 'elSoft', 'elCol', 'elFilm', 'elShine',
-  'elFollow', 'elHome', 'elJit', 'elMask', 'elCalm', 'elRot', 'elSizeBy', 'elPulse', 'elSizeSpace', 'elColor', 'elBright', 'elInit'];
+  'elFollow', 'elHome', 'elJit', 'elMask', 'elCalm', 'elRot', 'elSizeBy', 'elPulse', 'elSizeSpace', 'elColor', 'elBright', 'elInit',
+  'elMix', 'elOpac', 'elGlint', 'elGlSrc', 'elGlGain', 'elGlTilt', 'elGlSpin', 'elGlSharp', 'elGlStar', 'elGlSize', 'elGlCol'];
 const EL_COLS = ['film', 'pal', 'one', 'speed', 'cam', 'camtint', 'fluid', 'gbright', 'gdir', 'grnd', 'gcent', 'gy', 'gx'];
 function elApplyKind(k) {
   const v = EL_KINDS[k]; if (!v) return;
@@ -6761,6 +6827,11 @@ function elStep(dt, now) {
     tex('uDye', R.dye.read); f1('uImgK', params.elImg); f1('uColGain', params.elColGain); f1('uAsp', R.aspect);
     bindInput('uInSel', '0');
     f2('uOpacR', params.elOpac.lo, params.elOpac.hi);
+    { const p = params, sun = p.elGlSun, sz = Math.sqrt(Math.max(0.05, 1 - sun.x * sun.x - sun.y * sun.y));
+      f1('uGlint', p.elLook === 'drop' ? 0 : p.elGlint); i1('uGlSrc', ['rnd', 'speed', 'dir', 'pres', 'heat', 'curl', 'bright', 'ink'].indexOf(p.elGlSrc));
+      f1('uGlTilt', p.elGlTilt * RAD); f1('uGlSpin', p.elGlSpin); f1('uGlShin', 2 ** (3 + p.elGlSharp * 8)); f1('uGlGain', p.elGlGain);
+      f1('uGlStar', p.elGlStar ? 1 : 0); f1('uGlSize', p.elGlSize); gl.uniform3f(cur.u.uSun, sun.x, sun.y, sz); col('uSunCol', p.elGlCol);
+      tex('uPres', R.pres.read); tex('uHeatT', R.heat.read); tex('uCurlT', R.curl || R.pres.read); f1('uPresK', 1.5 / R.simH); }
     i1('uSizeBy', ['rnd', 'pulse', 'speed', 'slow', 'bright', 'mask', 'center', 'y'].indexOf(params.elSizeBy)); f1('uPulse', params.elPulse); f1('uTimeEl', now % 1000);
   };
   if (look === 'drop') {
