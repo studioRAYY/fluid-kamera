@@ -124,6 +124,24 @@
   .palette .sw { width: 30px; height: 22px; border-radius: 4px; border: 1px solid var(--line); }
   .palette .sw.dark { width: 18px; }
   .palette .swg { flex: 1; min-width: 80px; height: 22px; border-radius: 4px; border: 1px solid var(--line); }
+  .row.modded > label .name::after { content: ' ∿'; color: #ffb347; }
+  .modmark { position: absolute; width: 4px; height: 14px; border-radius: 2px; background: #ffb347; pointer-events: none; box-shadow: 0 0 4px #ffb347aa; }
+  .row { position: relative; }
+  .modtop { display: flex; gap: 8px; margin-bottom: 4px; }
+  .modbox { border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; background: #12161d; }
+  .modbox.off { opacity: .55; }
+  .modbox .mh { display: flex; align-items: center; gap: 8px; padding: 6px 8px; cursor: pointer; }
+  .modbox .mt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .modbox .mm { width: 60px; height: 6px; background: #232a35; border-radius: 3px; overflow: hidden; flex: none; }
+  .modbox .mm i { display: block; height: 100%; width: 0; background: #ffb347; }
+  .modbox .mh button { padding: 2px 8px; }
+  .modbox .mg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 4px 10px 10px; }
+  .modbox .ml { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dim); }
+  .modbox .ml select, .modbox .ml input { width: 100%; }
+  .modbox input[type=number] { background: #0d1016; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; }
+  .modbox .mc { color: var(--dim); font-size: 11px; margin-left: 4px; }
+  .modbox .mcurve { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+  .modbox canvas { width: 100%; height: 150px; border-radius: 6px; border: 1px solid var(--line); touch-action: none; cursor: crosshair; }
   .gpick { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 4px 8px; margin: 0 0 4px; }
   .gpick .gsw, #gpop .gsw { flex: none; width: 92px; height: 16px; border-radius: 3px; border: 1px solid rgba(255,255,255,.18); }
   .gpick .gnm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -309,6 +327,7 @@ const K_ = (id, label, def) => ({ id, label, type: 'color', def });
 
 const G_ = (id, label, def) => ({ id, label, type: 'gradient', def });
 const B_ = (id, label, fn) => ({ id, label, type: 'button', fn });
+const M_ = (id) => ({ id, label: '', type: 'mods', def: [] });
 const D_ = (id, label, def, fmt, back = false) => ({ id, label, type: 'pad', def, fmt, back });
 const E_ = (id, label, def, max = 3) => ({ id, label, type: 'env', def: { m: 0, ...def }, max });
 const Q_ = (id, label, def) => ({ id, label, type: 'quad', def });
@@ -520,7 +539,26 @@ const GROUPS = [
     C_('bandLupe', 'Stufen-Lupe: dunkle Töne 16-fach verstärkt zeigen, so wie sie am Bildschirm ankommen (Prüfen auf Abstufungen)', false),
     C_('perfHud', 'Leistung anzeigen (Bildrate, Rechenzeit, Reserve)', false),
     S_('perfHz', 'Takt des Bildschirms', [['auto', 'automatisch erkennen'], ['60', '60 Hz'], ['90', '90 Hz'], ['120', '120 Hz'], ['144', '144 Hz']], 'auto'),
-    R_('timeScale', 'Zeit-Tempo', 0, 3, 0.01, 1, '×'),
+  ]],
+  '§Steuerung (Skalierer, Makros, Modulation, MIDI)',
+  ['Skalierer & Makros', false, [
+    R_('timeScale', 'Zeit: Tempo von allem (Zeitlupe < 1 < Zeitraffer)', 0, 3, 0.01, 1, '×'),
+    R_('scSpace', 'Raum: Größe aller Strukturen (Wirbel, Reichweiten, Partikel, Glow, Zerfließen)', 0.1, 4, 0.01, 1, '×'),
+    R_('scEnergy', 'Energie: Kraft aller Anstöße (Flow, Tropfen, Wind, Auftrieb, Turbulenz)', 0, 4, 0.01, 1, '×'),
+    R_('scFlow', 'Strömung: wie weit alles mitgetragen wird (Advektion, Partikel, Elemente)', 0, 4, 0.01, 1, '×'),
+    R_('scVisc', 'Zähigkeit: wie zäh das Wasser ist (Viskosität, Bremsen)', 0, 4, 0.01, 1, '×'),
+    R_('scTurb', 'Turbulenz: Wirbel und Unruhe', 0, 4, 0.01, 1, '×'),
+    R_('scLight', 'Licht: Leuchten und Helligkeit (Glow, Glühen, Partikel, Elemente)', 0, 4, 0.01, 1, '×'),
+    R_('scColor', 'Farbe: Sättigung', 0, 3, 0.01, 1, '×'),
+    R_('scAmount', 'Menge: wie viel entsteht (Tinte, Partikel, Tropfen)', 0, 4, 0.01, 1, '×'),
+    R_('scLife', 'Dauer: wie lange alles bleibt (Lebensdauer, Spuren, Nachhall, Verblassen)', 0.1, 4, 0.01, 1, '×'),
+    B_('bScReset', 'Alle Skalierer auf 1', () => { for (const k of ['timeScale', ...Object.keys(SCALERS)]) setControl(k, 1); onChange('scSpace'); }),
+    L_('Makros – frei belegbar: in „Modulationen“ als Quelle mit beliebig vielen Reglern verbinden'),
+    R_('mac1', 'Makro 1', 0, 1, 0.001, 0, '', 3), R_('mac2', 'Makro 2', 0, 1, 0.001, 0, '', 3),
+    R_('mac3', 'Makro 3', 0, 1, 0.001, 0, '', 3), R_('mac4', 'Makro 4', 0, 1, 0.001, 0, '', 3),
+  ]],
+  ['Modulationen (Quelle → Kurve → Regler) & MIDI', false, [
+    M_('mods'),
   ]],
   '§Eingang',
   ['Quelle (Kamera, Tiefenkamera, Video, Testbild)', true, [
@@ -1769,8 +1807,9 @@ function harmonizeAll() {              // alle Ebenen auf die Palette: Tinte Hau
   updateRelevance(); updatePalette(); rebuildGradTex(); saveLast();
   statusEl.textContent = 'Alle Ebenen nutzen jetzt die Farbharmonie. Tinte färbt erst, wenn „Tinte: Farbe“ eingeschaltet ist.';
 }
-function readControl(c) {
-  if (c.type === 'gradient' || c.type === 'pad' || c.type === 'env' || c.type === 'module' || c.type === 'quad' || c.type === 'span' || c.type === 'surf') { params[c.id] = c.value; return; }
+function readControl(c) { readControl0(c); if (MOD && c.id in MOD.base) MOD.base[c.id] = clone(params[c.id]); }   // moduliert: das Eingestellte merken
+function readControl0(c) {
+  if (c.type === 'gradient' || c.type === 'pad' || c.type === 'env' || c.type === 'module' || c.type === 'quad' || c.type === 'span' || c.type === 'surf' || c.type === 'mods') { params[c.id] = c.value; return; }
   const el = c.el;
   params[c.id] = c.type === 'check' ? el.checked : c.type === 'range' ? c.sign * el.value : el.value;
   if (c.type !== 'range') return;
@@ -1780,8 +1819,15 @@ function readControl(c) {
   c.row.classList.toggle('crazy', c.sign < 0 || (c.crazy !== undefined && v > c.crazy));
   if (c.signBtn) { c.signBtn.textContent = c.sign < 0 ? '−' : '+'; c.signBtn.classList.toggle('on', c.sign < 0); }
 }
-function setControl(id, v) {
+function setControl(id, v) { setControl0(id, v); if (typeof MOD !== 'undefined' && id in MOD.base) MOD.base[id] = clone(params[id]); }
+function setControl0(id, v) {
   const c = controls[id]; if (!c) return;
+  if (c.type === 'mods') {             // Verbindungen: die „bleibenden“ (Controller) gehen beim Presetwechsel nicht verloren
+    const nw = Array.isArray(v) ? clone(v) : [], keep = (params.mods || []).filter(m => m.keep && !nw.some(x => x.id === m.id && x.tgt === m.tgt));
+    const list = v === params.mods ? params.mods : [...keep, ...nw];
+    list.forEach((m, i) => { if (!m.id) m.id = 1000 + i; delete m._meter; delete m._cv; delete m._draw; });
+    c.value = list; params.mods = list; if (c.render) c.render(); return;
+  }
   if (c.type === 'module') { c.value = !!v; params[id] = c.value; c.sync(); return; }
   if (c.type === 'gradient') {
     c.value = Array.isArray(v) && v.length ? clone(v) : clone(c.def);
@@ -1896,6 +1942,10 @@ function rangeMenu(c, x, y) {
     ['Bereich zurücksetzen', () => { setRange(c, b.min, b.max); onChange(c.id); }],
     ['Wert eintippen …', () => editValue(c)],
     ['Standardwert', () => { setControl(c.id, c.def); onChange(c.id); }],
+    ['Modulieren … (Quelle → Kurve → dieser Regler)', () => modNew(c.id)],
+    ['Mit dem Klang verbinden (Bässe)', () => modNew(c.id, 'audio')],
+    ['MIDI lernen (danach Regler am Controller bewegen)', () => modNew(c.id, 'midi')],
+    ...((params.mods || []).some(m => m.tgt === c.id) ? [['Verbindungen dieses Reglers entfernen', () => modRemoveFor(c.id)]] : []),
   ];
   ctxMenu.innerHTML = `<div class="info">${c.label}<br>Bereich ${+c.min.toPrecision(5)} … ${+c.max.toPrecision(5)} · Schritt ${+c.step.toPrecision(3)}<br>Shift beim Ziehen = 10× feiner</div>`;
   for (const [t, fn] of items) { const bt = document.createElement('button'); bt.textContent = t; bt.onclick = () => { hideCtx(); fn(); saveLast(); }; ctxMenu.append(bt); }
@@ -1914,6 +1964,9 @@ function spanMenu(c, x, y) {
     ['Bereich zurücksetzen', () => { setRange(c, b.min, b.max); setControl(c.id, { lo: Math.min(Math.max(lo, b.min), b.max), hi: Math.min(Math.max(hi, b.min), b.max) }); onChange(c.id); }],
     ['Werte eintippen …', () => editSpan(c)],
     ['Standardwert', () => { setControl(c.id, c.def); onChange(c.id); }],
+    ['Modulieren … (Quelle → Kurve → dieser Bereich)', () => modNew(c.id)],
+    ['MIDI lernen', () => modNew(c.id, 'midi')],
+    ...((params.mods || []).some(m => m.tgt === c.id) ? [['Verbindungen dieses Reglers entfernen', () => modRemoveFor(c.id)]] : []),
   ];
   ctxMenu.innerHTML = `<div class="info">${c.label}<br>Bereich ${+c.min.toPrecision(5)} … ${+c.max.toPrecision(5)} · Schritt ${+c.step.toPrecision(3)}<br>Shift beim Ziehen = 10× feiner</div>`;
   for (const [t, fn] of items) { const bt = document.createElement('button'); bt.textContent = t; bt.onclick = () => { hideCtx(); fn(); saveLast(); }; ctxMenu.append(bt); }
@@ -2204,6 +2257,7 @@ function buildUI() {
       if (c.type === 'pad') { buildPad(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'env') { row.classList.add('wide'); buildEnv(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'span') { buildSpan(c, row); controls[c.id] = c; body.appendChild(row); continue; }
+      if (c.type === 'mods') { row.classList.add('wide'); controls[c.id] = c; buildMods(c, row); body.appendChild(row); continue; }
       if (c.type === 'quad') { row.classList.add('wide'); buildQuad(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'surf') { row.classList.add('wide'); buildSurf(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'range') {
@@ -2363,7 +2417,8 @@ function updateRelevance() {
 }
 function getState(withSetup = false) {
   const o = {};
-  for (const id in controls) if (withSetup ? id !== 'view' : !SETUP.has(id)) o[id] = clone(params[id]);
+  for (const id in controls) if (withSetup ? id !== 'view' : !SETUP.has(id)) o[id] = clone(typeof MOD !== 'undefined' && id in MOD.base ? MOD.base[id] : params[id]);
+  if (o.mods) o.mods = o.mods.map(m => { const x = { ...m }; delete x._meter; delete x._cv; delete x._draw; delete x.open; return x; });
   return o;
 }
 let morph = null;      // laufende Überblendung zwischen zwei Einstellungen
@@ -5721,6 +5776,284 @@ function quickMods(gridOf, mods) {
 }
 quickMods('pCount', [['mEcho', 'Echo'], ['mBranch', 'Verzweigung']]);
 quickMods('elCount', [['mElEcho', 'Echo']]);
+// ===================== Steuerung: Skalierer, Makros, Verbindungen (Quelle → Kurve → Regler), MIDI =====================
+// Skalierer: ein Regler skaliert eine ganze Gruppe von Parametern (Faktor hoch Exponent). Bei 1 ändert sich nichts.
+var SCALERS = {
+  scSpace: [['vortSize', 1], ['turbScale', 1], ['spread', 1], ['pAttR', 1], ['magRad', 1], ['magPMutR', 1], ['pGlowSize', 1], ['reliefSoft', 1], ['bloomSize', 1],
+    ['surfSize', 1], ['pSize', 1], ['elSize', 1], ['dropSize', 1], ['svHeight', 1], ['svRadius', 1], ['pEmRad', 1], ['visc', 2], ['inkDiff', 2], ['heatDiff', 2]],
+  scEnergy: [['gain', 1], ['dropPush', 1], ['svPush', 1], ['shapePress', 1], ['wind', 1], ['buoy', 1], ['turbAmt', 1], ['spin', 1], ['magGain', 1], ['motionHeat', 1]],
+  scFlow: [['advK', 1], ['pFollow', 1], ['elFollow', 1], ['pTrailFollow', 1], ['origDisp', 1]],
+  scVisc: [['visc', 1], ['diffVel', 1], ['brake0', 1], ['brake1', 1], ['brake2', 1], ['waveDamp', 1]],
+  scTurb: [['vort', 1], ['turbAmt', 1], ['pJitter', 1], ['elJit', 1], ['turbSpeed', 1]],
+  scLight: [['pGlow', 1], ['bloom', 1], ['elBright', 1], ['svBright', 1], ['pColGain', 1], ['elColGain', 1], ['light', 1], ['spec', 1], ['pTempGain', 1], ['pAlpha', 1]],
+  scColor: [['sat', 1], ['harmSat', 1], ['camSat', 1], ['speedAmt', 1], ['elFilm', 1]],
+  scAmount: [['inject', 1], ['pEmit', 1], ['dropRate', 1], ['dropInk', 1], ['add', 1]],
+  scLife: [['pLife', 1], ['pTrail', 1], ['echoDecay', 1], ['elEchoDecay', 1], ['expoDecay', 1], ['flowHold', 1], ['fade', -1], ['cool', -1]],
+};
+var MOD = { base: {}, rt: {}, uiT: 0, sideT: 0, side: new Set() };
+var MIDI = { on: false, err: '', cc: {}, learn: null, access: null, last: '', names: [] };
+var MOD_SRC = [
+  ['Klang (Mikrofon)', [['auAll', 'Lautstärke (alles)'], ['auBass', 'Bässe'], ['auMid', 'Mitten'], ['auHigh', 'Höhen'], ['auBeat', 'Schlag (springt auf 1, klingt ab)'],
+    ['auPitch', 'Tonhöhe'], ['auCent', 'Klanghelligkeit (dumpf → hell)'], ['auNote', 'Ton im Quintenzirkel (C, G, D … als 0 → 1)']]],
+  ['Zeit', [['lfoSin', 'Welle (Sinus)'], ['lfoTri', 'Dreieck'], ['lfoSaw', 'Sägezahn (steigt, springt zurück)'], ['lfoSq', 'Rechteck (an / aus)'],
+    ['lfoRnd', 'Zufall, weich'], ['lfoStep', 'Zufall in Stufen']]],
+  ['Fluid', [['flMax', 'Strömung: schnellste Stelle']]],
+  ['Makros', [['mac1', 'Makro 1'], ['mac2', 'Makro 2'], ['mac3', 'Makro 3'], ['mac4', 'Makro 4']]],
+];
+var CURVES = {
+  lin: ['Gerade', [[0, 0], [1, 1]], false], inv: ['Umgekehrt', [[0, 1], [1, 0]], false], s: ['S-Kurve (weich)', [[0, 0], [1, 1]], true],
+  ein: ['Einlauf (erst langsam)', [[0, 0], [0.7, 0.2], [1, 1]], true], aus: ['Auslauf (erst schnell)', [[0, 0], [0.3, 0.8], [1, 1]], true],
+  step: ['Stufen', [[0, 0], [0.25, 0], [0.25, 0.333], [0.5, 0.333], [0.5, 0.667], [0.75, 0.667], [0.75, 1], [1, 1]], false],
+  bell: ['Glocke (Mitte = voll)', [[0, 0], [0.5, 1], [1, 0]], true], thr: ['Schwelle', [[0, 0], [0.45, 0], [0.55, 1], [1, 1]], true],
+};
+var srcName = k => {
+  for (const [, l] of MOD_SRC) for (const [v, n] of l) if (v === k) return n;
+  let m = /^midi:(\d+):(\d+)$/.exec(k); if (m) return `MIDI Kanal ${m[1]} · Regler ${m[2]}`;
+  m = /^midin:(\d+):(\d+)$/.exec(k); if (m) return `MIDI Kanal ${m[1]} · Taste ${NOTE_NAMES[m[2] % 12]}${Math.floor(m[2] / 12) - 1}`;
+  m = /^midipb:(\d+)$/.exec(k); if (m) return `MIDI Kanal ${m[1]} · Tonhöhenrad`;
+  return k || '–';
+};
+var hash1 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function srcVal(m, now) {
+  const s = m.src, ph = now * (m.rate || 0.2) + (m.phase || 0);
+  switch (s) {
+    case 'auAll': return AU.lv.all; case 'auBass': return AU.lv.bass; case 'auMid': return AU.lv.mid; case 'auHigh': return AU.lv.high;
+    case 'auBeat': return AU.beat; case 'auPitch': return AU.pitch; case 'auCent': return AU.cent; case 'auNote': return ((AU.note * 7) % 12) / 11;
+    case 'lfoSin': return 0.5 - 0.5 * Math.cos(6.2831853 * ph);
+    case 'lfoTri': { const f = ph - Math.floor(ph); return 1 - Math.abs(2 * f - 1); }
+    case 'lfoSaw': return ph - Math.floor(ph);
+    case 'lfoSq': return ph - Math.floor(ph) < 0.5 ? 1 : 0;
+    case 'lfoRnd': { const i = Math.floor(ph), f = ph - i, a = hash1(i + m.id * 17), b = hash1(i + 1 + m.id * 17); return a + (b - a) * f * f * (3 - 2 * f); }
+    case 'lfoStep': return hash1(Math.floor(ph) + m.id * 17);
+    case 'flMax': return R ? Math.min(1, VMAX.v / R.simH / 0.5) : 0;
+    case 'mac1': case 'mac2': case 'mac3': case 'mac4': return params[s] ?? 0;
+  }
+  return MIDI.cc[s] ?? 0;
+}
+function curveEval(pts, x, smooth) {
+  if (!pts || pts.length < 2) return x;
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    if (x <= x1) { if (x1 - x0 < 1e-6) return y1; let t = (x - x0) / (x1 - x0); if (smooth) t = t * t * (3 - 2 * t); return y0 + (y1 - y0) * t; }
+  }
+  return pts[pts.length - 1][1];
+}
+var isSpan = v => v && typeof v === 'object' && 'lo' in v;
+function modTargetsList() {             // alle Regler, die man verbinden kann (Zahlen und Bereiche), nach Karten
+  const out = [];
+  for (const id in controls) {
+    const c = controls[id];
+    if ((c.type !== 'range' && c.type !== 'span') || SETUP.has(id) || /^(mac\d|sc[A-Z])/.test(id) && false) continue;
+    const card = c.row && c.row.closest('details') ? c.row.closest('details').querySelector('summary').textContent.trim() : '';
+    out.push({ id, label: c.label, card });
+  }
+  return out;
+}
+function modApply(now, rdt) {
+  const want = new Map();
+  for (const sc in SCALERS) {
+    const k = params[sc]; if (k === undefined || Math.abs(k - 1) < 1e-6) continue;
+    for (const [id, e] of SCALERS[sc]) { if (!controls[id] || e === 0) continue; want.set(id, (want.get(id) ?? 1) * Math.pow(Math.max(k, 1e-4), e)); }
+  }
+  const mods = (params.mods || []).filter(m => m.on && controls[m.tgt] && m.src);
+  for (const m of mods) if (!want.has(m.tgt)) want.set(m.tgt, 1);
+  if (mods.some(m => /^au/.test(m.src)) && !AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
+  for (const id of Object.keys(MOD.base)) if (!want.has(id)) { params[id] = MOD.base[id]; delete MOD.base[id]; MOD.side.add(id); modMark(id, true); }
+  for (const [id, f] of want) {
+    if (!(id in MOD.base)) MOD.base[id] = clone(params[id]);
+    const b = MOD.base[id];
+    let v = isSpan(b) ? { lo: b.lo * f, hi: b.hi * f } : typeof b === 'number' ? b * f : b;
+    for (const m of mods) if (m.tgt === id) v = modOne(v, m, now, rdt);
+    const old = params[id]; params[id] = v;
+    if (JSON.stringify(old) !== JSON.stringify(v)) MOD.side.add(id);
+  }
+  // Nebenwirkungen höchstens 10× pro Sekunde (Farbharmonie und Verläufe neu berechnen)
+  if (MOD.side.size && now - MOD.sideT > 0.1) {
+    MOD.sideT = now; let pal = false, grad = false;
+    for (const id of MOD.side) { if (id.startsWith('harm')) pal = true; if (/Rep$/.test(id)) grad = true; }
+    MOD.side.clear(); if (pal) updatePalette(); else if (grad) rebuildGradTex();
+  }
+  if (now - MOD.uiT > 0.1) { MOD.uiT = now; for (const id in MOD.base) modMark(id, false); modMeters(); }
+}
+function modOne(v, m, now, rdt) {
+  const rt = MOD.rt[m.id] || (MOD.rt[m.id] = { x: 0, y: 0 });
+  const x = Math.min(1, Math.max(0, srcVal(m, now))), tau = x > rt.x ? m.att : m.rel;
+  rt.x += (x - rt.x) * (tau > 0 ? 1 - Math.exp(-rdt / tau) : 1);
+  const y = curveEval(m.curve, rt.x, m.smooth); rt.y = y; rt.xi = x;
+  const val = m.lo + (m.hi - m.lo) * y;
+  if (isSpan(v)) {
+    if (m.mode === 'mul') return { lo: v.lo * val, hi: v.hi * val };
+    if (m.mode === 'add') return { lo: v.lo + val, hi: v.hi + val };
+    const w = (v.hi - v.lo) / 2; return { lo: val - w, hi: val + w };
+  }
+  return m.mode === 'mul' ? v * val : m.mode === 'add' ? v + val : val;
+}
+// Anzeige am Regler: Punkt am Namen, Markierung beim wirksamen Wert
+function modMark(id, clear) {
+  const c = controls[id]; if (!c || !c.row) return;
+  c.row.classList.toggle('modded', !clear);
+  let mk = c.row.querySelector('.modmark');
+  if (clear) { if (mk) mk.remove(); return; }
+  if (!c.row.offsetParent) return;
+  const v = params[id];
+  const inp = c.type === 'range' ? c.el : c.els && c.els[0]; if (!inp) return;
+  if (!mk) { mk = document.createElement('div'); mk.className = 'modmark'; c.row.appendChild(mk); }
+  const val = isSpan(v) ? (v.lo + v.hi) / 2 : Math.abs(v);
+  const f = Math.min(1, Math.max(0, (val - c.min) / (c.max - c.min)));
+  const r = inp.getBoundingClientRect(), rr = c.row.getBoundingClientRect();
+  mk.style.left = (r.left - rr.left + 8 + f * (r.width - 16)) + 'px'; mk.style.top = (r.top - rr.top + r.height / 2 - 7) + 'px';
+  mk.title = 'Wirksamer Wert: ' + (isSpan(v) ? v.lo.toFixed(3) + ' – ' + v.hi.toFixed(3) : (+v).toFixed(3));
+}
+// ---------- Verbindungen anlegen
+let modNextId = 1;
+function modNew(tgt, how) {
+  const c = controls[tgt]; const list = (params.mods || []).slice();
+  const id = Math.max(modNextId, ...list.map(m => m.id + 1), 1); modNextId = id + 1;
+  const m = { id, on: true, tgt, src: 'lfoSin', rate: 0.2, phase: 0, mode: 'mul', lo: 0, hi: 1, curve: clone(CURVES.lin[1]), smooth: false, att: 0.02, rel: 0.15, keep: false, open: true };
+  if (how === 'midi') { Object.assign(m, { src: '', mode: 'set', lo: c ? c.min : 0, hi: c ? c.max : 1, att: 0, rel: 0.03, keep: true }); MIDI.learn = id; if (!MIDI.on) startMidi(true); }
+  if (how === 'audio') Object.assign(m, { src: 'auBass', mode: 'mul', lo: 0.3, hi: 1.6, att: 0.01, rel: 0.25 });
+  list.forEach(x => x.open = false); list.push(m);
+  setControl('mods', list); onChange('mods');
+  const card = controls.mods.row.closest('details'); if (card) { card.open = true; setTimeout(() => controls.mods.row.lastElementChild && controls.mods.row.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); }
+  return m;
+}
+function modRemoveFor(tgt) { setControl('mods', (params.mods || []).filter(m => m.tgt !== tgt)); onChange('mods'); }
+// ---------- MIDI
+async function startMidi(user) {
+  if (MIDI.on) return;
+  if (!navigator.requestMIDIAccess) { MIDI.err = 'Dieser Browser kann kein MIDI (Chrome nehmen)'; modsStatus(); return; }
+  try {
+    MIDI.access = await navigator.requestMIDIAccess();
+    const hook = () => { MIDI.names = []; for (const inp of MIDI.access.inputs.values()) { inp.onmidimessage = midiMsg; MIDI.names.push(inp.name); } modsStatus(); };
+    hook(); MIDI.access.onstatechange = hook; MIDI.on = true; MIDI.err = '';
+  } catch (e) { MIDI.err = 'MIDI nicht erlaubt'; }
+  modsStatus();
+}
+function midiMsg(e) {
+  const [st, d1 = 0, d2 = 0] = e.data, type = st & 0xf0, ch = (st & 15) + 1;
+  let key = null, val = 0;
+  if (type === 0xB0) { key = `midi:${ch}:${d1}`; val = d2 / 127; }
+  else if (type === 0x90 && d2 > 0) { key = `midin:${ch}:${d1}`; val = d2 / 127; }
+  else if (type === 0x80 || type === 0x90) { key = `midin:${ch}:${d1}`; val = 0; }
+  else if (type === 0xE0) { key = `midipb:${ch}`; val = ((d2 << 7) | d1) / 16383; }
+  if (!key) return;
+  MIDI.cc[key] = val; MIDI.last = key;
+  if (MIDI.learn && val > 0) {
+    const list = (params.mods || []).map(m => m.id === MIDI.learn ? { ...m, src: key } : m);
+    MIDI.learn = null; setControl('mods', list); onChange('mods');
+  }
+}
+// ---------- Bedienung der Verbindungen (Karte „Modulationen“)
+function modsStatus() {
+  const c = controls.mods; if (!c || !c.statusEl || !MIDI) return;
+  c.statusEl.textContent = (MIDI.on ? `MIDI: ${MIDI.names.length ? MIDI.names.join(', ') : 'kein Gerät angeschlossen'}` + (MIDI.last ? ` · zuletzt: ${srcName(MIDI.last)}` : '') : MIDI.err ? 'MIDI: ' + MIDI.err : 'MIDI: aus')
+    + (MIDI.learn ? ' · Lernen: jetzt einen Regler oder eine Taste am Controller bewegen …' : '');
+}
+function buildMods(c, row) {
+  c.value = clone(c.def); params[c.id] = c.value; c.row = row;
+  const head = document.createElement('div'); head.className = 'modtop';
+  const add = document.createElement('button'); add.textContent = '+ Verbindung';
+  add.onclick = () => { const t = modTargetsList()[0]; modNew(controls.vort ? 'vort' : t.id); };
+  const midi = document.createElement('button'); midi.textContent = 'MIDI starten'; midi.onclick = () => startMidi(true);
+  c.statusEl = document.createElement('div'); c.statusEl.className = 'bhint';
+  head.append(add, midi); row.append(head, c.statusEl);
+  c.list = document.createElement('div'); row.append(c.list);
+  c.render = () => modsRender(); modsRender(); modsStatus();
+}
+setTimeout(() => { modsStatus(); if ((params.mods || []).some(m => /^midi/.test(m.src))) startMidi(false); }, 0);
+function modsRender() {
+  const c = controls.mods; if (!c || !c.list) return;
+  const L = c.list; L.innerHTML = '';
+  const tg = modTargetsList();
+  const save = () => { setControl('mods', params.mods); onChange('mods'); };
+  for (const m of params.mods || []) {
+    const box = document.createElement('div'); box.className = 'modbox' + (m.on ? '' : ' off');
+    const h = document.createElement('div'); h.className = 'mh';
+    const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'switch'; on.checked = m.on;
+    on.onclick = e => e.stopPropagation(); on.onchange = () => { m.on = on.checked; save(); };
+    const tl = controls[m.tgt] ? controls[m.tgt].label : m.tgt;
+    const t = document.createElement('span'); t.className = 'mt'; t.textContent = `${tl}  ←  ${m.src ? srcName(m.src) : (MIDI.learn === m.id ? 'MIDI lernen …' : '–')}`;
+    { const cc = controls[m.tgt], card = cc && cc.row && cc.row.closest('details') ? cc.row.closest('details').querySelector('summary').textContent.trim() : '';
+      if (card) { const sp = document.createElement('span'); sp.className = 'mc'; sp.textContent = card.length > 34 ? card.slice(0, 33) + '…' : card; t.append(sp); } }
+    const meter = document.createElement('span'); meter.className = 'mm'; meter.innerHTML = '<i></i>'; m._meter = meter;
+    const del = document.createElement('button'); del.textContent = '×'; del.title = 'Verbindung löschen';
+    del.onclick = e => { e.stopPropagation(); params.mods = params.mods.filter(x => x !== m); save(); };
+    h.append(on, t, meter, del); h.onclick = () => { m.open = !m.open; modsRender(); };
+    box.append(h);
+    if (m.open) {
+      const g = document.createElement('div'); g.className = 'mg';
+      const lab = (txt, el) => { const l = document.createElement('label'); l.className = 'ml'; const s = document.createElement('span'); s.textContent = txt; l.append(s, el); g.append(l); return el; };
+      const sel = (opts, val, fn) => { const s = document.createElement('select'); s.innerHTML = opts; s.value = val; s.onchange = () => fn(s.value); return s; };
+      const num = (val, fn, step = 0.01) => { const i = document.createElement('input'); i.type = 'number'; i.step = step; i.value = +(+val).toPrecision(5); i.onchange = () => fn(+i.value); return i; };
+      // Ziel
+      let tOpts = '', lastCard = null;
+      for (const x of tg) { if (x.card !== lastCard) { if (lastCard !== null) tOpts += '</optgroup>'; tOpts += `<optgroup label="${x.card.replace(/"/g, '')}">`; lastCard = x.card; } tOpts += `<option value="${x.id}">${x.label}</option>`; }
+      tOpts += '</optgroup>';
+      lab('Ziel (Regler)', sel(tOpts, m.tgt, v => { const cc = controls[v]; m.tgt = v; if (m.mode !== 'mul' && cc) { m.lo = cc.min; m.hi = cc.max; } save(); }));
+      // Quelle
+      let sOpts = '';
+      for (const [gn, l] of MOD_SRC) sOpts += `<optgroup label="${gn}">` + l.map(([v, n]) => `<option value="${v}">${n}</option>`).join('') + '</optgroup>';
+      const midiKeys = [...new Set([...Object.keys(MIDI.cc), ...(/^midi/.test(m.src) ? [m.src] : [])])];
+      sOpts += '<optgroup label="MIDI">' + midiKeys.map(k => `<option value="${k}">${srcName(k)}</option>`).join('') + '<option value="__learn">MIDI lernen (Regler am Controller bewegen) …</option></optgroup>';
+      lab('Quelle', sel(sOpts, m.src || '__learn', v => { if (v === '__learn') { m.src = ''; MIDI.learn = m.id; startMidi(true); modsStatus(); } else m.src = v; save(); }));
+      if (/^lfo/.test(m.src)) { lab('Tempo (Schwingungen je Sekunde)', num(m.rate, v => { m.rate = v; save(); })); lab('Versatz (0–1)', num(m.phase, v => { m.phase = v; save(); })); }
+      lab('Wirkung', sel('<option value="mul">Multiplizieren (Faktor von – bis)</option><option value="set">Ersetzen (Wert von – bis)</option><option value="add">Addieren (von – bis dazu)</option>', m.mode,
+        v => { const cc = controls[m.tgt]; m.mode = v; if (v === 'mul') { m.lo = 0; m.hi = 1; } else if (v === 'add') { m.lo = 0; m.hi = cc ? (cc.max - cc.min) * 0.25 : 1; } else if (cc) { m.lo = cc.min; m.hi = cc.max; } save(); }));
+      lab('von (Quelle = 0)', num(m.lo, v => { m.lo = v; save(); }, 'any'));
+      lab('bis (Quelle = 1)', num(m.hi, v => { m.hi = v; save(); }, 'any'));
+      lab('Anstieg (s, glättet nach oben)', num(m.att, v => { m.att = Math.max(0, v); save(); }));
+      lab('Abfall (s, glättet nach unten)', num(m.rel, v => { m.rel = Math.max(0, v); save(); }));
+      // Kurve
+      const cw = document.createElement('div'); cw.className = 'mcurve';
+      const cv = document.createElement('canvas'); cv.width = 440; cv.height = 150; m._cv = cv;
+      const pre = sel('<option value="">Kurve: Vorlage …</option>' + Object.entries(CURVES).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''), '',
+        v => { if (!CURVES[v]) return; m.curve = clone(CURVES[v][1]); m.smooth = CURVES[v][2]; save(); });
+      const sm = document.createElement('label'); sm.className = 'check'; const smc = document.createElement('input'); smc.type = 'checkbox'; smc.checked = !!m.smooth;
+      smc.onchange = () => { m.smooth = smc.checked; save(); }; sm.append(smc, 'weich zwischen den Punkten');
+      const kp = document.createElement('label'); kp.className = 'check'; const kpc = document.createElement('input'); kpc.type = 'checkbox'; kpc.checked = !!m.keep;
+      kpc.onchange = () => { m.keep = kpc.checked; save(); }; kp.append(kpc, 'bleibt beim Presetwechsel (z. B. für einen Controller)');
+      const tip = document.createElement('div'); tip.className = 'bhint'; tip.textContent = 'Kurve: Punkte ziehen · Doppelklick setzt oder löscht einen Punkt · links = Quelle 0, rechts = Quelle 1';
+      cw.append(cv, pre, sm, tip, kp); g.append(cw);
+      curveEditor(m, cv, save);
+      box.append(g);
+    }
+    L.append(box);
+  }
+  if (!(params.mods || []).length) { const e = document.createElement('div'); e.className = 'bhint'; e.textContent = 'Noch keine Verbindungen. „+ Verbindung“ oder Rechtsklick auf einen Regler → „Modulieren …“ / „MIDI lernen“.'; L.append(e); }
+}
+function curveEditor(m, cv, save) {
+  const W = cv.width, H = cv.height, P = 10, X = x => P + x * (W - 2 * P), Y = y => H - P - y * (H - 2 * P);
+  const draw = () => {
+    const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.fillStyle = '#0d1016'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#232a35'; g.lineWidth = 1; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(X(i / 4), Y(0)); g.lineTo(X(i / 4), Y(1)); g.moveTo(X(0), Y(i / 4)); g.lineTo(X(1), Y(i / 4)); g.stroke(); }
+    g.strokeStyle = '#5aa9ff'; g.lineWidth = 2; g.beginPath();
+    for (let i = 0; i <= 200; i++) { const x = i / 200, y = curveEval(m.curve, x, m.smooth); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.stroke();
+    g.fillStyle = '#e8eef7'; for (const [x, y] of m.curve) { g.beginPath(); g.arc(X(x), Y(y), 4.5, 0, 6.2832); g.fill(); }
+    const rt = MOD.rt[m.id]; if (rt && m.on) { g.fillStyle = '#ffb347'; g.beginPath(); g.arc(X(rt.x), Y(rt.y), 5, 0, 6.2832); g.fill(); }
+  };
+  m._draw = draw; draw();
+  let drag = -1;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, ((e.clientX - r.left) * W / r.width - P) / (W - 2 * P))), Math.min(1, Math.max(0, (H - P - (e.clientY - r.top) * H / r.height) / (H - 2 * P)))]; };
+  const near = (x, y) => { let b = -1, bd = 0.004; m.curve.forEach(([px, py], i) => { const d = (px - x) ** 2 + ((py - y) * 0.6) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
+  cv.onpointerdown = e => { const [x, y] = pos(e); drag = near(x, y); if (drag >= 0) cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (drag < 0) return; let [x, y] = pos(e); const n = m.curve.length;
+    if (drag === 0) x = 0; else if (drag === n - 1) x = 1; else x = Math.min(m.curve[drag + 1][0], Math.max(m.curve[drag - 1][0], x));
+    m.curve[drag] = [x, y]; draw(); };
+  cv.onpointerup = () => { if (drag >= 0) { drag = -1; save(); } };
+  cv.ondblclick = e => { const [x, y] = pos(e), i = near(x, y);
+    if (i > 0 && i < m.curve.length - 1) m.curve.splice(i, 1);
+    else if (i < 0) { let k = m.curve.findIndex(p => p[0] > x); if (k < 0) k = m.curve.length - 1; m.curve.splice(k, 0, [x, y]); }
+    save(); };
+}
+function modMeters() {
+  for (const m of params.mods || []) {
+    const rt = MOD.rt[m.id];
+    if (m._meter && m._meter.isConnected) m._meter.firstChild.style.width = ((rt ? rt.y : 0) * 100) + '%';
+    if (m._draw && m._cv && m._cv.isConnected) m._draw();
+  }
+  modsStatus();
+}
 // volle Bezeichnung auch als Hinweis beim Darüberfahren (Auswahllisten zeigen sonst nur den Anfang)
 document.querySelectorAll('.row label .name, .row label > span:first-child').forEach(n => { if (!n.title) n.title = n.textContent; });
 document.querySelectorAll('.row select').forEach(sel => { const upd = () => { const o = sel.options[sel.selectedIndex]; sel.title = o ? o.textContent : ''; }; upd(); sel.addEventListener('change', upd); });
@@ -7951,6 +8284,7 @@ function step(now) {
     if (k0 >= 1) { morph = null; saveLast(); }
   }
   const rdt = Math.min(Math.max(now - lastT, 1 / 240), 1 / 30);   // echte Zeit
+  modApply(now, rdt);                                             // Skalierer, Makros und Verbindungen → wirksame Werte
   const dt = Math.max(rdt * params.timeScale, 1e-5);              // Simulationszeit
   lastT = now;
 
