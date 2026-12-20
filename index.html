@@ -733,8 +733,11 @@ const GROUPS = [
     S_('inkIn', 'Eingang', INPUTS, 'def'),
     R_('inject', 'Nachfüttern', 0, 8, 0.05, 1.2, ' /s'),
     R_('add', 'Tinte addieren', 0, 6, 0.05, 0, ' /s'),
+    S_('addMode', 'Addieren: wie', [['norm', 'Helligkeit bleibt – Verblassen ändert nur die Länge der Spuren'], ['raw', 'Summe (wie früher) – Verblassen bremst auch die Helligkeit']], 'norm'),
+    R_('addCap', 'Addieren: Lichter weich ab (Weißgrenze)', 0.3, 8, 0.01, 1.5, '', 2),
     R_('fade', 'Verblassen', 0, 4, 0.01, 0, ' /s', 2, true),
     R_('compress', 'Verdichten', 0, 3, 0.01, 0),
+    R_('compCap', 'Verdichten: Lichter weich ab (Weißgrenze)', 0.3, 8, 0.01, 3, '', 2),
     R_('inMin', 'Eingang Schwarz', 0, 1, 0.01, 0),
     R_('inMax', 'Eingang Weiß', 0, 1, 0.01, 1),
     R_('inGamma', 'Eingang Gamma', 0.2, 5, 0.05, 1),
@@ -766,6 +769,7 @@ const GROUPS = [
     R_('showScale', 'Verstärkung', 0, 10, 0.01, 1),
     R_('showOffset', 'Schwarzwert', 0, 1, 0.005, 0, '', 3),
     R_('showGamma', 'Gamma', 0.2, 5, 0.01, 1),
+    R_('showSoft', 'Lichter weich abfangen (statt hart Weiß)', 0, 1, 0.01, 0.4),
     R_('bright', 'Helligkeit', 0, 3, 0.01, 1),
     R_('contrast', 'Kontrast', 0.3, 3, 0.01, 1),
     R_('sat', 'Sättigung', 0, 3, 0.01, 1),
@@ -1249,6 +1253,7 @@ function migrateAdv(st) {
 }
 function migrateSmall0(st) {
   if (st.instScene === 'hotel') st = { ...st, instScene: 'lobby' };
+  if (+st.add > 0 && !('addMode' in st)) st = { ...st, addMode: 'raw' };     // ältere Stände: Addieren als Summe wie gehabt
   if (st.instQ && !st.instSurf) { st = { ...st, instSurf: [{ q: st.instQ }] }; delete st.instQ; }
   if ('expoSrc' in st) {                // Zwischenstand mit einer Auswahl -> einzelne Schalter
     const e = st.expoSrc, has = k => e === 'all' || String(e).split('+').includes(k);
@@ -1995,6 +2000,7 @@ const PV_SEEN = v => (params.view | 0) === v || pipView === v;                  
 const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol === 'freq';
 const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmodi, die einen Gradienten nutzen
 const RELEVANT = {
+  addMode: p => p.add > 0, addCap: p => p.add > 0, compCap: p => p.compress > 0,
   pAbsorb: p => p.pColHold === 'absorb', pEnvHold: p => p.pColHold === 'blend',
   lutGrad: p => p.lutKind === 'gmap', lutGradKeep: p => p.lutKind === 'gmap',
   grad2Gain: p => p.grad2Src !== '-1', grad2Pal: p => p.grad2Src !== '-1', grad2: p => p.grad2Src !== '-1' && p.grad2Pal === 'own',
@@ -3166,7 +3172,9 @@ void main(){
 }`,
 
   // Tinte nach dem Mittragen: verdichten, verblassen, Kamerabild nachfüttern bzw. addieren
-  inkSrc: `uniform sampler2D uSrc, uVel; uniform int uInSel; uniform vec2 uVelTexel; uniform float uFull, uDt, uInject, uAdd, uFade, uCompress, uInMin, uInMax, uInGamma;
+  inkSrc: `uniform sampler2D uSrc, uVel; uniform int uInSel; uniform vec2 uVelTexel; uniform float uFull, uDt, uInject, uAdd, uFade, uCompress, uInMin, uInMax, uInGamma, uAddCap, uCompCap;
+// weiche Weißgrenze: unterhalb bleibt alles, wie es ist; nahe der Grenze wächst die Tinte immer langsamer (nicht hart weiß)
+float room(vec3 r, float W){ float l = max(dot(max(r, 0.), vec3(0.299,0.587,0.114)), 0.)/W; return 1./(1. + l*l*l*l); }
 vec2 backOf(vec2 p){ return p - uDt*VEL(p)*uVelTexel; }
 void main(){
   vec4 r = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0);
@@ -3174,7 +3182,9 @@ void main(){
     // wo die Strömung zusammenläuft, verdichtet sich die Tinte (Jacobi-Determinante der Rückverfolgung)
     vec2 bx = (backOf(vUv+vec2(uVelTexel.x,0.)) - backOf(vUv-vec2(uVelTexel.x,0.)))/(2.*uVelTexel.x);
     vec2 by = (backOf(vUv+vec2(0.,uVelTexel.y)) - backOf(vUv-vec2(0.,uVelTexel.y)))/(2.*uVelTexel.y);
-    r *= mix(1., clamp(bx.x*by.y - by.x*bx.y, 0., 3.), uCompress);
+    float J = mix(1., clamp(bx.x*by.y - by.x*bx.y, 0., 3.), uCompress);
+    if(J > 1.) J = 1. + (J - 1.)*room(r.rgb, uCompCap);       // verdichten bis zur Weißgrenze, darüber immer zögerlicher
+    r *= J;
   }
   r *= uFade;
   vec4 f = inputAt(uInSel, vUv);
@@ -3183,7 +3193,7 @@ void main(){
   vec3 c = f.rgb*(l2/max(l,1e-4));
   float fa = f.a;                                     // je nach Eingang überall oder nur in der Maske
   r.rgb = mix(r.rgb, c, uInject*fa);
-  r.rgb += c*fa*uAdd;
+  r.rgb += c*fa*uAdd*room(r.rgb, uAddCap);
   o = clamp(r, vec4(-16.), vec4(16.));
 }`,
 
@@ -3869,9 +3879,15 @@ float gsrc(int k, float val, float sp){
   return 0.5 - 0.5*cos(uTimeG*0.25);
 }
 float gainV(int k, float v, float g){ return clamp(k==4 || k==6 ? 0.5 + (v - 0.5)*g : v*g, 0., 1.); }
+uniform float uShowSoft;
 vec3 tone(vec2 uv){
   vec3 d = max(texture(uDye,uv).rgb*uShowScale - uShowOffset, 0.);
-  return uShowGamma==1. ? d : pow(d, vec3(uShowGamma));
+  if(uShowGamma != 1.) d = pow(d, vec3(uShowGamma));
+  if(uShowSoft > 0.){                       // Lichter weich: ab dem Knie über die hellste Farbe gestaucht (Farbton bleibt), Weiß erst bei W
+    float k = 1. - 0.25*uShowSoft, W = 1. + 3.*uShowSoft, m = max(d.r, max(d.g, d.b));
+    if(m > k){ float v = (m - k)/(1. - k), Wn = (W - k)/(1. - k); d *= (k + (1. - k)*min(v*(1. + v/(Wn*Wn))/(1. + v), 1.))/m; }
+  }
+  return d;
 }
 float heightAt(vec2 uv){
   if(uHgtOn==1) return texture(uHgt, uv).r;               // vorher gerechnet und weichgezeichnet
@@ -6920,7 +6936,11 @@ function step(now) {
     dyeInit = true;
     use(P.inkSrc); tex('uSrc', R.dye.read); tex('uVel', R.vel.read); bindInput('uInSel', params.inkIn); f1('uFull', imageFull());
     const camInk = !(source === 'drops' && !params.dropCamIn);
-    f2('uVelTexel', tx, ty); f1('uDt', adt); f1('uInject', camInk ? relax : 0); f1('uAdd', camInk ? params.add * dt : 0); f1('uFade', Math.exp(-params.fade * dt));
+    // Addieren „Helligkeit bleibt“: die Zugabe wird mit der Verblass-Rate gekoppelt, im Gleichgewicht ist die Tinte so hell
+    // wie das Bild × Addieren – Verblassen ändert dann nur, wie lange Spuren stehen bleiben (ohne Verblassen: wie Rate 1/s)
+    const addK = params.addMode === 'raw' ? params.add : params.add * Math.max(params.fade, 0.25);
+    f2('uVelTexel', tx, ty); f1('uDt', adt); f1('uInject', camInk ? relax : 0); f1('uAdd', camInk ? addK * dt : 0); f1('uFade', Math.exp(-params.fade * dt));
+    f1('uAddCap', params.addCap); f1('uCompCap', params.compCap);
     f1('uCompress', aI.mode < 2 ? params.compress : 0);
     f1('uInMin', params.inMin); f1('uInMax', params.inMax); f1('uInGamma', params.inGamma);
     draw(R.dye.write); R.dye.swap();
@@ -7096,7 +7116,7 @@ function step(now) {
     tex('uAux', vw === 11 ? (R.magF && params.mMag ? R.magF : R.heat.read) : vw === 6 ? R.heat.read : waves ? R.wave.read : R.pres.read);
     f1('uAuxK', vw === 6 ? 1 : waves ? 1.5 / (R.simH * R.simH) : 1.5 / R.simH); }
   f1('uHide', !P_.mInk || vw === 4 ? 1 : 0);
-  f1('uShowScale', tone ? P_.showScale : 1); f1('uShowOffset', tone ? P_.showOffset : 0); f1('uShowGamma', tone ? P_.showGamma : 1);
+  f1('uShowScale', tone ? P_.showScale : 1); f1('uShowOffset', tone ? P_.showOffset : 0); f1('uShowGamma', tone ? P_.showGamma : 1); f1('uShowSoft', tone ? P_.showSoft : 0);
   f1('uBright', tone ? P_.bright : 1); f1('uContrast', tone ? P_.contrast : 1); f1('uSat', tone ? P_.sat : 1);
   f1('uHue', tone ? P_.hue * RAD : 0); f1('uSpeedAmt', tone ? P_.speedAmt : 0); col('uSpeedCol', P_.speedCol);
   f1('uGradAmt', P_.mGrad ? P_.gradAmt : 0); i1('uGradMode', P_.gradMode | 0); i1('uGradSrc', P_.gradSrc | 0); f1('uGradInv', P_.gradInv ? 1 : 0);
