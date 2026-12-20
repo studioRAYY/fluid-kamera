@@ -43,8 +43,11 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; align-items: start; }
   .row { min-width: 0; --fill: var(--accent); }
   .row.wide { grid-column: 1 / -1; }
-  .row label { display: flex; justify-content: space-between; align-items: center; gap: 6px; color: #c3c8d0; }
-  .row label > span:first-child, .row label > .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row label { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; color: #c3c8d0; }
+  /* lange Bezeichnungen umbrechen statt abschneiden; Regler einer Zeile stehen trotzdem auf gleicher Höhe (unten bündig) */
+  .row label > span:first-child, .row label > .name { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; hyphens: auto; line-height: 1.25; }
+  .row:not(.wide):not(.pv) { display: flex; flex-direction: column; justify-content: flex-end; }
+  .row select { max-width: 100%; text-overflow: ellipsis; }
   .row output { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .row.crazy { --fill: var(--crazy); }
   .row.crazy output, .row.crazy .name { color: var(--crazy); }
@@ -131,6 +134,7 @@
   .env .mini { display: flex; align-items: center; gap: 8px; }
   .env .mini span { width: 40px; color: var(--dim); font-size: 12px; flex: none; }
   .env .mini input { margin: 6px 0; }
+  .env select { grid-column: 1 / -1; }
   .padbtn { display: block; margin: 6px auto 0; font-size: 12px; padding: 3px 8px; }
   .padbtn.back { background: #4a3413; border-color: #e0a04d; }
   canvas.quadprev { width: 100%; aspect-ratio: 16 / 9; display: block; margin-top: 6px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; }
@@ -829,7 +833,10 @@ const GROUPS = [
     L_('Aussehen'),
     S_('pMix', 'Partikel untereinander', [['add', 'Addieren (Licht – viele werden hell bis weiß)'], ['avg', 'Durchmischen mit Transparenz (Farben bleiben)'],
       ['max', 'Hellstes bleibt (Maximum)']], 'add'),
-    S_('pStyle', 'Form', [['0', 'Punkt'], ['1', 'Rauch (weich)'], ['2', 'Glitzer (Stern)']], '0'),
+    S_('pStyle', 'Form', [['0', 'Punkt (weich)'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
+      ['7', 'Funke (sechs Strahlen)'], ['5', 'Ring'], ['15', 'Blase'], ['6', 'Stern'], ['8', 'Herz'], ['14', 'Blüte'], ['13', 'Tropfen (Spitze nach hinten)'],
+      ['9', 'Raute'], ['10', 'Quadrat'], ['11', 'Dreieck'], ['12', 'Sechseck']], '0'),
+    S_('pRot', 'Ausrichtung der Form', [['dir', 'In Flugrichtung'], ['up', 'Aufrecht'], ['rnd', 'Zufällig je Partikel'], ['spin', 'Drehen sich']], 'dir'),
     N_('pSize', 'Größe', 0.5, 80, 0.5, 1.9, 3.1, ' px', 1),
     R_('pAlpha', 'Deckkraft', 0, 2, 0.005, 0.35, '', 3),
     R_('pSpdSize', 'Größe nach Tempo', 0, 5, 0.01, 0, '', 2, true),
@@ -925,13 +932,23 @@ const GROUPS = [
     R_('elMask', 'Person schiebt weg (− zieht an)', -2, 2, 0.01, 0),
     R_('elJit', 'Unruhe', 0, 1, 0.01, 0.03),
     L_('Aussehen'),
-    S_('elLook', 'Darstellung', [['drop', 'Tropfen (fließen ineinander)'], ['dot', 'Punkte'], ['glow', 'Leuchtpunkte (addieren sich)'], ['ring', 'Blasen (Ringe)']], 'drop'),
-    R_('elSize', 'Größe', 1, 80, 0.5, 12, ' px', 1),
+    S_('elLook', 'Darstellung', [['drop', 'Tropfen (fließen ineinander)'], ['dot', 'Punkte'], ['glow', 'Leuchtpunkte (addieren sich)'], ['ring', 'Blasen (Ringe)'],
+      ...[['0', 'Punkt (weich)'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
+      ['7', 'Funke (sechs Strahlen)'], ['5', 'Ring'], ['15', 'Blase'], ['6', 'Stern'], ['8', 'Herz'], ['14', 'Blüte'], ['13', 'Tropfen (Spitze nach hinten)'],
+      ['9', 'Raute'], ['10', 'Quadrat'], ['11', 'Dreieck'], ['12', 'Sechseck']].map(([v, n]) => ['s' + v, 'Form: ' + n])], 'drop'),
+    S_('elRot', 'Ausrichtung der Form', [['rnd', 'Zufällig je Element'], ['up', 'Aufrecht'], ['dir', 'In Bewegungsrichtung']], 'rnd'),
+    N_('elSize', 'Größe (von – bis)', 1, 80, 0.5, 9, 15, ' px', 1),
     R_('elThr', 'Tropfen: Oberfläche (höher = kleinere, getrenntere Tropfen)', 0.1, 3, 0.01, 0.8),
     R_('elSoft', 'Tropfen: weiche Kante', 0, 1, 0.01, 0.15),
     S_('elCol', 'Farbe', [['film', 'Schillernd wie ein Ölfilm'], ['pal', 'Harmonie-Farben (je Element)'], ['one', 'Eine Farbe'],
-      ['speed', 'Nach Tempo (Verlauf der Tinte)'], ['cam', 'Farbe des Kamerabilds']], 'film'),
+      ['camtint', 'Eigene Farbe, gemischt mit Kamerabild'], ['cam', 'Farbe des Kamerabilds an der Stelle'], ['fluid', 'Farbe des Fluids an der Stelle'],
+      ['speed', 'Gradient nach Tempo'], ['gbright', 'Gradient nach Helligkeit des Videos'], ['gdir', 'Farbkreis nach Bewegungsrichtung'],
+      ['grnd', 'Gradient: je Element eine zufällige Stelle'], ['gcent', 'Gradient nach Abstand zur Bildmitte'], ['gy', 'Gradient nach Höhe im Bild'], ['gx', 'Gradient nach Breite im Bild']], 'film'),
     K_('elColor', 'Eigene Farbe', '#d8dce4'),
+    R_('elImg', 'Anteil Kamerabild', 0, 1, 0.01, 0.5),
+    S_('elGradSrc', 'Welcher Gradient', [['0', 'Der von der Tinte'], ['1', 'Eigener Dauerpartikel-Gradient'], ...HARM_GRADS], '0'),
+    G_('elGrad', 'Dauerpartikel-Gradient', gradOf('Neon Türkis-Blau-Magenta')),
+    R_('elColGain', 'Farbe: Helligkeit', 0, 4, 0.01, 1),
     R_('elFilm', 'Schillern: Farbringe', 0.2, 8, 0.05, 2),
     R_('elShine', 'Glanz und Wölbung', 0, 1.5, 0.01, 0.7),
     R_('elBright', 'Helligkeit', 0, 3, 0.01, 1),
@@ -1425,7 +1442,8 @@ function rebuildGradTex() {           // beide Gradienten: Tinte und Partikel (e
   if (ink && ink2) build2D(grad2DTex, gradPixels(ink), gradPixels(ink2));
   if (part && params.pGrad2) build2D(pGrad2DTex, gradPixels(part), gradPixels(params.pGrad2));
   const tg = params.tPal && params.tPal !== 'own' ? harmStops(params.tPal) : params.tGrad;
-  for (const [stops, t] of [[ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex]]) {
+  const elg = params.elGradSrc && params.elGradSrc[0] === 'h' ? harmStops(params.elGradSrc) : params.elGrad;
+  for (const [stops, t] of [[ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex], [elg, typeof elGradTex === 'undefined' ? null : elGradTex]]) {
     if (!stops || !t) continue;
     const cv = rebuildGradTex.cv || (rebuildGradTex.cv = document.createElement('canvas'));
     cv.width = 256; cv.height = 1;
@@ -1999,7 +2017,10 @@ const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
 const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol === 'freq';
 const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmodi, die einen Gradienten nutzen
+const EL_GRADM = ['speed', 'gbright', 'grnd', 'gcent', 'gy', 'gx'];
 const RELEVANT = {
+  elRot: p => /^s/.test(p.elLook), pRot: p => !['0', '1', '4', '3'].includes(p.pStyle),
+  elImg: p => p.elCol === 'camtint', elGradSrc: p => EL_GRADM.includes(p.elCol), elGrad: p => EL_GRADM.includes(p.elCol) && p.elGradSrc === '1',
   addMode: p => p.add > 0, addCap: p => p.add > 0, compCap: p => p.compress > 0,
   pAbsorb: p => p.pColHold === 'absorb', pEnvHold: p => p.pColHold === 'blend',
   lutGrad: p => p.lutKind === 'gmap', lutGradKeep: p => p.lutKind === 'gmap',
@@ -2053,7 +2074,7 @@ const RELEVANT = {
   elShine: p => p.elLook === 'drop', lutDuoA: p => p.lutKind === 'duo', lutDuoB: p => p.lutKind === 'duo', bLutFile: p => p.lutKind === 'file',
   lutAmt: p => p.lutKind !== 'none',
   instPitch: p => p.instDev === 'led', bInstPhoto: p => p.instScene === 'photo', instSurf: p => p.instScene === 'photo', instMap: p => p.instScene === 'photo',
-  instGX: p => p.instTX > 1, instGY: p => p.instTY > 1, instDiff: p => p.instDev === 'box', instDepth: p => p.instDev === 'box', outPixN: p => p.outPix, elColor: p => p.elCol === 'one', elFilm: p => p.elCol === 'film',
+  instGX: p => p.instTX > 1, instGY: p => p.instTY > 1, instDiff: p => p.instDev === 'box', instDepth: p => p.instDev === 'box', outPixN: p => p.outPix, elColor: p => p.elCol === 'one' || p.elCol === 'camtint', elFilm: p => p.elCol === 'film',
   pGradSrc: p => P_GRADM.includes(p.pColMode),
   pGrad: p => P_GRADM.includes(p.pColMode) && p.pGradSrc === '1',
   pSpdMax: p => p.pColMode === '2' || p.pColMode === '5',
@@ -2151,7 +2172,7 @@ function onChange(id) {
   if (id.startsWith('harm')) updatePalette();
   if (id === 'srcKind') { applySource(params.srcKind, true); refreshPreviews(); }
   if (id === 'view') refreshPreviews();
-  if (id === 'gradPal' || id === 'grad2Pal' || id === 'pGradSrc' || id === 'tPal') rebuildGradTex();
+  if (id === 'gradPal' || id === 'grad2Pal' || id === 'pGradSrc' || id === 'tPal' || id === 'elGradSrc') rebuildGradTex();
   if (['mTime', 'tLayers', 'tRes', 'tSrc', 'tIn', 'tDir'].includes(id)) timeClear = true;
   if (id === 'simRes' || id === 'dyeRes' || id === 'flowRes') alloc();
   if (id === 'pCount' || id === 'mPart') allocParticles();
@@ -3546,7 +3567,7 @@ void main(){
 }`,
   // Elemente bewegen: Strömung + Abstoßen (Druck aus der Dichte, ~n²) + Zusammenhalt (weite Dichte) + Platz + Person
   elUpdate: `uniform sampler2D uState, uVel, uRepF, uCohF; uniform vec2 uVelTexel, uRepT, uCohT;
-uniform float uDt, uAsp, uFollow, uKRep, uRRep, uKCoh, uRCoh, uTear, uHome, uMaskK, uJit, uF0Rep, uF0Coh, uSeed; uniform int uBound, uMaskSel;
+uniform float uDt, uAsp, uFollow, uKRep, uRRep, uKCoh, uRCoh, uTear, uHome, uMaskK, uJit, uF0Rep, uF0Coh, uSeed, uTJ; uniform int uBound, uMaskSel;
 vec2 gradF(sampler2D t, vec2 p, vec2 tx){      // Steigung in Bildhöhen-Einheiten
   vec2 sz = 1./tx;                                // bikubisch gelesen: glatte Steigung, keine Gitter-Bahnen
   return vec2(texBicubic(t, p + vec2(tx.x,0.), sz).r - texBicubic(t, p - vec2(tx.x,0.), sz).r, texBicubic(t, p + vec2(0.,tx.y), sz).r - texBicubic(t, p - vec2(0.,tx.y), sz).r)
@@ -3573,7 +3594,11 @@ void main(){
     }
     v -= uMaskK*0.8*g;
   }
-  if(uJit > 0.) v += uJit*uRRep*12.*(vec2(h21(vUv*917.3 + uSeed), h21(vUv*331.7 - uSeed)) - 0.5);
+  if(uJit > 0.){                                // Unruhe: zufällige Richtung, die sich weich über ~¼ s ändert (kein Zittern von Bild zu Bild)
+    float tj = uTJ*4., i0 = mod(floor(tj), 997.), fr = smoothstep(0., 1., fract(tj));
+    vec2 n0 = vec2(h21(vUv*917.3 + i0*0.731), h21(vUv*331.7 - i0*0.517)), n1 = vec2(h21(vUv*917.3 + (i0 + 1.)*0.731), h21(vUv*331.7 - (i0 + 1.)*0.517));
+    v += uJit*uRRep*12.*0.35*(mix(n0, n1, fr) - 0.5)*2.;
+  }
   float vm = length(v)*uDt, lim = 0.5*uRRep;                            // Eigenbewegung je Schritt begrenzen (stabil)
   if(vm > lim) v *= lim/vm;
   p += (v + fl*uFollow)*uDt/vec2(uAsp, 1.);
@@ -4214,6 +4239,8 @@ uniform int uBranchT; uniform float uBrSize, uBrBright;
 uniform float uSpace, uFog, uTrailLife; uniform vec2 uSpaceR;
 uniform float uTempBright, uTempGain, uFrameDt, uSpdRef, uSpdSize, uSpdBright, uSpdStretch;
 out vec3 vStr;                      // Flugrichtung auf dem Bildschirm und Streckung
+out float vRot;                     // Drehung der Form
+uniform int uRotMode;
 vec4 inputAtL(int sel, vec2 uv){
   vec4 f = textureLod(uFrame, uv, 0.);
   float d = uHasDepth==1 ? textureLod(uFrameD, uv, 0.).r : dot(f.rgb, vec3(0.299,0.587,0.114));
@@ -4393,6 +4420,12 @@ void main(){
     vStr = vec3(normalize(dsc), e);
     gl_PointSize *= e;
   }
+  // Ausrichtung der Form: aufrecht, in Flugrichtung, zufällig oder sich drehend
+  { vec2 fd = length(dsc) > 1e-7 ? dsc : vv;
+    vRot = uRotMode==1 ? (length(fd) > 1e-7 ? atan(fd.y, fd.x) : rnd*6.2831853) : uRotMode==2 ? rnd*6.2831853
+         : uRotMode==3 ? rnd*6.2831853 + uTime*(0.6 + 1.8*rnd2)*(rnd2 > 0.5 ? 1. : -1.) : 0.; }
+  // sehr kleine Punkte flackern beim Wandern über das Pixelraster: mindestens 3 px groß zeichnen, Deckung entsprechend kleiner
+  if(gl_PointSize < 3.){ vCol.a *= gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }
 }`;
 // Vorwärts-Advektion: jede Zelle wird als Punkt an ihr Ziel gezeichnet und auf die 4 Nachbarpixel verteilt
 // (addierend). Dadurch bleibt die Menge exakt erhalten; wo die Strömung zusammenläuft, staut sich der Inhalt.
@@ -4445,12 +4478,59 @@ in vec4 vVal; in vec2 vPix; flat in vec2 vR; out vec4 o;
 vec2 B2(vec2 t){ vec2 a = abs(t); return mix(0.5*(1.5-a)*(1.5-a)*step(a, vec2(1.5)), 0.75 - a*a, step(a, vec2(0.5))); }
 void main(){ vec2 w = B2((gl_FragCoord.xy - vPix)/vR); o = vVal*w.x*w.y; }`;
 
+// Formen für Partikel und Dauerpartikel: q in [-0.5, 0.5] (y nach unten), Ergebnis x = Deckung, y = Schattierung, z = Glanz
+const SHAPES_GLSL = `
+float sdStar(vec2 p, float r, int n, float m){
+  float an = 3.141593/float(n), en = 3.141593/m; vec2 acs = vec2(cos(an), sin(an)), ecs = vec2(cos(en), sin(en));
+  float bn = mod(atan(p.x, p.y), 2.*an) - an; p = length(p)*vec2(cos(bn), abs(sin(bn)));
+  p -= r*acs; p += ecs*clamp(-dot(p, ecs), 0., r*acs.y/ecs.y); return length(p)*sign(p.x); }
+float sdHeart(vec2 p){ p.x = abs(p.x);
+  if(p.y + p.x > 1.) return length(p - vec2(0.25, 0.75)) - 0.35355339;
+  return sqrt(min(dot(p - vec2(0., 1.), p - vec2(0., 1.)), dot(p - 0.5*max(p.x + p.y, 0.), p - 0.5*max(p.x + p.y, 0.))))*sign(p.x - p.y); }
+float sdRhombus(vec2 p, vec2 b){ p = abs(p); float h = clamp(((b.x - 2.*p.x)*b.x - (b.y - 2.*p.y)*b.y)/dot(b, b), -1., 1.);
+  return length(p - 0.5*b*vec2(1. - h, 1. + h))*sign(p.x*b.y + p.y*b.x - b.x*b.y); }
+float sdBoxR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+float sdTri(vec2 p, float r){ const float k = 1.7320508; p.x = abs(p.x) - r; p.y = p.y + r/k;
+  if(p.x + k*p.y > 0.) p = vec2(p.x - k*p.y, -k*p.x - p.y)/2.; p.x -= clamp(p.x, -2.*r, 0.); return -length(p)*sign(p.y); }
+float sdHex(vec2 p, float r){ const vec3 k = vec3(-0.866025404, 0.5, 0.577350269); p = abs(p); p -= 2.*min(dot(k.xy, p), 0.)*k.xy;
+  p -= vec2(clamp(p.x, -k.z*r, k.z*r), r); return length(p)*sign(p.y); }
+float sdEgg(vec2 p, float r1, float r2, float h){ p.x = abs(p.x); float b = (r1 - r2)/h, a = sqrt(1. - b*b), k = dot(p, vec2(-b, a));
+  if(k < 0.) return length(p) - r1; if(k > a*h) return length(p - vec2(0., h)) - r2; return dot(p, vec2(a, b)) - r1; }
+vec3 shapeA(vec2 q, int st){
+  float d = length(q);
+  if(st==1){ float a = 1. - clamp(d*2., 0., 1.); return vec3(a*a, 1., 0.); }                                  // Rauch
+  if(st==2){ float k = max(0., 1. - d*2.); return vec3(k*k*k + (exp(-abs(q.x)*45.) + exp(-abs(q.y)*45.))*k*0.8, 1., 0.); }  // Glitzer
+  if(st==4){ float k = max(0., 1. - d*2.); return vec3(exp(-d*d*60.)*1.2 + 0.35*k*k, 1., 0.); }               // Glühen
+  if(st==7){ float k = max(0., 1. - d*2.), r = 0.;                                                             // Funke (sechs Strahlen)
+    for(int i = 0; i < 3; i++){ float an = float(i)*1.0471976; r += exp(-abs(dot(q, vec2(-sin(an), cos(an))))*60.); }
+    return vec3(k*k*k*1.2 + r*k*0.6, 1., 0.); }
+  if(st==15){ float dd = d*2.; vec2 hq = q - vec2(-0.17, -0.17);                                               // Blase
+    float a = exp(-pow((dd - 0.82)/0.09, 2.))*0.9 + 0.06*step(dd, 0.8) + 0.8*exp(-dot(hq, hq)*260.); return vec3(a*step(dd, 1.), 1., 0.); }
+  float sd; vec3 res = vec3(0., 1., 0.);
+  if(st==3){ sd = d - 0.45; vec2 pq = q/0.45; float z = sqrt(max(0., 1. - dot(pq, pq)));                    // Kugel mit Glanzpunkt
+    vec3 n = vec3(pq.x, -pq.y, z), L = normalize(vec3(-0.5, 0.6, 0.8));
+    res.y = 0.25 + 0.85*max(dot(n, L), 0.); res.z = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 24.)*0.8; }
+  else if(st==5) sd = abs(d - 0.37) - 0.065;                                     // Ring
+  else if(st==6) sd = sdStar(vec2(q.x, -q.y), 0.48, 5, 2.6);                      // Stern
+  else if(st==8) sd = sdHeart(vec2(q.x, -q.y)*1.2 + vec2(0., 0.55))/1.2;          // Herz
+  else if(st==9) sd = sdRhombus(q, vec2(0.32, 0.47));                            // Raute
+  else if(st==10) sd = sdBoxR(q, vec2(0.39), 0.09);                              // Quadrat
+  else if(st==11) sd = sdTri(vec2(q.x, -q.y + 0.08), 0.43);                      // Dreieck
+  else if(st==12) sd = sdHex(q, 0.42);                                           // Sechseck
+  else if(st==13) sd = sdEgg(vec2(q.y, 0.15 - q.x), 0.27, 0.02, 0.55);          // Tropfen: Spitze nach hinten
+  else if(st==14){ float an = atan(q.y, q.x); sd = (d - (0.3 + 0.15*cos(5.*an)))*0.75; res.y = 0.7 + 0.3*smoothstep(0.03, 0.18, d); }   // Blüte
+  else { return vec3(smoothstep(0.5, 0.15, d), 1., 0.); }                         // Punkt (weich)
+  float fw = max(fwidth(sd), 1e-4);
+  res.x = clamp(0.5 - sd/fw, 0., 1.);                                            // Kante über eine Pixelbreite geglättet
+  return res;
+}
+`;
 // Elemente (Dauerpartikel): Punkte verteilen (für die Dichtefelder), als Tropfen-Feld oder als Punkte zeichnen
 const VS_EL = `
 precision highp float; precision highp sampler2D;
 uniform sampler2D uState, uFrame, uFrameD, uVel, uGrad; uniform int uN, uColMode, uHasDepth, uAlive; uniform vec3 uInCol, uCol, uPal[4];
-uniform float uPS, uSpdK, uBright; uniform vec2 uTgt, uVelTexel;
-out vec2 vC; out vec4 vCol;
+uniform float uPS, uSpdK, uBright, uPSK, uImgK, uColGain, uAsp; uniform vec2 uTgt, uVelTexel, uPSR; uniform sampler2D uDye; uniform int uRotM;
+out vec2 vC; out vec4 vCol; out float vSig, vRot;
 float hh(float n){ return fract(sin(n*12.9898)*43758.5453); }
 vec3 hsv2rgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(0., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 void main(){
@@ -4462,31 +4542,63 @@ void main(){
   gl_PointSize = uPS;
   vC = uv*uTgt;
   float k = float(id);
+  float sz = mix(uPSR.x, uPSR.y, hh(k*1.37 + 5.1));       // Größe je Element fest im Bereich von – bis
+#if defined(FIELD)
+  vSig = max(0.6, sz*0.2); gl_PointSize = min(128., ceil(vSig*6.) + 1.);
+#elif !defined(SPLAT)
+  if(uPSR.y > 0.) gl_PointSize = max(1., sz*uPSK);
+#endif
+  float aMin = 1.;
+#if !defined(SPLAT) && !defined(FIELD)
+  if(gl_PointSize < 3.){ aMin = gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }   // kleine Punkte flackern sonst am Pixelraster
+  { vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y);
+    vRot = uRotM==0 ? hh(k*3.17 + 1.3)*6.2831853 : uRotM==2 && length(v) > 1e-6 ? atan(v.y, v.x) : 0.; }
+#endif
   vec3 c = vec3(1.);
 #ifndef SPLAT
   if(uColMode==0) c = hsv2rgb(vec3(hh(k), 0.55, 1.));                                    // Ölfilm (Punkte: je Element ein Farbton)
   else if(uColMode==1) c = uPal[int(hh(k+3.7)*3.999)];
   else if(uColMode==2) c = uCol;
-  else if(uColMode==3){ vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y)*uVelTexel.y;
-    c = textureLod(uGrad, vec2(clamp(length(v)*uSpdK, 0., 1.)*(255./256.)+0.5/256., 0.5), 0.).rgb; }
-  else c = textureLod(uFrame, uv, 0.).rgb;
+  else {
+    vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y)*uVelTexel.y;
+    vec3 fr = textureLod(uFrame, uv, 0.).rgb;
+    float g = -1.;                                                        // Stelle im Gradienten (falls ein Gradient-Modus)
+    if(uColMode==3) g = length(v)*uSpdK;                                  // Tempo
+    else if(uColMode==4) c = fr;                                          // Kamerabild
+    else if(uColMode==5) c = mix(uCol, fr*1.5, uImgK);                    // eigene Farbe + Kamerabild
+    else if(uColMode==6) c = min(textureLod(uDye, uv, 0.).rgb, 2.);       // Fluid an der Stelle
+    else if(uColMode==7) g = dot(fr, vec3(0.299,0.587,0.114));            // Helligkeit des Videos
+    else if(uColMode==8) c = length(v) < 1e-6 ? vec3(0.5) : hsv2rgb(vec3(atan(v.y, v.x)/6.2831853 + 0.5, 0.85, 0.35 + 0.65*clamp(length(v)*uSpdK, 0., 1.)));
+    else if(uColMode==9) g = hh(k*2.31 + 0.7);                            // zufällig je Element
+    else if(uColMode==10) g = length((uv - 0.5)*vec2(uAsp, 1.))*1.6;      // Abstand zur Mitte
+    else if(uColMode==11) g = uv.y;
+    else if(uColMode==12) g = uv.x;
+    if(g >= 0.) c = textureLod(uGrad, vec2(clamp(g, 0., 1.)*(255./256.)+0.5/256., 0.5), 0.).rgb;
+    c *= uColGain;
+  }
   c *= uBright;
 #endif
-  vCol = vec4(c, 1.);
+  vCol = vec4(c, aMin);
 }`;
 const FS_EL = `
 precision highp float;
 uniform float uSig; uniform int uLook;
-in vec2 vC; in vec4 vCol; out vec4 o;
+in vec2 vC; in vec4 vCol; in float vSig, vRot; out vec4 o;
+${SHAPES_GLSL}
 void main(){
 #ifdef SPLAT
   vec2 d = abs(gl_FragCoord.xy - vC);                       // Zeltfunktion: Summe der Gewichte genau 1
   o = vec4(max(0., 1.-d.x)*max(0., 1.-d.y), 0., 0., 0.);
 #elif defined(FIELD)
-  float r2 = dot(gl_FragCoord.xy - vC, gl_FragCoord.xy - vC)/(uSig*uSig);
+  float r2 = dot(gl_FragCoord.xy - vC, gl_FragCoord.xy - vC)/(vSig*vSig);
   float w = r2 < 9. ? exp(-0.5*r2) : 0.;
   o = vec4(w, vCol.rgb*w);
 #else
+  if(uLook >= 10){                              // Formen wie bei den Partikeln
+    vec2 q = gl_PointCoord - 0.5; if(vRot != 0.){ vec2 dir = vec2(cos(vRot), -sin(vRot)); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); }
+    vec3 sh = shapeA(q, uLook - 10); float a2 = sh.x*vCol.a;
+    o = vec4((vCol.rgb*sh.y + sh.z)*a2, a2); return;
+  }
   float d = length(gl_PointCoord - 0.5)*2.;
   float a = uLook==2 ? exp(-d*d*4.)*(1.-d) : smoothstep(1., 0.6, d);
   if(uLook==3){                 // Blase: dünner Ring mit Lichtpunkt, innen fast durchsichtig
@@ -4494,7 +4606,7 @@ void main(){
     a = exp(-pow((d - 0.82)/0.09, 2.))*0.9 + 0.06*step(d, 0.8) + 0.8*exp(-dot(q - vec2(-0.17, -0.17), q - vec2(-0.17, -0.17))*260.);
     a *= step(d, 1.);
   }
-  a = max(a, 0.);
+  a = max(a, 0.)*vCol.a;
   o = vec4(vCol.rgb*a, uLook==2 ? 0. : a);
 #endif
 }`;
@@ -4502,7 +4614,8 @@ void main(){
 const FS_PARTICLE = `
 precision highp float;
 uniform int uStyle;
-in vec4 vCol; in vec3 vStr; out vec4 o;
+in vec4 vCol; in vec3 vStr; in float vRot; out vec4 o;
+${SHAPES_GLSL}
 void main(){
 #ifdef COLPASS
   o = vCol; return;
@@ -4512,12 +4625,10 @@ void main(){
 #else
   vec2 q = gl_PointCoord-0.5;
   if(vStr.z > 1.001){ vec2 dir = vec2(vStr.x, -vStr.y); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))*vStr.z); }   // quer zur Flugrichtung gestaucht
-  float d = length(q), a;
-  if(uStyle==1){ a = 1.-clamp(d*2.,0.,1.); a *= a; }                                   // Rauch: sehr weich
-  else if(uStyle==2){ float k = max(0.,1.-d*2.);                                        // Glitzer: Kern + Strahlenkreuz
-    a = k*k*k + (exp(-abs(q.x)*45.) + exp(-abs(q.y)*45.))*k*0.8; }
-  else a = smoothstep(0.5,0.15,d);
-  o = vec4(vCol.rgb*vCol.a*a, vCol.a*a);     // Alpha = Deckung (für „Durchmischen“)
+  else if(vRot != 0.){ vec2 dir = vec2(cos(vRot), -sin(vRot)); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); }
+  vec3 sh = shapeA(q, uStyle);
+  float a = sh.x;
+  o = vec4((vCol.rgb*sh.y + sh.z)*vCol.a*a, vCol.a*a);     // Alpha = Deckung (für „Durchmischen“)
 #endif
 }`;
 
@@ -4643,6 +4754,7 @@ const EL_KINDS = {
   swarm: { elCount: '128', elRep: 1.4, elRad: 1.4, elCoh: 0.6, elCohR: 5, elTear: 1, elHome: 0, elJit: 0.04, elLook: 'glow', elSize: 3, elCol: 'pal' },
 };
 const EL_KIND_KEYS = ['elRep', 'elRad', 'elCoh', 'elCohR', 'elTear', 'elLook', 'elSize', 'elThr', 'elSoft', 'elCol', 'elFilm', 'elShine'];
+const EL_COLS = ['film', 'pal', 'one', 'speed', 'cam', 'camtint', 'fluid', 'gbright', 'gdir', 'grnd', 'gcent', 'gy', 'gx'];
 function elApplyKind(k) {
   const v = EL_KINDS[k]; if (!v) return;
   elApplying = true;
@@ -4665,6 +4777,7 @@ const gradTex = makeTex(0);         // Gradient für die Einfärbung
 const grad2DTex = makeTex(0);       // zwei Verläufe überblendet (mehrdimensional färben): Tinte
 const pGrad2DTex = makeTex(0);      // … und Partikel
 const pGradTex = makeTex(0);        // eigener Gradient der Partikel
+const elGradTex = makeTex(0);       // eigener Gradient der Dauerpartikel
 var tGradTex = makeTex(0);          // Verlauf nach Alter im Zeit-Raum
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 gl.bindTexture(gl.TEXTURE_2D, bgTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
@@ -4965,6 +5078,9 @@ $('file').addEventListener('change', async e => {
 // ---------------------------------------------------------------- Bedienung
 
 buildUI();
+// volle Bezeichnung auch als Hinweis beim Darüberfahren (Auswahllisten zeigen sonst nur den Anfang)
+document.querySelectorAll('.row label .name, .row label > span:first-child').forEach(n => { if (!n.title) n.title = n.textContent; });
+document.querySelectorAll('.row select').forEach(sel => { const upd = () => { const o = sel.options[sel.selectedIndex]; sel.title = o ? o.textContent : ''; }; upd(); sel.addEventListener('change', upd); });
 // Verlaufs-Map im Farb-Look: Gradienten nach Gruppen
 if (controls.lutGrad && controls.lutGrad.el) {
   const el = controls.lutGrad.el, v = el.value;
@@ -6076,7 +6192,7 @@ function elField(name, H) {             // Dichtefeld mit H Zeilen (Weichzeichnu
 function elSplat(dst, stateTex = EL.state.read, n = EL.n, alive = false) {   // Punkte als Zählung (Zeltfunktion) in dst, dann weichzeichnen
   const N = n * n;
   bindTarget(dst); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-  use(P.elSplat); tex('uState', stateTex); i1('uN', n); i1('uAlive', alive ? 1 : 0); f1('uPS', 3); f2('uTgt', dst.w, dst.h);
+  use(P.elSplat); tex('uState', stateTex); i1('uN', n); i1('uAlive', alive ? 1 : 0); f1('uPS', 3); f2('uPSR', 0, 0); f2('uTgt', dst.w, dst.h);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(vaoEmpty);
   gl.drawArrays(gl.POINTS, 0, N);
   gl.bindVertexArray(vaoQuad); gl.disable(gl.BLEND);
@@ -6107,23 +6223,24 @@ function elStep(dt, now) {
   f2('uVelTexel', 1 / R.simW, 1 / R.simH); f2('uRepT', 1 / fRep.w, 1 / fRep.h); f2('uCohT', fCoh ? 1 / fCoh.w : 1, fCoh ? 1 / fCoh.h : 1);
   f1('uDt', Math.min(dt, 1 / 20)); f1('uAsp', R.aspect); f1('uFollow', params.elFollow);
   f1('uKRep', params.elRep); f1('uRRep', rRep); f1('uKCoh', params.elCoh); f1('uRCoh', rCoh); f1('uTear', params.elTear);
-  f1('uHome', params.elHome); f1('uMaskK', params.elMask); f1('uJit', params.elJit);
+  f1('uHome', params.elHome); f1('uMaskK', params.elMask); f1('uJit', params.elJit); f1('uTJ', now % 10000);
   f1('uF0Rep', fRep.w * fRep.h / N); f1('uF0Coh', fCoh ? fCoh.w * fCoh.h / N : 0); f1('uSeed', now % 97); i1('uBound', params.bound | 0);
   draw(EL.state.write); EL.state.swap();
   // zeichnen
-  const look = params.elLook, colMode = ['film', 'pal', 'one', 'speed', 'cam'].indexOf(params.elCol);
+  const look = params.elLook, colMode = Math.max(0, EL_COLS.indexOf(params.elCol));
   const pal = palette();
   const setCol = () => {
     tex('uState', EL.state.read); i1('uN', n); i1('uColMode', colMode); col('uCol', params.elColor);
     gl.uniform3fv(cur.u['uPal[0]'], [].concat(...pal.cols.slice(0, 4)));
-    tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH); tex('uGrad', gradTex); f1('uSpdK', 2.5);
+    tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH); tex('uGrad', params.elGradSrc === '0' ? gradTex : elGradTex); f1('uSpdK', 2.5);
+    tex('uDye', R.dye.read); f1('uImgK', params.elImg); f1('uColGain', params.elColGain); f1('uAsp', R.aspect);
     bindInput('uInSel', '0');
   };
   if (look === 'drop') {
     if (!R.elF || R.elF.w !== R.dyeW >> 1 || R.elF.h !== R.dyeH >> 1) { free(R.elF); R.elF = target(R.dyeW >> 1, R.dyeH >> 1); }
-    const sig = Math.max(0.6, params.elSize * 0.5 / 2.5);
+    const ES = params.elSize, sig = Math.max(0.6, (ES.lo + ES.hi) * 0.5 * 0.5 / 2.5);   // mittlere Weite (für die Schattierung)
     bindTarget(R.elF); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    use(P.elField); setCol(); f1('uBright', 1); f1('uSig', sig); f1('uPS', Math.min(128, Math.ceil(sig * 6) + 1)); f2('uTgt', R.elF.w, R.elF.h);
+    use(P.elField); setCol(); f1('uBright', 1); f1('uSig', sig); f1('uPS', Math.min(128, Math.ceil(sig * 6) + 1)); f2('uPSR', ES.lo, ES.hi); f2('uTgt', R.elF.w, R.elF.h);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(vaoEmpty);
     gl.drawArrays(gl.POINTS, 0, N);
     gl.bindVertexArray(vaoQuad); gl.disable(gl.BLEND);
@@ -6133,8 +6250,10 @@ function elStep(dt, now) {
     draw(R.el);
   } else {
     bindTarget(R.el); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    use(P.elDot); setCol(); f1('uBright', params.elBright); i1('uLook', look === 'glow' ? 2 : look === 'ring' ? 3 : 1); f1('uPS', Math.max(1, params.elSize * (look === 'glow' ? 2 : 1))); f2('uTgt', R.el.w, R.el.h);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, look === 'glow' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vaoEmpty);
+    const shp = look[0] === 's' ? +look.slice(1) : -1, addLook = look === 'glow' || [1, 2, 4, 7].includes(shp);
+    use(P.elDot); setCol(); f1('uBright', params.elBright); i1('uLook', shp >= 0 ? 10 + shp : look === 'glow' ? 2 : look === 'ring' ? 3 : 1);
+    i1('uRotM', ['rnd', 'up', 'dir'].indexOf(params.elRot)); f1('uPS', Math.max(1, params.elSize.hi)); f2('uPSR', params.elSize.lo, params.elSize.hi); f1('uPSK', look === 'glow' ? 2 : 1); f2('uTgt', R.el.w, R.el.h);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, addLook ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vaoEmpty);
     gl.drawArrays(gl.POINTS, 0, N);
     gl.bindVertexArray(vaoQuad); gl.disable(gl.BLEND);
   }
@@ -7014,7 +7133,7 @@ function step(now) {
       f1('uSpdMax', params.pSpdMax); f1('uColG', params.pColG); f1('uColGain', params.pColGain); f1('uColScale', params.pColScale); f1('uColOff', params.pColOff);
       tex('uPrev', trail ? trail.state.write : PT.state.write);   // nach dem Tausch liegt dort der vorherige Zustand
       f1('uFrameDt', dt); f1('uSpdRef', params.pSpdRef); f1('uSpdSize', params.pSpdSize); f1('uSpdBright', params.pSpdBright); f1('uSpdStretch', params.pSpdStretch);
-      i1('uN', trail ? trail.n : PT.n); i1('uColMode', params.pColMode | 0); i1('uStyle', params.pStyle | 0);
+      i1('uN', trail ? trail.n : PT.n); i1('uColMode', params.pColMode | 0); i1('uStyle', params.pStyle | 0); i1('uRotMode', ['up', 'dir', 'rnd', 'spin'].indexOf(params.pRot));
       { const k = R.dyeH / 720 * (trail ? params.pTrailSize : 1); f2('uSizeR', params.pSize.lo * k, params.pSize.hi * k); } f1('uAlpha', params.pAlpha * gain * (trail ? params.pTrailAlpha : 1)); f1('uImg', params.pImg);
       env('uEnvA', params.pEnvA); env('uEnvS', params.pEnvS); env('uEnvV', params.pEnvV); env('uEnvSt', params.pEnvSt); f2('uDriftR', params.pDrift.lo, params.pDrift.hi);
       f1('uTwinkle', params.pTwinkle); f1('uTime', now % 1000); f1('uSimH', R.simH);
