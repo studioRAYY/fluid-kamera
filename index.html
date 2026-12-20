@@ -1045,6 +1045,9 @@ const GROUPS = [
     R_('pTempBright', 'Helligkeit nach Wärme', 0, 1, 0.01, 0),
     R_('pTempGain', 'Leuchtkraft bei voller Wärme', 0, 8, 0.05, 2, '×'),
   ], null, false, 'mPart'],
+  ['Partikel 9 · Modulation (8 Plätze: Quelle → Kurve → Eigenschaft)', false, [
+    M_('pmods'),
+  ], null, false, 'mPart'],
   '§Dauerpartikel (Elemente – leben immer)',
   ['Dauerpartikel 1 · Entstehung (Vorlage, Anzahl, Verteilung)', false, [
     S_('elKind', 'Vorlage', [['free', '– frei eingestellt –'], ['oil', 'Öl auf Wasser (verschmelzen, zerreißen)'], ['merc', 'Quecksilber (schwere, glänzende Tropfen)'],
@@ -1131,6 +1134,9 @@ const GROUPS = [
     S_('elEchoTint', 'Echo einfärben', [['none', 'Nein (Farbe der Elemente)'], ['own', 'Eigene Farbe'], ...HARM_COLS], 'none'),
     K_('elEchoCol', 'Echo-Farbe', '#7fb0ff'),
   ], 'mElEcho', false, 'mEl'],
+  ['Dauerpartikel 6 · Modulation (8 Plätze: Quelle → Kurve → Eigenschaft)', false, [
+    M_('emods'),
+  ], null, false, 'mEl'],
   '§Belichtung & Zeit',
   ['Langzeitbelichtung (Light-Painting)', false, [
     ...[['Cam', 'Kamerabild', true], ['Fluid', 'Fluid (Tinte)', false], ['Part', 'Partikel', false], ['El', 'Dauerpartikel (Elemente)', false], ['Dl', 'Zeitversatz', false]]
@@ -1823,10 +1829,10 @@ function setControl(id, v) { setControl0(id, v); if (typeof MOD !== 'undefined' 
 function setControl0(id, v) {
   const c = controls[id]; if (!c) return;
   if (c.type === 'mods') {             // Verbindungen: die „bleibenden“ (Controller) gehen beim Presetwechsel nicht verloren
-    const nw = Array.isArray(v) ? clone(v) : [], keep = (params.mods || []).filter(m => m.keep && !nw.some(x => x.id === m.id && x.tgt === m.tgt));
-    const list = v === params.mods ? params.mods : [...keep, ...nw];
+    const nw = Array.isArray(v) ? clone(v) : [], keep = (params[id] || []).filter(m => m.keep && !nw.some(x => x.id === m.id && x.tgt === m.tgt));
+    const list = v === params[id] ? params[id] : [...keep, ...nw];
     list.forEach((m, i) => { if (!m.id) m.id = 1000 + i; delete m._meter; delete m._cv; delete m._draw; });
-    c.value = list; params.mods = list; if (c.render) c.render(); return;
+    c.value = list; params[id] = list; if (c.render) c.render(); return;
   }
   if (c.type === 'module') { c.value = !!v; params[id] = c.value; c.sync(); return; }
   if (c.type === 'gradient') {
@@ -2418,7 +2424,7 @@ function updateRelevance() {
 function getState(withSetup = false) {
   const o = {};
   for (const id in controls) if (withSetup ? id !== 'view' : !SETUP.has(id)) o[id] = clone(typeof MOD !== 'undefined' && id in MOD.base ? MOD.base[id] : params[id]);
-  if (o.mods) o.mods = o.mods.map(m => { const x = { ...m }; delete x._meter; delete x._cv; delete x._draw; delete x.open; return x; });
+  for (const k of ['mods', 'pmods', 'emods']) if (o[k]) o[k] = o[k].map(m => { const x = { ...m }; delete x._meter; delete x._cv; delete x._draw; delete x.open; return x; });
   return o;
 }
 let morph = null;      // laufende Überblendung zwischen zwei Einstellungen
@@ -2792,6 +2798,28 @@ int childSpawn(int idx, int W, vec4 ax, float dt, out vec4 ps, out vec4 pa){
   return hashF(pa.z, float(idx)) < uBrProb ? 1 : 2;
 }
 `;
+// Modulations-Plätze anwenden: Werte je Partikel aus zwei kleinen Bildern (je 4 Plätze), Ziel und Wirkung je Platz
+const PMA_GLSL = `
+uniform sampler2D uMS0, uMS1; uniform int uPMN; uniform ivec4 uPMI[8];
+float pmMul[13], pmAdd[13], pmSet[13];
+void pmRun(ivec2 tc){
+  for(int k=0;k<13;k++){ pmMul[k] = 1.; pmAdd[k] = 0.; pmSet[k] = -1e9; }
+  if(uPMN <= 0) return;
+  vec4 a = texelFetch(uMS0, tc, 0), b = uPMN > 4 ? texelFetch(uMS1, tc, 0) : vec4(0.);
+  for(int i=0;i<8;i++){
+    if(i >= uPMN) break;
+    float v = i < 4 ? a[i] : b[i - 4]; ivec4 m = uPMI[i];
+    if(m.z==0) pmMul[m.y] *= v; else if(m.z==1) pmAdd[m.y] += v; else pmSet[m.y] = v;
+  }
+}
+float pmA(int t, float b){ return (pmSet[t] > -1e8 ? pmSet[t] : b)*pmMul[t] + pmAdd[t]; }
+bool pmHas(int t){ return pmSet[t] > -1e8 || pmMul[t] != 1. || pmAdd[t] != 0.; }
+vec3 pmColor(vec3 c){                     // Farbton, Sättigung, Helligkeit aus den Plätzen
+  float hr = pmA(3, 0.)*6.2831853, sa = pmA(4, 1.);
+  if(abs(hr) > 1e-4){ const vec3 kk = vec3(0.57735); float ca = cos(hr), sn = sin(hr); c = c*ca + cross(kk, c)*sn + kk*dot(kk, c)*(1. - ca); }
+  if(abs(sa - 1.) > 1e-4){ float l = dot(c, vec3(0.299,0.587,0.114)); c = max(vec3(0.), mix(vec3(l), c, sa)); }
+  return max(c*pmA(2, 1.), 0.);
+}`;
 const FS = {
   // Kamerabild formatfüllend ("cover") und optional gespiegelt ins Bildformat bringen
   camFit: `uniform sampler2D uCam, uBg, uMask; uniform vec2 uScale, uCamTexel; uniform float uMirror, uKeyLo, uKeyHi, uKeyInv, uKeyMaskOnly; uniform vec3 uKeyCol; uniform int uKey;
@@ -4078,6 +4106,7 @@ void main(){
   // Elemente bewegen: Strömung + Abstoßen (Druck aus der Dichte, ~n²) + Zusammenhalt (weite Dichte) + Platz + Person
   elUpdate: `uniform sampler2D uState, uVel, uRepF, uCohF, uVs; uniform vec2 uVelTexel, uRepT, uCohT;
 uniform float uDt, uAsp, uFollow, uKRep, uRRep, uKCoh, uRCoh, uTear, uHome, uMaskK, uJit, uF0Rep, uF0Coh, uSeed, uTJ, uCalm, uLim; uniform int uBound, uMaskSel, uPass;
+${PMA_GLSL}
 vec2 gradF(sampler2D t, vec2 p, vec2 tx){      // Steigung in Bildhöhen-Einheiten
   vec2 sz = 1./tx;                                // bikubisch gelesen: glatte Steigung, keine Gitter-Bahnen
   return vec2(texBicubic(t, p + vec2(tx.x,0.), sz).r - texBicubic(t, p - vec2(tx.x,0.), sz).r, texBicubic(t, p + vec2(0.,tx.y), sz).r - texBicubic(t, p - vec2(0.,tx.y), sz).r)
@@ -4116,7 +4145,10 @@ void main(){
   v = mix(vp, v, uCalm <= 0. ? 1. : 1. - exp(-uDt/uCalm));
   if(uPass == 0){ o = vec4(v, 0., 1.); return; }                        // 1. Durchgang: nur die geglättete Eigenbewegung
   v = vp;
-  p += (v + fl*uFollow)*uDt/vec2(uAsp, 1.);
+  pmRun(ivec2(gl_FragCoord.xy));                        // Plätze: Folgen und Unruhe je Element
+  p += (v + fl*uFollow*pmA(8, 1.))*uDt/vec2(uAsp, 1.);
+  { float u = pmA(9, 0.); if(u > 0.){ vec2 h = fract(sin(vec2(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)), dot(gl_FragCoord.xy, vec2(39.35, 11.13))) + uSeed*1.37)*43758.5453) - 0.5;
+    p += h*u*0.04*sqrt(uDt*60.)/vec2(uAsp, 1.); } }
   if(uBound==2) p = fract(p); else p = clamp(p, 0.0005, 0.9995);
   o = vec4(p, s.zw);
 }`,
@@ -4173,6 +4205,7 @@ ${BR_GLSL}
 uniform float uDt, uThr, uEmit, uEmitG, uAspect, uAttract, uOrbit, uAttR, uMagOn; uniform vec2 uLifeR, uFollowR, uJitterR, uDriftR, uDirV; uniform vec4 uEnvV, uEnvF, uEnvJ, uEnvAt;
 uniform sampler2D uMV; uniform float uKeyedP;
 ${ENV_GLSL}
+${PMA_GLSL}
 const vec3 LUM = vec3(0.299,0.587,0.114);
 // Richtung zur Person: Maske auf einem Kreis abgetastet (Radius = Reichweite) -> zeigt zur dichteren Seite
 vec2 towardBody(vec2 p){
@@ -4208,9 +4241,11 @@ void main(){
     vec3 r = hash3(vec3(gl_FragCoord.xy + uSeed.yx*631., uSeed.y*417.));
     float tl = clamp(age/max(life,1e-3), 0., 1.);
     float id = floor(gl_FragCoord.x) + floor(gl_FragCoord.y)*float(textureSize(uState,0).x);
-    pos += velCub(uVel, pos, uInvSim)*uInvSim*uDt*spanP(uFollowR, id, 1.)*envAt(uEnvF, tl);
+    pmRun(ivec2(gl_FragCoord.xy));                  // Plätze: Folgen, Unruhe, Steigen, Seitwärts
+    pos += velCub(uVel, pos, uInvSim)*uInvSim*uDt*spanP(uFollowR, id, 1.)*envAt(uEnvF, tl)*pmA(8, 1.);
     pos += uDirV*spanP(uDriftR, id, 2.)*vec2(1./uAspect,1.)*uDt*envAt(uEnvV, tl);      // Flug in der Bildebene; die Tiefe kommt beim Zeichnen dazu
-    pos += (r.xy-0.5)*vec2(1./uAspect,1.)*spanP(uJitterR, id, 3.)*envAt(uEnvJ, tl)*0.04*sqrt(uDt*60.);
+    pos += (r.xy-0.5)*vec2(1./uAspect,1.)*max(pmA(9, spanP(uJitterR, id, 3.)*envAt(uEnvJ, tl)), 0.)*0.04*sqrt(uDt*60.);
+    pos += vec2(pmA(11, 0.)/uAspect, pmA(10, 0.))*uDt;
     pos += uTBuoy*vec2(1./uAspect,1.)*texelFetch(uTemp, ivec2(gl_FragCoord.xy), 0).r*uDt;   // warm steigt, kalt sinkt
     if(uMagOn > 0.5) pos += texelFetch(uMV, ivec2(gl_FragCoord.xy), 0).xy*vec2(1./uAspect,1.)*uDt;  // Magnetismus: eigene Bewegung
     if(uAttract != 0. || uOrbit != 0.){            // Sog zur Person und Kreisen um sie herum (Bildhöhen pro Sekunde)
@@ -4368,6 +4403,34 @@ void main(){
   o = vec4(uBlend==1 ? max(e,c) : e+c, 1.);
 }`,
 
+  // Modulations-Plätze: je Partikel / Element die Quelle lesen, durch die Kurve, in den Bereich (4 Plätze je Bild)
+  pmEval: `uniform sampler2D uState, uPrev, uTempP, uVel, uDyeM, uPresM, uHeatM, uCurlM, uMC; uniform vec2 uInvSim;
+uniform int uMN, uOff, uKindE; uniform ivec4 uMI[8]; uniform vec4 uMP[8]; uniform float uMPresK, uAsp, uDtF;
+float pmCurve(int i, float x){ return textureLod(uMC, vec2(clamp(x, 0., 1.)*63./64. + 0.5/64., (float(i) + 0.5)/8.), 0.).r; }
+void main(){
+  ivec2 tc = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(uState, tc, 0), p = texelFetch(uPrev, tc, 0);
+  vec2 xy = s.xy; float tl = uKindE==1 ? 0.5 : clamp(s.z/max(s.w, 1e-4), 0., 1.);
+  float id = float(tc.x + tc.y*textureSize(uState, 0).x), rnd = uKindE==1 ? fract(sin((id*7.7 + 2.3)*12.9898)*43758.5453) : fract(sin(id*12.9898)*43758.5453);
+  float spd = (uKindE==1 || p.w <= 0. || s.z < p.z) ? -1. : length((s.xy - p.xy)*vec2(uAsp, 1.))/max(uDtF, 1e-4);
+  float T = uKindE==1 ? 0. : texelFetch(uTempP, tc, 0).r;
+  vec4 r = vec4(0.);
+  for(int j=0;j<4;j++){
+    int i = j + uOff; if(i >= uMN) break;
+    ivec4 m = uMI[i]; float g = uMP[i].w, x = 0.; int src = m.x;
+    if(src==2 && spd < 0.) src = 5;                                   // ohne eigenes Tempo: Strömung am Ort
+    if(src==0) x = uMP[i].z; else if(src==1) x = tl; else if(src==2) x = spd*g; else if(src==3) x = rnd; else if(src==4) x = T*g;
+    else if(src==5) x = length(velLin(uVel, xy, uInvSim))*uInvSim.y*g;
+    else if(src==6) x = 0.5 + 0.5*tanh(texture(uCurlM, xy).r*0.05*g);
+    else if(src==7) x = 0.5 + 0.5*tanh(texture(uPresM, xy).r*uMPresK*g);
+    else if(src==8) x = texture(uHeatM, xy).r*g;
+    else if(src==9) x = dot(texture(uDyeM, xy).rgb, vec3(0.299,0.587,0.114))*g;
+    else if(src==10) x = dot(texture(uFrame, xy).rgb, vec3(0.299,0.587,0.114))*g;
+    else if(src==11) x = texture(uFrame, xy).a;
+    else if(src==12) x = xy.y; else if(src==13) x = xy.x; else if(src==14) x = length((xy - 0.5)*vec2(uAsp, 1.))*1.6;
+    r[j] = uMP[i].x + (uMP[i].y - uMP[i].x)*pmCurve(i, clamp(x, 0., 1.));
+  }
+  o = r;
+}`,
   // Partikel-Ebene: linear aufsummiertes Licht zurück in Bildschirmwerte (Deckung bleibt)
   linEnc: `uniform sampler2D uSrc;
 void main(){ vec4 c = texture(uSrc, vUv); o = vec4(pow(max(c.rgb, 0.), vec3(1./2.2)), c.a); }`,
@@ -4829,6 +4892,7 @@ uniform float uTempBright, uTempGain, uFrameDt, uSpdRef, uSpdSize, uSpdBright, u
 out vec3 vStr;                      // Flugrichtung auf dem Bildschirm und Streckung
 out float vRot;                     // Drehung der Form
 uniform int uRotMode; uniform sampler2D uHead; uniform int uHeadOn; uniform vec2 uOpacR;
+${PMA_GLSL}
 vec4 inputAtL(int sel, vec2 uv){
   vec4 f = textureLod(uFrame, uv, 0.);
   float d = uHasDepth==1 ? textureLod(uFrameD, uv, 0.).r : dot(f.rgb, vec3(0.299,0.587,0.114));
@@ -4931,6 +4995,7 @@ void main(){
   float sk = clamp(spd/uSpdRef, 0., 1.);
   float t = s.z/s.w;
   float rnd = fract(sin(float(id)*12.9898)*43758.5453);
+  pmRun(ivec2(id % uN, id / uN));
   float fade = envAt(uEnvA, t)*smoothstep(0.,0.04,t)*(1.-smoothstep(0.97,1.,t));
   float tw = pow(0.5+0.5*sin(uTime*(5.+11.*rnd)+rnd*40.), 6.)*3.5;
   fade *= mix(1., tw, uTwinkle);
@@ -4958,6 +5023,7 @@ void main(){
   if(uColMode==10) c = uPal[int(rnd*float(uPalN)*0.9999)]*uColGain;          // eine Farbe der Harmonie je Partikel
   if(uColMode==11) c = gradAt(rnd)*uColGain;                                 // zufällige Stelle im Gradienten
   if(uColMode==12) c = gradAt(clamp(length((s.xy - 0.5)*vec2(uAspect, 1.))*1.6, 0., 1.))*uColGain;
+  if(pmSet[7] > -1e8 || pmMul[7] != 1. || pmAdd[7] != 0.) c = gradAt(pmA(7, gPos < 0. ? 0.5 : gPos))*uColGain;   // Platz: Lage im Farbverlauf
   // Farbe festhalten: eigener Farbspeicher je Partikel (beim Entstehen gesetzt, unterwegs aufgenommen)
   ivec2 tcP = ivec2(id % uN, id / uN);
 #ifdef COLPASS
@@ -4972,9 +5038,10 @@ void main(){
     if(abs(hr) > 1e-4){ const vec3 kk = vec3(0.57735); float ca = cos(hr), sn = sin(hr); c = c*ca + cross(kk, c)*sn + kk*dot(kk, c)*(1. - ca); }
     if(abs(sa - 1.) > 1e-4){ float l = dot(c, vec3(0.299,0.587,0.114)); c = max(vec3(0.), mix(vec3(l), c, sa)); } }
   c *= mix(1., max(T, 0.)*uTempGain, uTempBright);                            // heiße Partikel leuchten, kalte verglimmen
+  c = pmColor(c);
   float gen = uBranchT > 1 ? floor(log2(float(id % uBranchT) + 1.) + 1e-4) : 0.;
   vCol = vec4(c, fade*uAlpha*max(0., 1. + uSpdBright*sk)*pow(uBrBright, gen));
-  vCol.a *= spanP(uOpacR, float(id), 11.);                    // Transparenz je Partikel (von – bis)
+  vCol.a *= spanP(uOpacR, float(id), 11.)*max(pmA(1, 1.), 0.);   // Transparenz je Partikel (von – bis) und Platz „Deckkraft“
 #ifdef STAMPS
   vCol.a *= aMul;
 #endif
@@ -4998,7 +5065,7 @@ void main(){
   vCol.a *= smoothstep(0.08, 0.5, P.w);                      // kurz vor der Kamera ausblenden
   gl_Position = P;
   gl_PointSize = spanP(uSizeR, float(id), 5.)*envAt(uEnvS, t)*uCamD/max(P.w,0.05)
-               *max(0., 1. + uSpdSize*sk)*pow(uBrSize, gen);
+               *max(0., 1. + uSpdSize*sk)*pow(uBrSize, gen)*max(pmA(0, 1.), 0.);
 #ifdef HIST
   gl_PointSize = 1.; vCol = vec4(1.);
   gl_Position = gPos < 0. ? vec4(2., 2., 2., 1.) : vec4((floor(clamp(gRaw, 0., 1.)*255.999) + 0.5)/256.*2. - 1., 0., 0., 1.);
@@ -5006,7 +5073,7 @@ void main(){
 #endif
   vec2 hd = uHeadOn == 1 ? texelFetch(uHead, ivec2(id % uN, id / uN), 0).xy : vec2(0.);   // geglättete Flugrichtung
   if(dot(hd, hd) < 0.25) hd = dsc;
-  float e = 1. + uSpdStretch*sk*envAt(uEnvSt, t);
+  float e = max(1., 1. + uSpdStretch*sk*envAt(uEnvSt, t) + pmA(5, 0.));
   if(e > 1.001 && length(hd) > 0.){             // Strich in Flugrichtung: Punkt um e länger, im Fragment-Shader zur Ellipse
     vStr = vec3(normalize(hd), e);
     gl_PointSize *= e;
@@ -5014,7 +5081,8 @@ void main(){
   // Ausrichtung der Form: aufrecht, in Flugrichtung, zufällig oder sich drehend
   { vec2 fd = length(hd) > 1e-7 ? hd : vv;
     vRot = uRotMode==1 ? (length(fd) > 1e-7 ? atan(fd.y, fd.x) : rnd*6.2831853) : uRotMode==2 ? rnd*6.2831853
-         : uRotMode==3 ? rnd*6.2831853 + uTime*(0.6 + 1.8*rnd2)*(rnd2 > 0.5 ? 1. : -1.) : 0.; }
+         : uRotMode==3 ? rnd*6.2831853 + uTime*(0.6 + 1.8*rnd2)*(rnd2 > 0.5 ? 1. : -1.) : 0.;
+    vRot += pmA(6, 0.)*6.2831853; }
   // sehr kleine Punkte flackern beim Wandern über das Pixelraster: mindestens 3 px groß zeichnen, Deckung entsprechend kleiner
   if(gl_PointSize < 3.){ vCol.a *= gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }
 }`;
@@ -5124,6 +5192,7 @@ uniform float uPS, uSpdK, uBright, uPSK, uImgK, uColGain, uAsp, uTimeEl, uPulse,
 // Glitzern: jedes Element liegt schräg im Raum (Neigung aus einem Feld), eine Sonne spiegelt sich darin
 uniform int uGlSrc; uniform float uGlint, uGlTilt, uGlSpin, uGlShin, uGlGain, uGlStar, uGlSize, uPresK; uniform vec3 uSun; uniform sampler2D uPres, uHeatT, uCurlT;
 out vec2 vC; out vec4 vCol; out float vSig, vRot, vGl, vSc;
+${PMA_GLSL}
 float hh(float n){ return fract(sin(n*12.9898)*43758.5453); }
 vec3 hsv2rgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(0., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 void main(){
@@ -5135,6 +5204,9 @@ void main(){
   gl_PointSize = uPS;
   vC = uv*uTgt;
   float k = float(id);
+#ifndef SPLAT
+  pmRun(ivec2(id % uN, id / uN));
+#endif
   float sT = hh(k*1.37 + 5.1);                              // Stelle im Bereich von – bis (Standard: je Element fest)
 #ifndef SPLAT
   if(uSizeBy > 0){
@@ -5150,12 +5222,12 @@ void main(){
 #if defined(FIELD)
   vSig = max(0.6, sz*0.2); gl_PointSize = min(128., ceil(vSig*6.) + 1.);
 #elif !defined(SPLAT)
-  if(uPSR.y > 0.) gl_PointSize = max(1., sz*uPSK);
+  if(uPSR.y > 0.) gl_PointSize = max(1., sz*uPSK*max(pmA(0, 1.), 0.));
 #endif
   float aMin = 1.;
 #if !defined(SPLAT) && !defined(FIELD)
   if(gl_PointSize < 3.){ aMin = gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }   // kleine Punkte flackern sonst am Pixelraster
-  aMin *= mix(uOpacR.x, uOpacR.y, hh(k*7.7 + 2.3));               // Transparenz je Element (von – bis)
+  aMin *= mix(uOpacR.x, uOpacR.y, hh(k*7.7 + 2.3))*max(pmA(1, 1.), 0.);   // Transparenz je Element (von – bis) und Platz „Deckkraft“
   vGl = 0.; vSc = 1.;
   if(uGlint > 0.){
     vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y)*uVelTexel.y;
@@ -5180,11 +5252,11 @@ void main(){
     float th = uGlTilt*(s + 0.35*wob*(uGlSrc==0 ? 1. : 0.5));
     vec3 n = vec3(sin(th)*cos(phi), sin(th)*sin(phi), cos(th));
     vec3 H = normalize(uSun + vec3(0., 0., 1.));         // Blick von vorn auf das Bild
-    vGl = uGlint*pow(max(dot(n, H), 0.), uGlShin);
+    vGl = uGlint*pow(max(dot(n, H), 0.), uGlShin)*max(pmA(12, 1.), 0.);
     if(uGlStar > 0.5 && vGl > 0.02){ vSc = mix(1., uGlSize, smoothstep(0.02, 0.4, vGl)); gl_PointSize = min(gl_PointSize*vSc, 256.); }
   }
   { vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y);
-    vRot = uRotM==0 ? hh(k*3.17 + 1.3)*6.2831853 : uRotM==2 && length(v) > 1e-6 ? atan(v.y, v.x) : 0.; }
+    vRot = (uRotM==0 ? hh(k*3.17 + 1.3)*6.2831853 : uRotM==2 && length(v) > 1e-6 ? atan(v.y, v.x) : 0.) + pmA(6, 0.)*6.2831853; }
 #endif
   vec3 c = vec3(1.);
 #ifdef SPLAT
@@ -5214,7 +5286,8 @@ void main(){
     if(g >= 0.) c = textureLod(uGrad, vec2(clamp(g, 0., 1.)*(255./256.)+0.5/256., 0.5), 0.).rgb;
     c *= uColGain;
   }
-  c *= uBright;
+  if(pmSet[7] > -1e8 || pmMul[7] != 1. || pmAdd[7] != 0.) c = textureLod(uGrad, vec2(clamp(pmA(7, 0.5), 0., 1.)*(255./256.)+0.5/256., 0.5), 0.).rgb*uColGain;
+  c = pmColor(c*uBright);
 #endif
   vCol = vec4(c, aMin);
 }`;
@@ -5438,7 +5511,7 @@ function elApplyKind(k) {
   elApplying = false; updateRelevance(); saveLast();
 }
 function allocEl() {
-  if (EL) { free(EL.state); if (EL.v) { free(EL.v.read); free(EL.v.write); } EL = null; }
+  if (EL) { free(EL.state); if (EL.v) { free(EL.v.read); free(EL.v.write); } if (EL.ms) EL.ms.forEach(free); EL = null; }
   if (!HAS32 || !params.mEl) return;
   const n = +params.elCount;
   const mk = () => wrapTarget(makeTex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, new Float32Array(n * n * 4)), n, n, false);
@@ -5665,7 +5738,7 @@ let TR = null;                       // wandernde Spur
 function freeTrail() { if (TR) { free(TR.state); TR = null; } }
 function allocParticles() {
   freeTrail();
-  if (PT) { free(PT.state); free(PT.temp); free(PT.aux); free(PT.mv);
+  if (PT) { free(PT.state); free(PT.temp); free(PT.aux); free(PT.mv); if (PT.ms) PT.ms.forEach(free);
     for (const k of ['col', 'head']) if (PT[k]) { free(PT[k].read); free(PT[k].write); }
     PT = null; }
   if (!HAS32 || !params.mPart) return;
@@ -5859,6 +5932,12 @@ function modApply(now, rdt) {
   const mods = (params.mods || []).filter(m => m.on && controls[m.tgt] && m.src);
   for (const m of mods) if (!want.has(m.tgt)) want.set(m.tgt, 1);
   if (mods.some(m => /^au/.test(m.src)) && !AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
+  for (const kind of ['p', 'e']) for (const m of pmList(kind)) if (!PM_LOCAL_ID[m.src]) {      // globale Quellen der Plätze: hier geglättet, Kurve im Shader
+    if (/^au/.test(m.src) && !AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
+    const rt = MOD.rt[kind + m.id] || (MOD.rt[kind + m.id] = { x: 0, y: 0 });
+    const x = Math.min(1, Math.max(0, srcVal(m, now))), tau = x > rt.x ? m.att : m.rel;
+    rt.x += (x - rt.x) * (tau > 0 ? 1 - Math.exp(-rdt / tau) : 1);
+  }
   for (const id of Object.keys(MOD.base)) if (!want.has(id)) { params[id] = MOD.base[id]; delete MOD.base[id]; MOD.side.add(id); modMark(id, true); }
   for (const [id, f] of want) {
     if (!(id in MOD.base)) MOD.base[id] = clone(params[id]);
@@ -5911,7 +5990,7 @@ function modNew(tgt, how) {
   const c = controls[tgt]; const list = (params.mods || []).slice();
   const id = Math.max(modNextId, ...list.map(m => m.id + 1), 1); modNextId = id + 1;
   const m = { id, on: true, tgt, src: 'lfoSin', rate: 0.2, phase: 0, mode: 'mul', lo: 0, hi: 1, curve: clone(CURVES.lin[1]), smooth: false, att: 0.02, rel: 0.15, keep: false, open: true };
-  if (how === 'midi') { Object.assign(m, { src: '', mode: 'set', lo: c ? c.min : 0, hi: c ? c.max : 1, att: 0, rel: 0.03, keep: true }); MIDI.learn = id; if (!MIDI.on) startMidi(true); }
+  if (how === 'midi') { Object.assign(m, { src: '', mode: 'set', lo: c ? c.min : 0, hi: c ? c.max : 1, att: 0, rel: 0.03, keep: true }); MIDI.learn = id; MIDI.learnList = 'mods'; if (!MIDI.on) startMidi(true); }
   if (how === 'audio') Object.assign(m, { src: 'auBass', mode: 'mul', lo: 0.3, hi: 1.6, att: 0.01, rel: 0.25 });
   list.forEach(x => x.open = false); list.push(m);
   setControl('mods', list); onChange('mods');
@@ -5940,8 +6019,8 @@ function midiMsg(e) {
   if (!key) return;
   MIDI.cc[key] = val; MIDI.last = key;
   if (MIDI.learn && val > 0) {
-    const list = (params.mods || []).map(m => m.id === MIDI.learn ? { ...m, src: key } : m);
-    MIDI.learn = null; setControl('mods', list); onChange('mods');
+    const lk = MIDI.learnList || 'mods', list = (params[lk] || []).map(m => m.id === MIDI.learn ? { ...m, src: key } : m);
+    MIDI.learn = null; MIDI.learnList = null; setControl(lk, list); onChange(lk);
   }
 }
 // ---------- Bedienung der Verbindungen (Karte „Modulationen“)
@@ -5951,78 +6030,100 @@ function modsStatus() {
     + (MIDI.learn ? ' · Lernen: jetzt einen Regler oder eine Taste am Controller bewegen …' : '');
 }
 function buildMods(c, row) {
-  c.value = clone(c.def); params[c.id] = c.value; c.row = row;
+  c.value = clone(c.def); params[c.id] = c.value; c.row = row; c.cfg = { kind: c.id === 'pmods' ? 'p' : c.id === 'emods' ? 'e' : 'g' };
   const head = document.createElement('div'); head.className = 'modtop';
-  const add = document.createElement('button'); add.textContent = '+ Verbindung';
-  add.onclick = () => { const t = modTargetsList()[0]; modNew(controls.vort ? 'vort' : t.id); };
-  const midi = document.createElement('button'); midi.textContent = 'MIDI starten'; midi.onclick = () => startMidi(true);
-  c.statusEl = document.createElement('div'); c.statusEl.className = 'bhint';
-  head.append(add, midi); row.append(head, c.statusEl);
+  const add = document.createElement('button');
+  if (c.cfg.kind === 'g') {
+    add.textContent = '+ Verbindung'; add.onclick = () => modNew(controls.vort ? 'vort' : modTargetsList()[0].id);
+    const midi = document.createElement('button'); midi.textContent = 'MIDI starten'; midi.onclick = () => startMidi(true);
+    head.append(add, midi);
+    c.statusEl = document.createElement('div'); c.statusEl.className = 'bhint'; row.append(head, c.statusEl);
+  } else {
+    add.textContent = '+ Platz (höchstens 8)'; add.onclick = () => pmNew(c.cfg.kind); c.addBtn = add;
+    const tip = document.createElement('div'); tip.className = 'bhint';
+    tip.textContent = c.cfg.kind === 'p' ? 'Jeder Platz verbindet eine Quelle – je Partikel (Alter, Tempo, Zufall …), am Ort (Strömung, Druck, Wärme …) oder global (Klang, Zeit, Makros, MIDI) – über eine Kurve mit einer Eigenschaft der Partikel.'
+      : 'Jeder Platz verbindet eine Quelle – je Element, am Ort (Strömung, Druck, Wärme …) oder global (Klang, Zeit, Makros, MIDI) – über eine Kurve mit einer Eigenschaft der Dauerpartikel.';
+    head.append(add); row.append(head, tip);
+  }
   c.list = document.createElement('div'); row.append(c.list);
-  c.render = () => modsRender(); modsRender(); modsStatus();
+  c.render = () => modsRender(c.id); modsRender(c.id); modsStatus();
 }
-setTimeout(() => { modsStatus(); if ((params.mods || []).some(m => /^midi/.test(m.src))) startMidi(false); }, 0);
-function modsRender() {
-  const c = controls.mods; if (!c || !c.list) return;
-  const L = c.list; L.innerHTML = '';
-  const tg = modTargetsList();
-  const save = () => { setControl('mods', params.mods); onChange('mods'); };
-  for (const m of params.mods || []) {
+setTimeout(() => { modsStatus(); if (['mods', 'pmods', 'emods'].some(k => (params[k] || []).some(m => /^midi/.test(m.src)))) startMidi(false); }, 0);
+function srcOptions(kind, m) {
+  let o = '';
+  const groups = kind === 'g' ? MOD_SRC : [...PM_SRC_LOCAL[kind], PM_SRC_PLACE, ...MOD_SRC];
+  for (const [gn, l] of groups) o += `<optgroup label="${gn}${kind !== 'g' && MOD_SRC.some(g => g[0] === gn) ? ' (für alle gleich)' : ''}">` + l.map(([v, n]) => `<option value="${v}">${n}</option>`).join('') + '</optgroup>';
+  const midiKeys = [...new Set([...Object.keys(MIDI.cc), ...(/^midi/.test(m.src) ? [m.src] : [])])];
+  o += '<optgroup label="MIDI">' + midiKeys.map(k => `<option value="${k}">${srcName(k)}</option>`).join('') + '<option value="__learn">MIDI lernen (Regler am Controller bewegen) …</option></optgroup>';
+  return o;
+}
+function pmSrcName(k) { for (const g of [...PM_SRC_LOCAL.p, ...PM_SRC_LOCAL.e, PM_SRC_PLACE]) for (const [v, n] of g[1]) if (v === k) return n; return srcName(k); }
+function modsRender(cid = 'mods') {
+  const c = controls[cid]; if (!c || !c.list) return;
+  const kind = c.cfg.kind, L = c.list; L.innerHTML = '';
+  const list = params[cid] || [];
+  if (c.addBtn) c.addBtn.disabled = list.length >= 8;
+  const save = () => { setControl(cid, params[cid]); onChange(cid); };
+  const tgtName = m => kind === 'g' ? (controls[m.tgt] ? controls[m.tgt].label : m.tgt) : ((PM_TGT[kind].find(t => t[0] === +m.tgt) || [0, '?'])[1]);
+  for (const m of list) {
     const box = document.createElement('div'); box.className = 'modbox' + (m.on ? '' : ' off');
     const h = document.createElement('div'); h.className = 'mh';
     const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'switch'; on.checked = m.on;
     on.onclick = e => e.stopPropagation(); on.onchange = () => { m.on = on.checked; save(); };
-    const tl = controls[m.tgt] ? controls[m.tgt].label : m.tgt;
-    const t = document.createElement('span'); t.className = 'mt'; t.textContent = `${tl}  ←  ${m.src ? srcName(m.src) : (MIDI.learn === m.id ? 'MIDI lernen …' : '–')}`;
-    { const cc = controls[m.tgt], card = cc && cc.row && cc.row.closest('details') ? cc.row.closest('details').querySelector('summary').textContent.trim() : '';
+    const t = document.createElement('span'); t.className = 'mt'; t.textContent = `${tgtName(m)}  ←  ${m.src ? pmSrcName(m.src) : (MIDI.learn === m.id ? 'MIDI lernen …' : '–')}`;
+    if (kind === 'g') { const cc = controls[m.tgt], card = cc && cc.row && cc.row.closest('details') ? cc.row.closest('details').querySelector('summary').textContent.trim() : '';
       if (card) { const sp = document.createElement('span'); sp.className = 'mc'; sp.textContent = card.length > 34 ? card.slice(0, 33) + '…' : card; t.append(sp); } }
     const meter = document.createElement('span'); meter.className = 'mm'; meter.innerHTML = '<i></i>'; m._meter = meter;
-    const del = document.createElement('button'); del.textContent = '×'; del.title = 'Verbindung löschen';
-    del.onclick = e => { e.stopPropagation(); params.mods = params.mods.filter(x => x !== m); save(); };
-    h.append(on, t, meter, del); h.onclick = () => { m.open = !m.open; modsRender(); };
+    const del = document.createElement('button'); del.textContent = '×'; del.title = 'löschen';
+    del.onclick = e => { e.stopPropagation(); params[cid] = list.filter(x => x !== m); save(); };
+    h.append(on, t, meter, del); h.onclick = () => { m.open = !m.open; modsRender(cid); };
     box.append(h);
     if (m.open) {
       const g = document.createElement('div'); g.className = 'mg';
       const lab = (txt, el) => { const l = document.createElement('label'); l.className = 'ml'; const s = document.createElement('span'); s.textContent = txt; l.append(s, el); g.append(l); return el; };
       const sel = (opts, val, fn) => { const s = document.createElement('select'); s.innerHTML = opts; s.value = val; s.onchange = () => fn(s.value); return s; };
       const num = (val, fn, step = 0.01) => { const i = document.createElement('input'); i.type = 'number'; i.step = step; i.value = +(+val).toPrecision(5); i.onchange = () => fn(+i.value); return i; };
-      // Ziel
-      let tOpts = '', lastCard = null;
-      for (const x of tg) { if (x.card !== lastCard) { if (lastCard !== null) tOpts += '</optgroup>'; tOpts += `<optgroup label="${x.card.replace(/"/g, '')}">`; lastCard = x.card; } tOpts += `<option value="${x.id}">${x.label}</option>`; }
-      tOpts += '</optgroup>';
-      lab('Ziel (Regler)', sel(tOpts, m.tgt, v => { const cc = controls[v]; m.tgt = v; if (m.mode !== 'mul' && cc) { m.lo = cc.min; m.hi = cc.max; } save(); }));
-      // Quelle
-      let sOpts = '';
-      for (const [gn, l] of MOD_SRC) sOpts += `<optgroup label="${gn}">` + l.map(([v, n]) => `<option value="${v}">${n}</option>`).join('') + '</optgroup>';
-      const midiKeys = [...new Set([...Object.keys(MIDI.cc), ...(/^midi/.test(m.src) ? [m.src] : [])])];
-      sOpts += '<optgroup label="MIDI">' + midiKeys.map(k => `<option value="${k}">${srcName(k)}</option>`).join('') + '<option value="__learn">MIDI lernen (Regler am Controller bewegen) …</option></optgroup>';
-      lab('Quelle', sel(sOpts, m.src || '__learn', v => { if (v === '__learn') { m.src = ''; MIDI.learn = m.id; startMidi(true); modsStatus(); } else m.src = v; save(); }));
+      if (kind === 'g') {
+        const tg = modTargetsList(); let tOpts = '', lastCard = null;
+        for (const x of tg) { if (x.card !== lastCard) { if (lastCard !== null) tOpts += '</optgroup>'; tOpts += `<optgroup label="${x.card.replace(/"/g, '')}">`; lastCard = x.card; } tOpts += `<option value="${x.id}">${x.label}</option>`; }
+        tOpts += '</optgroup>';
+        lab('Ziel (Regler)', sel(tOpts, m.tgt, v => { const cc = controls[v]; m.tgt = v; if (m.mode !== 'mul' && cc) { m.lo = cc.min; m.hi = cc.max; } save(); }));
+      } else {
+        lab('Ziel (Eigenschaft)', sel(PM_TGT[kind].map(([i, n]) => `<option value="${i}">${n}</option>`).join(''), String(m.tgt),
+          v => { const t = PM_TGT[kind].find(x => x[0] === +v); m.tgt = +v; if (t) { m.mode = t[2]; m.lo = t[3]; m.hi = t[4]; } save(); }));
+      }
+      lab('Quelle', sel(srcOptions(kind, m), m.src || '__learn', v => {
+        if (v === '__learn') { m.src = ''; MIDI.learn = m.id; MIDI.learnList = cid; startMidi(true); modsStatus(); } else { m.src = v; if (PM_GAIN[v]) m.gain = PM_GAIN[v]; } save(); }));
       if (/^lfo/.test(m.src)) { lab('Tempo (Schwingungen je Sekunde)', num(m.rate, v => { m.rate = v; save(); })); lab('Versatz (0–1)', num(m.phase, v => { m.phase = v; save(); })); }
+      if (kind !== 'g' && PM_LOCAL_ID[m.src] && !['pAge', 'pRnd', 'fMask', 'fY', 'fX', 'fCen'].includes(m.src)) lab('Empfindlichkeit der Quelle (×)', num(m.gain ?? 1, v => { m.gain = v; save(); }));
       lab('Wirkung', sel('<option value="mul">Multiplizieren (Faktor von – bis)</option><option value="set">Ersetzen (Wert von – bis)</option><option value="add">Addieren (von – bis dazu)</option>', m.mode,
-        v => { const cc = controls[m.tgt]; m.mode = v; if (v === 'mul') { m.lo = 0; m.hi = 1; } else if (v === 'add') { m.lo = 0; m.hi = cc ? (cc.max - cc.min) * 0.25 : 1; } else if (cc) { m.lo = cc.min; m.hi = cc.max; } save(); }));
+        v => { m.mode = v; if (kind === 'g') { const cc = controls[m.tgt]; if (v === 'mul') { m.lo = 0; m.hi = 1; } else if (v === 'add') { m.lo = 0; m.hi = cc ? (cc.max - cc.min) * 0.25 : 1; } else if (cc) { m.lo = cc.min; m.hi = cc.max; } } save(); }));
       lab('von (Quelle = 0)', num(m.lo, v => { m.lo = v; save(); }, 'any'));
       lab('bis (Quelle = 1)', num(m.hi, v => { m.hi = v; save(); }, 'any'));
-      lab('Anstieg (s, glättet nach oben)', num(m.att, v => { m.att = Math.max(0, v); save(); }));
-      lab('Abfall (s, glättet nach unten)', num(m.rel, v => { m.rel = Math.max(0, v); save(); }));
-      // Kurve
+      if (kind === 'g' || !PM_LOCAL_ID[m.src]) {
+        lab('Anstieg (s, glättet nach oben)', num(m.att, v => { m.att = Math.max(0, v); save(); }));
+        lab('Abfall (s, glättet nach unten)', num(m.rel, v => { m.rel = Math.max(0, v); save(); }));
+      }
       const cw = document.createElement('div'); cw.className = 'mcurve';
       const cv = document.createElement('canvas'); cv.width = 440; cv.height = 150; m._cv = cv;
       const pre = sel('<option value="">Kurve: Vorlage …</option>' + Object.entries(CURVES).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''), '',
         v => { if (!CURVES[v]) return; m.curve = clone(CURVES[v][1]); m.smooth = CURVES[v][2]; save(); });
       const sm = document.createElement('label'); sm.className = 'check'; const smc = document.createElement('input'); smc.type = 'checkbox'; smc.checked = !!m.smooth;
       smc.onchange = () => { m.smooth = smc.checked; save(); }; sm.append(smc, 'weich zwischen den Punkten');
-      const kp = document.createElement('label'); kp.className = 'check'; const kpc = document.createElement('input'); kpc.type = 'checkbox'; kpc.checked = !!m.keep;
-      kpc.onchange = () => { m.keep = kpc.checked; save(); }; kp.append(kpc, 'bleibt beim Presetwechsel (z. B. für einen Controller)');
       const tip = document.createElement('div'); tip.className = 'bhint'; tip.textContent = 'Kurve: Punkte ziehen · Doppelklick setzt oder löscht einen Punkt · links = Quelle 0, rechts = Quelle 1';
-      cw.append(cv, pre, sm, tip, kp); g.append(cw);
-      curveEditor(m, cv, save);
+      cw.append(cv, pre, sm, tip);
+      if (kind === 'g') { const kp = document.createElement('label'); kp.className = 'check'; const kpc = document.createElement('input'); kpc.type = 'checkbox'; kpc.checked = !!m.keep;
+        kpc.onchange = () => { m.keep = kpc.checked; save(); }; kp.append(kpc, 'bleibt beim Presetwechsel (z. B. für einen Controller)'); cw.append(kp); }
+      g.append(cw);
+      curveEditor(m, cv, save, kind === 'g' ? m.id : kind + m.id);
       box.append(g);
     }
     L.append(box);
   }
-  if (!(params.mods || []).length) { const e = document.createElement('div'); e.className = 'bhint'; e.textContent = 'Noch keine Verbindungen. „+ Verbindung“ oder Rechtsklick auf einen Regler → „Modulieren …“ / „MIDI lernen“.'; L.append(e); }
+  if (!list.length) { const e = document.createElement('div'); e.className = 'bhint';
+    e.textContent = kind === 'g' ? 'Noch keine Verbindungen. „+ Verbindung“ oder Rechtsklick auf einen Regler → „Modulieren …“ / „MIDI lernen“.' : 'Noch keine Plätze belegt.'; L.append(e); }
 }
-function curveEditor(m, cv, save) {
+function curveEditor(m, cv, save, rk) {
   const W = cv.width, H = cv.height, P = 10, X = x => P + x * (W - 2 * P), Y = y => H - P - y * (H - 2 * P);
   const draw = () => {
     const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.fillStyle = '#0d1016'; g.fillRect(0, 0, W, H);
@@ -6030,7 +6131,7 @@ function curveEditor(m, cv, save) {
     g.strokeStyle = '#5aa9ff'; g.lineWidth = 2; g.beginPath();
     for (let i = 0; i <= 200; i++) { const x = i / 200, y = curveEval(m.curve, x, m.smooth); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.stroke();
     g.fillStyle = '#e8eef7'; for (const [x, y] of m.curve) { g.beginPath(); g.arc(X(x), Y(y), 4.5, 0, 6.2832); g.fill(); }
-    const rt = MOD.rt[m.id]; if (rt && m.on) { g.fillStyle = '#ffb347'; g.beginPath(); g.arc(X(rt.x), Y(rt.y), 5, 0, 6.2832); g.fill(); }
+    const rt = MOD.rt[rk]; if (rt && m.on) { const y = curveEval(m.curve, rt.x, m.smooth); g.fillStyle = '#ffb347'; g.beginPath(); g.arc(X(rt.x), Y(y), 5, 0, 6.2832); g.fill(); }
   };
   m._draw = draw; draw();
   let drag = -1;
@@ -6047,12 +6148,83 @@ function curveEditor(m, cv, save) {
     save(); };
 }
 function modMeters() {
-  for (const m of params.mods || []) {
-    const rt = MOD.rt[m.id];
-    if (m._meter && m._meter.isConnected) m._meter.firstChild.style.width = ((rt ? rt.y : 0) * 100) + '%';
+  for (const [cid, kind] of [['mods', 'g'], ['pmods', 'p'], ['emods', 'e']]) for (const m of params[cid] || []) {
+    const rt = MOD.rt[kind === 'g' ? m.id : kind + m.id];
+    const y = rt ? (kind === 'g' ? rt.y : curveEval(m.curve, rt.x, m.smooth)) : 0;
+    if (m._meter && m._meter.isConnected) m._meter.firstChild.style.width = (PM_LOCAL_ID[m.src] && kind !== 'g' ? 0 : y * 100) + '%';
     if (m._draw && m._cv && m._cv.isConnected) m._draw();
   }
   modsStatus();
+}
+// ---------- Modulation pro Partikel / Dauerpartikel: 8 Plätze, Quelle je Partikel oder am Ort, Ziel im Shader
+var PM_SRC_LOCAL = {
+  p: [['Je Partikel', [['pAge', 'Alter (0 = neu, 1 = am Ende)'], ['pSpd', 'Tempo des Partikels'], ['pRnd', 'Zufall (fest je Partikel)'], ['pTemp', 'Temperatur des Partikels']]]],
+  e: [['Je Element', [['pRnd', 'Zufall (fest je Element)']]]],
+};
+var PM_SRC_PLACE = ['Am Ort', [['fSpd', 'Strömungstempo'], ['fCurl', 'Wirbel (Mitte 0,5 = keiner; links-/rechtsdrehend)'], ['fPres', 'Druck (Mitte 0,5 = keiner; Unter-/Überdruck)'],
+  ['fHeat', 'Wärme'], ['fInk', 'Tinte (Dichte)'], ['fCam', 'Helligkeit des Kamerabilds'], ['fMask', 'Person (Maske)'], ['fY', 'Höhe im Bild'], ['fX', 'Breite im Bild'], ['fCen', 'Abstand zur Mitte']]];
+var PM_LOCAL_ID = { pAge: 1, pSpd: 2, pRnd: 3, pTemp: 4, fSpd: 5, fCurl: 6, fPres: 7, fHeat: 8, fInk: 9, fCam: 10, fMask: 11, fY: 12, fX: 13, fCen: 14 };
+var PM_GAIN = { pSpd: 2, fSpd: 2, fCurl: 1, fPres: 1, fHeat: 1, fInk: 1, fCam: 1, pTemp: 1 };
+var PM_TGT = {
+  p: [[0, 'Größe', 'mul', 0.3, 1.6], [1, 'Deckkraft', 'mul', 0, 1], [2, 'Helligkeit', 'mul', 0.3, 2], [3, 'Farbton drehen (Umdrehungen)', 'add', 0, 0.5],
+    [4, 'Sättigung', 'mul', 0, 1.5], [5, 'Streckung in Flugrichtung', 'add', 0, 3], [6, 'Drehung der Form (Umdrehungen)', 'add', 0, 1], [7, 'Lage im Farbverlauf', 'set', 0, 1],
+    [8, 'Folgt der Strömung', 'mul', 0, 1.5], [9, 'Unruhe', 'add', 0, 0.5], [10, 'Steigen (Bildhöhen/s, − = sinken)', 'add', 0, 0.3], [11, 'Seitwärts (Bildhöhen/s, + = rechts)', 'add', -0.2, 0.2]],
+  e: [[0, 'Größe', 'mul', 0.3, 1.6], [1, 'Deckkraft', 'mul', 0, 1], [2, 'Helligkeit', 'mul', 0.3, 2], [3, 'Farbton drehen (Umdrehungen)', 'add', 0, 0.5],
+    [4, 'Sättigung', 'mul', 0, 1.5], [6, 'Drehung der Form (Umdrehungen)', 'add', 0, 1], [7, 'Lage im Farbverlauf', 'set', 0, 1], [12, 'Glitzern', 'mul', 0, 2],
+    [8, 'Folgt der Strömung', 'mul', 0, 1.5], [9, 'Unruhe', 'add', 0, 0.3]],
+};
+var MODCFG = { mods: { kind: 'g' }, pmods: { kind: 'p' }, emods: { kind: 'e' } };
+const pmList = kind => (params[kind === 'p' ? 'pmods' : 'emods'] || []).filter(m => m.on && m.src).slice(0, 8);
+const pmTex = { p: null, e: null }, pmKey = { p: '', e: '' };
+function pmCurves(kind, list) {               // Kurven der Plätze als kleines Bild (64 × 8)
+  const key = JSON.stringify(list.map(m => [m.curve, m.smooth]));
+  if (pmTex[kind] && pmKey[kind] === key) return pmTex[kind];
+  if (!pmTex[kind]) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, 64, 8, 0, gl.RED, gl.FLOAT, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); pmTex[kind] = t; }
+  const d = new Float32Array(64 * 8);
+  list.forEach((m, i) => { for (let x = 0; x < 64; x++) d[i * 64 + x] = curveEval(m.curve, x / 63, m.smooth); });
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pmTex[kind]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 8, gl.RED, gl.FLOAT, d);
+  pmKey[kind] = key; return pmTex[kind];
+}
+function pmIdx(list) {
+  const I = new Int32Array(32);
+  list.forEach((m, i) => I.set([PM_LOCAL_ID[m.src] || 0, m.tgt | 0, m.mode === 'mul' ? 0 : m.mode === 'add' ? 1 : 2, 0], i * 4));
+  return I;
+}
+// Werte aller Plätze je Partikel ausrechnen (2 kleine Bilder mit je 4 Werten), einmal pro Bild
+function pmEval(kind, rdt) {
+  const sys = kind === 'p' ? PT : EL; if (!sys) return;
+  const list = pmList(kind); sys.pmN = list.length; if (!list.length) return;
+  const n = sys.n;
+  if (!sys.ms || sys.ms[0].w !== n) { if (sys.ms) sys.ms.forEach(free); sys.ms = [target(n, n), target(n, n)]; }
+  const P_ = new Float32Array(32);
+  list.forEach((m, i) => { const rt = MOD.rt[kind + m.id]; P_.set([m.lo, m.hi, rt ? rt.x : 0, m.gain ?? 1], i * 4); });
+  const C = pmCurves(kind, list), I = pmIdx(list);
+  for (let half = 0; half < (list.length > 4 ? 2 : 1); half++) {
+    use(P.pmEval); texUnit = 0;
+    tex('uState', sys.state.read); tex('uPrev', kind === 'p' ? sys.state.write : sys.state.read); tex('uTempP', kind === 'p' && PT.temp ? PT.temp.read || PT.temp : sys.state.read);
+    tex('uVel', R.vel.read); tex('uDyeM', R.dye.read); tex('uPresM', R.pres.read); tex('uHeatM', R.heat.read); tex('uCurlM', R.curl || R.pres.read); tex('uMC', C);
+    bindInput('uInSel', '0');
+    f2('uInvSim', 1 / R.simW, 1 / R.simH); i1('uMN', list.length); i1('uOff', half * 4); i1('uKindE', kind === 'e' ? 1 : 0);
+    gl.uniform4iv(cur.u['uMI[0]'], I); gl.uniform4fv(cur.u['uMP[0]'], P_);
+    f1('uMPresK', 1.5 / R.simH); f1('uAsp', R.aspect); f1('uDtF', Math.max(rdt, 1e-3));
+    draw(sys.ms[half]);
+  }
+  sys.pmI = I;
+}
+// im jeweiligen Shader: Plätze anwenden (Bilder der Werte + Ziel und Wirkung je Platz)
+function pmBind(kind, on = true) {
+  const sys = kind === 'p' ? PT : EL, n = on && sys && sys.ms ? sys.pmN | 0 : 0;
+  i1('uPMN', n); if (!n) return;
+  gl.uniform4iv(cur.u['uPMI[0]'], sys.pmI); tex('uMS0', sys.ms[0]); tex('uMS1', sys.ms[1]);
+}
+function pmNew(kind) {
+  const key = kind === 'p' ? 'pmods' : 'emods', list = (params[key] || []).slice(); if (list.length >= 8) return;
+  const id = Math.max(1, ...list.map(m => m.id + 1)), t = PM_TGT[kind][0];
+  list.forEach(x => x.open = false);
+  list.push({ id, on: true, tgt: t[0], src: kind === 'p' ? 'pAge' : 'fSpd', rate: 0.2, phase: 0, mode: t[2], lo: t[3], hi: t[4], gain: 1, curve: clone(CURVES.lin[1]), smooth: false, att: 0.02, rel: 0.15, open: true });
+  setControl(key, list); onChange(key);
 }
 // volle Bezeichnung auch als Hinweis beim Darüberfahren (Auswahllisten zeigen sonst nur den Anfang)
 document.querySelectorAll('.row label .name, .row label > span:first-child').forEach(n => { if (!n.title) n.title = n.textContent; });
@@ -7338,13 +7510,15 @@ function elStep(dt, now) {
     f1('uHome', params.elHome); f1('uMaskK', params.elMask); f1('uJit', params.elJit); f1('uTJ', now % 10000);
     f1('uCalm', params.elCalm); f1('uLim', 0.15);
     f1('uF0Rep', fRep.w * fRep.h / N); f1('uF0Coh', fCoh ? fCoh.w * fCoh.h / N : 0); f1('uSeed', now % 97); i1('uBound', params.bound | 0);
+    pmBind('e');
     if (pass === 0) { draw(EL.v.write); EL.v.swap(); } else { draw(EL.state.write); EL.state.swap(); }
   }
+  pmEval('e', dt);                               // Modulations-Plätze je Element
   // zeichnen
   const look = params.elLook, colMode = Math.max(0, EL_COLS.indexOf(params.elCol));
   const pal = palette();
   const setCol = () => {
-    tex('uState', EL.state.read); i1('uN', n); i1('uColMode', colMode); col('uCol', params.elColor);
+    tex('uState', EL.state.read); i1('uN', n); i1('uColMode', colMode); col('uCol', params.elColor); pmBind('e');
     gl.uniform3fv(cur.u['uPal[0]'], [].concat(...pal.cols.slice(0, 4)));
     tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH); tex('uGrad', params.elGradSrc === '0' ? gradTex : elGradTex); f1('uSpdK', 2.5);
     tex('uDye', R.dye.read); f1('uImgK', params.elImg); f1('uColGain', params.elColGain); f1('uAsp', R.aspect);
@@ -8386,7 +8560,7 @@ function step(now) {
     const sp = v => [v.lo, v.hi];
     const brU = () => { tex('uAux', PT.aux.read); i1('uBranch', br ? 1 : 0); i1('uT', brT); i1('uBrEnd', params.pBrEnd ? 1 : 0); i1('uBrKind', params.pBrKind | 0);
       f2('uBrAt', ...sp(params.pBrAt)); f1('uBrProb', params.pBrProb); f2('uBrLife', ...sp(params.pBrLife)); };
-    brU(); f1('uBrKickT', params.pBrKickT);
+    brU(); f1('uBrKickT', params.pBrKickT); pmBind('p');
     draw(PT.state.write);
     if (br) {                                    // Richtung und Stempel der Äste (liest alten und neuen Zustand)
       use(P.pAux); tex('uState', PT.state.read); tex('uStateN', PT.state.write); tex('uVel', R.vel.read); brU();
@@ -8412,6 +8586,7 @@ function step(now) {
       f1('uDt', dt); f1('uRate', params.pTempRate); f1('uCool', params.pTempCool); f1('uHeatOn', params.mHeat ? 1 : 0);
       draw(PT.temp.write); PT.temp.swap();
     }
+    pmEval('p', dt);                             // Modulations-Plätze je Partikel
   }
   if (showPart) {
     const HOLD = { live: 0, birth: 1, blend: 2, absorb: 3 }[params.pColHold] || 0;
@@ -8446,6 +8621,7 @@ function step(now) {
       env('uEnvA', params.pEnvA); env('uEnvS', params.pEnvS); env('uEnvV', params.pEnvV); env('uEnvSt', params.pEnvSt); f2('uDriftR', params.pDrift.lo, params.pDrift.hi);
       f1('uTwinkle', params.pTwinkle); f1('uTime', now % 1000); f1('uSimH', R.simH);
       tex('uTemp', PT.temp.read); f1('uTempBright', trail ? 0 : params.pTempBright); f1('uTempGain', params.pTempGain);
+      pmBind('p', !trail);
       i1('uBranchT', params.mBranch && !trail ? 2 ** (+params.pBrDepth + 1) - 1 : 1); f1('uBrSize', params.pBrSize); f1('uBrBright', params.pBrBright);
       gl.uniform3fv(cur.u.uCol, params.pColPal[0] === 'p' ? palette().cols[+params.pColPal[1] - 1] : hexToRgb(params.pCol)); setCam();
       f1('uZDir', trail ? 0 : dirZ * 2);
