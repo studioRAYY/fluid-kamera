@@ -579,17 +579,27 @@ const GROUPS = [
     R_('dropPerBeat', 'Tropfen je Schlag', 1, 8, 1, 1, '', 0),
     L_('Tropfen'),
     N_('dropSize', 'Größe (× Bildhöhe)', 0.005, 0.3, 0.001, 0.03, 0.08, '', 3),
-    S_('dropPos', 'Wo', [['rand', 'Überall'], ['mid', 'Um die Mitte'], ['top', 'Oben'], ['bottom', 'Unten'], ['click', 'Um den letzten Klick']], 'rand'),
+    S_('dropPos', 'Wo', [['rand', 'Überall'], ['mid', 'Um die Mitte'], ['top', 'Oben'], ['bottom', 'Unten'], ['click', 'Um den letzten Klick'],
+      ['pitchX', 'Nach Tonhöhe: tief links, hoch rechts (wie ein Klavier)'], ['pitchY', 'Nach Tonhöhe: tief unten, hoch oben'], ['bandX', 'Nach Band: Bässe links, Mitten Mitte, Höhen rechts']], 'rand'),
+    S_('dropSizeBy', 'Größe nach', [['level', 'Lautstärke (laut = groß)'], ['pitch', 'Tonhöhe (tief = groß, hoch = klein)'], ['rand', 'Zufall']], 'level'),
     R_('dropSpread', 'Streuung', 0, 1, 0.01, 0.3),
     S_('dropMove', 'Bewegung im Wasser', [['fall', 'Fallen in eine Richtung (Pilz, wie Tinte im Wasserglas)'], ['rand', 'Jeder in eine zufällige Richtung'],
-      ['burst', 'Nach außen spritzen (Stern)'], ['swirl', 'Wirbel (dreht sich)'], ['none', 'Keine (nur Farbe)']], 'fall'),
+      ['burst', 'Nach außen spritzen (Stern)'], ['swirl', 'Wirbel (dreht sich)'], ['band', 'Nach Band: Bässe fallen, Mitten wirbeln, Höhen spritzen'], ['none', 'Keine (nur Farbe)']], 'fall'),
     D_('dropDir', 'Richtung', { x: 0, y: -1 }, v => Math.round(Math.atan2(v.x, v.y) * 180 / Math.PI) + '°'),
     R_('dropPush', 'Stoß (wie kräftig der Tropfen das Wasser bewegt)', 0, 4, 0.01, 1),
     R_('dropSwirl', 'Drall dazu', -2, 2, 0.01, 0, '', 2, true),
     R_('dropPour', 'Dauer des Eintropfens', 0.02, 2, 0.01, 0.25, ' s'),
     R_('dropInk', 'Farbmenge', 0, 3, 0.01, 1),
     S_('dropCol', 'Farbe', [['pal', 'Aus der Farbharmonie'], ['rand', 'Zufällig bunt'], ['one', 'Eine Farbe'], ['two', 'Zwischen zwei Farben'],
-      ['freq', 'Nach Tonhöhe (tief = Farbe 1, hoch = Farbe 2)']], 'pal'),
+      ['freq', 'Klanghöhe: tief = Farbe 1, hoch = Farbe 2'],
+      ['fifth', 'Ton → Farbkreis im Quintenzirkel (verwandte Töne = verwandte Farben, Akkorde klingen farblich zusammen)'],
+      ['chrom', 'Ton → Farbkreis chromatisch (jeder Halbton ein Farbschritt, wie bei Newton)'],
+      ['scriabin', 'Ton → Skrjabins Farbenklavier (C rot, D gelb, E himmelblau, G orange, A grün …)'],
+      ['band', 'Lautestes Band → Farb-Dreiklang (Bässe, Mitten, Höhen = Farbe 1–3 der Farbharmonie)'],
+      ['grad', 'Klanghöhe auf dem Klang-Verlauf (Karte „Klang-Grafik“)'],
+      ['temp', 'Warm–kalt (tiefe Töne warm, hohe Töne kühl)'],
+      ['compl', 'Komplementär im Takt (jeder Schlag springt zur Gegenfarbe)']], 'pal'),
+    R_('dropLvlSat', 'Lautstärke färbt mit: leise = zart und blass, laut = satt und hell', 0, 1, 0.01, 0),
     K_('dropCol1', 'Farbe 1', '#ff5a36'),
     K_('dropCol2', 'Farbe 2', '#36a2ff'),
     C_('dropCamIn', 'Tropfen auch wie ein Kamerabild nutzen (Optical Flow, Tinte aus dem Bild)', false),
@@ -603,6 +613,34 @@ const GROUPS = [
     R_('sndSize', 'Lautstärke macht Tropfen größer', 0, 1, 0.01, 0.6),
     R_('sndPush', 'Lautstärke macht den Stoß stärker', 0, 1, 0.01, 0.6),
   ]],
+  ['Klang-Grafik (Equalizer, Wellen)', false, [
+    S_('svKind', 'Form', [['bars', 'Equalizer: Balken'], ['ring', 'Equalizer: kreisrund'], ['wave', 'Wellenlinie (Oszilloskop)'],
+      ['lines', 'Viele Wellenlinien (die letzten Momente übereinander)'], ['wavering', 'Welle im Kreis'], ['spec', 'Spektrum als Linie (gespiegelt)']], 'bars'),
+    S_('svMix', 'Ins Bild', [['replace', 'Statt des Bildes (die Grafik ist das Bild – Tinte, Flow, Partikel reagieren darauf)'], ['add', 'Zum Bild addieren'], ['screen', 'Aufhellen (Screen)']], 'replace'),
+    R_('svBands', 'Anzahl Bänder', 8, 128, 1, 48, '', 0),
+    R_('svHeight', 'Höhe / Ausschlag', 0.05, 1.5, 0.01, 0.5, ' Bildh.', 2),
+    R_('svGamma', 'Kontrast der Ausschläge (Gamma)', 0.3, 3, 0.01, 1.4),
+    R_('svDecay', 'Abfall (wie schnell es wieder sinkt)', 0.02, 2, 0.01, 0.25, ' s', 2),
+    S_('svPos', 'Lage', [['bottom', 'Unten'], ['mid', 'Mitte (nach oben und unten)'], ['top', 'Oben']], 'bottom'),
+    R_('svGap', 'Lücke zwischen den Balken', 0, 0.9, 0.01, 0.3),
+    R_('svThick', 'Linienstärke', 0.001, 0.05, 0.001, 0.006, ' Bildh.', 3),
+    R_('svLines', 'Wellenlinien: Anzahl', 2, 16, 1, 8, '', 0),
+    R_('svRadius', 'Kreis: Radius', 0.05, 0.6, 0.01, 0.22, ' Bildh.', 2),
+    R_('svSpin', 'Kreis: dreht sich', -1, 1, 0.01, 0.05, ' U/s', 2),
+    R_('svSoft', 'Weiche Kante', 0, 1, 0.01, 0.15),
+    L_('Farbe'),
+    S_('svCol', 'Farbe nach', [['band', 'Frequenz: tief → hoch über den Klang-Verlauf'], ['level', 'Ausschlag: Fuß → Spitze über den Klang-Verlauf'],
+      ['note', 'Erkannter Ton (Farbenlehre unten)'], ['notegrad', 'Erkannter Ton als Grundfarbe, Frequenz als Abstufung'], ['pal', 'Farbharmonie: Bässe, Mitten, Höhen'], ['one', 'Eine Farbe']], 'band'),
+    S_('svNote', 'Ton zu Farbe (Farbenlehre)', [['fifth', 'Quintenzirkel – verwandte Töne bekommen verwandte Farben'], ['chrom', 'Chromatisch – jeder Halbton ein Farbschritt (Newton)'],
+      ['scriabin', 'Skrjabins Farbenklavier']], 'fifth'),
+    K_('svColor', 'Farbe', '#7fd4ff'),
+    G_('svGrad', 'Klang-Verlauf (auch für Tropfen „Klanghöhe auf dem Klang-Verlauf“)', gradOf('Neon Türkis-Blau-Magenta')),
+    R_('svGradRep', 'Wiederholungen des Verlaufs', 1, 32, 1, 1, '×', 0),
+    C_('svGradMir', 'Wiederholungen hin und zurück (weich, ohne harte Kante)', false),
+    R_('svBright', 'Helligkeit', 0, 3, 0.01, 1),
+    L_('Wirkung'),
+    R_('svPush', 'Grafik stößt das Wasser an', 0, 4, 0.01, 0.8),
+  ], 'mSndViz', false],
   ['Kamera-Mapping (4 Ecken)', false, [
     B_('bMapEdit', 'Ecken im Kamerabild setzen', () => mapEdit(true)),
     Q_('mapQ', 'Diese Stellen im Kamerabild werden die Bildecken', QUAD0),
@@ -839,7 +877,7 @@ const GROUPS = [
       ['5', 'Bewegung des Fluids (je schneller die Strömung, desto mehr)'], ['6', 'Wirbel im Fluid'], ['7', 'Tinte (wo Tinte ist)'], ['8', 'Rand der Tinte (Kanten, Schlieren)'],
       ['9', 'Wärme (braucht die Karte „Wärme“)'], ['10', 'Überdruck (wo das Fluid gestaut wird)'], ['11', 'Unterdruck (wo das Fluid auseinanderläuft)'],
       ['12', 'Überall gleichmäßig'], ['13', 'Punktquelle (Fontäne an einem Ort)'], ['14', 'Linie (waagerecht, z. B. vom Boden)'], ['15', 'Bildrand ringsum'],
-      ['16', 'Ton: im Takt der Musik (Mikrofon, Band wie bei „Tropfen & Klang“)']], '1'),
+      ['16', 'Ton: im Takt der Musik (Mikrofon, Band wie bei „Tropfen & Klang“)'], ['17', 'Klang-Grafik (aus Balken und Wellen – Karte „Klang-Grafik“)']], '1'),
     R_('pSrcGain', 'Entstehen: Empfindlichkeit für die Quelle', 0.05, 20, 0.01, 1, '×', 2),
     D_('pEmPos', 'Ort der Quelle (Punkt / Linie)', { x: 0, y: -0.7 }, v => Math.round((v.x * 0.5 + 0.5) * 100) + ' % · ' + Math.round((v.y * 0.5 + 0.5) * 100) + ' % Höhe'),
     R_('pEmRad', 'Größe der Quelle (Radius / halbe Linienlänge)', 0.005, 0.5, 0.001, 0.05, ' Bildh.', 3),
@@ -1644,10 +1682,11 @@ function rebuildGradTex() {           // beide Gradienten: Tinte und Partikel (e
   if (part && pg2) build2D(pGrad2DTex, gradSamples(part), gradSamples(pg2));
   const tg = R2(params.tPal && params.tPal !== 'own' ? harmStops(params.tPal) : params.tGrad, 'tGrad');
   const elg = R2(params.elGradSrc && params.elGradSrc[0] === 'h' ? harmStops(params.elGradSrc) : params.elGrad, 'elGrad');
-  for (const id of ['grad', 'grad2', 'pGrad', 'pGrad2', 'elGrad', 'tGrad']) {      // Balken zeigen den fertigen Verlauf
+  const svg = R2(params.svGrad, 'svGrad');
+  for (const id of ['grad', 'grad2', 'pGrad', 'pGrad2', 'elGrad', 'tGrad', 'svGrad']) {      // Balken zeigen den fertigen Verlauf
     const c = controls[id]; if (c && c.bar && params[id]) c.bar.style.background = gradCSS(R2(params[id], id));
   }
-  for (const [stops, t] of [[ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex], [elg, typeof elGradTex === 'undefined' ? null : elGradTex]]) {
+  for (const [stops, t] of [[ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex], [elg, typeof elGradTex === 'undefined' ? null : elGradTex], [svg, typeof svGradTex === 'undefined' ? null : svGradTex]]) {
     if (!stops || !t) continue;
     // 1024 Farben (fein genug für viele Wiederholungen), in OKLab gemischt, als 16-Bit-Gleitkomma (keine 8-Bit-Stufen)
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -2215,7 +2254,8 @@ const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig'
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
-const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol === 'freq';
+const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || ['freq', 'fifth', 'chrom', 'scriabin', 'band', 'grad', 'temp', 'compl'].includes(p.dropCol)
+  || ['pitchX', 'pitchY', 'bandX'].includes(p.dropPos) || p.dropMove === 'band' || p.dropSizeBy === 'pitch' || p.dropLvlSat > 0;
 const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmodi, die einen Gradienten nutzen
 const EL_GRADM = ['speed', 'gbright', 'grnd', 'gcent', 'gy', 'gx'];
 const RELEVANT = {
@@ -2265,7 +2305,10 @@ const RELEVANT = {
   pColPal: p => p.pColMode === '0',
   grad: p => p.gradPal === 'own',
   harmSpread: p => p.harmRule === 'analog' || p.harmRule === 'split',
-  echoCol: p => p.echoTint === 'own', pSrcGain: p => +p.pSrc >= 5 && +p.pSrc <= 11, pEmPos: p => p.pSrc === '13' || p.pSrc === '14', pEmRad: p => p.pSrc === '13' || p.pSrc === '14', inkDens: p => p.inkModel !== 'light', inkSat: p => p.inkModel !== 'light', inkPaper: p => p.inkModel === 'paper',
+  echoCol: p => p.echoTint === 'own',
+  svBands: p => ['bars', 'ring', 'spec'].includes(p.svKind), svGap: p => ['bars', 'ring'].includes(p.svKind), svPos: p => ['bars', 'wave', 'spec'].includes(p.svKind),
+  svThick: p => ['wave', 'lines', 'wavering', 'spec'].includes(p.svKind), svLines: p => p.svKind === 'lines', svRadius: p => ['ring', 'wavering'].includes(p.svKind), svSpin: p => ['ring', 'wavering'].includes(p.svKind),
+  svNote: p => p.svCol === 'note' || p.svCol === 'notegrad', svColor: p => p.svCol === 'one', svGrad: p => ['band', 'level', 'notegrad'].includes(p.svCol) || p.dropCol === 'grad', pSrcGain: p => +p.pSrc >= 5 && +p.pSrc <= 11, pEmPos: p => p.pSrc === '13' || p.pSrc === '14', pEmRad: p => p.pSrc === '13' || p.pSrc === '14', inkDens: p => p.inkModel !== 'light', inkSat: p => p.inkModel !== 'light', inkPaper: p => p.inkModel === 'paper',
   outP3K: p => p.outCS === 'p3', elEchoCol: p => p.elEchoTint === 'own', elEchoEvery: p => p.elEchoMode === '1',
   elMix: p => p.elLook !== 'drop', elOpac: p => p.elLook !== 'drop', elGlint: p => p.elLook !== 'drop',
   ...Object.fromEntries(['elGlSrc', 'elGlGain', 'elGlTilt', 'elGlSpin', 'elGlSharp', 'elGlSun', 'elGlCol', 'elGlStar'].map(k => [k, p => p.elLook !== 'drop' && p.elGlint > 0])),
@@ -2385,6 +2428,7 @@ function onChange(id) {
   if (id === 'outCS') applyOutCS();
   if (id === 'view') refreshPreviews();
   if (id === 'gradPal' || id === 'grad2Pal' || id === 'pGradSrc' || id === 'tPal' || id === 'elGradSrc' || /Grad2?(Rep|Mir)$|^grad2?(Rep|Mir)$/.test(id)) rebuildGradTex();
+  if (id === 'mSndViz' && params.mSndViz && !AU.on) { AU.tried = true; startAudio(true); }
   if (['mTime', 'tLayers', 'tRes', 'tSrc', 'tIn', 'tDir'].includes(id)) timeClear = true;
   if (id === 'simRes' || id === 'dyeRes' || id === 'flowRes') alloc();
   if (id === 'pCount' || id === 'mPart') allocParticles();
@@ -3639,6 +3683,81 @@ void main(){            // wie blur, aber mit allen vier Kanälen
   c += (texture(uSrc,vUv+uDir*3.231) + texture(uSrc,vUv-uDir*3.231))*0.0703;
   o = c;
 }`,
+  // Klang-Grafik: Equalizer (Balken, Kreis), Wellenlinien, Spektrum-Linie – Farbe vormultipliziert, Alpha = Deckung
+  sndViz: `uniform sampler2D uSpec, uWave, uGradS; uniform int uKind, uBands, uPosM, uColM, uLines;
+uniform float uAspect, uH, uGamma, uGap, uThick, uRad, uRot, uSoft, uBright, uPx, uWHead;
+uniform vec3 uCol, uNoteCol, uPal0, uPal1, uPal2;
+float spec(float t){ return pow(clamp(texture(uSpec, vec2(clamp(t, 0., 1.)*127./128. + 0.5/128., 0.5)).r, 0., 1.), uGamma); }
+float wav(float x, float row){ return texture(uWave, vec2(clamp(x, 0., 1.)*511./512. + 0.5/512., (mod(uWHead - row, 16.) + 0.5)/16.)).r; }
+vec3 grd(float t){ return texture(uGradS, vec2(clamp(t, 0., 1.)*1023./1024. + 0.5/1024., 0.5)).rgb; }
+vec3 colAt(float t, float l){
+  if(uColM==0) return grd(t);
+  if(uColM==1) return grd(l);
+  if(uColM==2) return uNoteCol;
+  if(uColM==3) return uNoteCol*mix(0.45, 1.25, grd(t).r*0.3 + t*0.7);
+  if(uColM==4) return t < 0.5 ? mix(uPal0, uPal1, smoothstep(0.2, 0.5, t)) : mix(uPal1, uPal2, smoothstep(0.5, 0.8, t));
+  return uCol;
+}
+float band(float d, float h, float e){ return smoothstep(-e, e, d)*(1. - smoothstep(h - e, h + e, d)); }    // von 0 bis h
+float line(float d, float th, float e){ return 1. - smoothstep(th - e, th + e, abs(d)); }
+void main(){
+  vec2 p = vec2((vUv.x - 0.5)*uAspect, vUv.y - 0.5);
+  float e = uPx*1.2 + uSoft*0.025, cov = 0.; vec3 c = vec3(0.);
+  float yb = uPosM==0 ? 0. : uPosM==1 ? 0.5 : 1.;
+  if(uKind==0){                                   // Balken
+    float nb = float(uBands), u = vUv.x*nb, f = fract(u), t = (floor(u) + 0.5)/nb, lv = spec(t), h = lv*uH;
+    float cw = uAspect/nb, ex = e/cw, g = uGap*0.5;
+    float hx = smoothstep(g - ex, g + ex, f)*smoothstep(g - ex, g + ex, 1. - f);
+    float d = uPosM==0 ? vUv.y : uPosM==2 ? 1. - vUv.y : abs(vUv.y - 0.5)*2.;
+    float hh = uPosM==1 ? h : h;
+    cov = hx*band(d, max(hh, 0.002), e); c = colAt(t, d/max(uH, 1e-3));
+  } else if(uKind==1){                            // kreisrunder Equalizer (gespiegelt: tief oben, hoch unten – beide Seiten gleich)
+    float a = atan(p.x, p.y) + uRot, uA = fract(a/6.2831853), m = abs(uA*2. - 1.);   // 0 oben … 1 unten
+    float nb = float(uBands), u = m*nb, f = fract(u), t = (floor(u) + 0.5)/nb, lv = spec(t), h = lv*uH;
+    float r = length(p), cw = 3.14159*uRad/nb, ex = e/max(cw, 1e-4), g = uGap*0.5;
+    float hx = smoothstep(g - ex, g + ex, f)*smoothstep(g - ex, g + ex, 1. - f);
+    cov = max(hx*band(r - uRad, max(h, 0.002), e), 0.5*line(r - uRad + 0.004, 0.0015, e)); c = colAt(t, (r - uRad)/max(uH, 1e-3));
+  } else if(uKind==2 || uKind==3){                // Wellenlinie(n)
+    int L = uKind==2 ? 1 : uLines;
+    for(int k=0;k<16;k++){
+      if(k >= L) break;
+      float fk = float(k), yc = uKind==2 ? (uPosM==0 ? 0.25 : uPosM==1 ? 0.5 : 0.75) : 0.12 + 0.76*(fk + 0.5)/float(L);
+      float amp = uKind==2 ? uH*0.5 : uH*0.6/float(L)*1.8;
+      float w = wav(vUv.x, fk), w2 = wav(vUv.x + 2./512., fk);
+      float slope = (w2 - w)*amp/(2./512.*uAspect);
+      float d = (vUv.y - (yc + w*amp))/sqrt(1. + slope*slope);
+      float fade = uKind==2 ? 1. : 1. - fk/float(L)*0.8;
+      float cv = line(d, uThick*0.5, e)*fade;
+      if(cv > cov){ cov = cv; c = colAt(vUv.x, abs(w)); }
+    }
+  } else if(uKind==4){                            // Welle im Kreis
+    float a = atan(p.x, p.y) + uRot, uA = fract(a/6.2831853);
+    float w = wav(uA, 0.)*sin(3.14159*uA), rr = uRad + w*uH*0.5, r = length(p);
+    cov = line(r - rr, uThick*0.5, e); c = colAt(uA, abs(w));
+  } else {                                        // Spektrum als Linie, gespiegelt (tief in der Mitte, hoch außen)
+    float t = abs(vUv.x*2. - 1.), lv = spec(t), h = lv*uH*0.5;
+    float yc = uPosM==0 ? 0.05 : uPosM==1 ? 0.5 : 0.95, dy = vUv.y - yc;
+    float sl = (spec(t + 1./128.) - lv)*uH*0.5*128./uAspect, k = 1./sqrt(1. + sl*sl);
+    float up = line((dy - h)*k, uThick*0.5, e), dn = uPosM==1 ? line((dy + h)*k, uThick*0.5, e) : 0.;
+    float fill = uPosM==1 ? step(abs(dy), h) : (uPosM==0 ? step(0., dy)*step(dy, h) : step(dy, 0.)*step(-dy, h));
+    if(uPosM==2) up = line((dy + h)*k, uThick*0.5, e);
+    cov = max(max(up, dn), fill*0.22); c = colAt(t, lv);
+  }
+  o = vec4(c*cov*uBright, cov);
+}`,
+  svMix: `uniform sampler2D uSrc, uSv; uniform int uMode;
+void main(){ vec4 f = texture(uSrc, vUv), v = texture(uSv, vUv);
+  if(uMode==0) o = v;
+  else if(uMode==1) o = vec4(f.rgb + v.rgb, max(f.a, v.a));
+  else o = vec4(1. - (1. - f.rgb)*(1. - clamp(v.rgb, 0., 1.)), max(f.a, v.a)); }`,
+  svPush: `uniform sampler2D uVel, uSv; uniform int uKind, uPosM; uniform float uK, uAspect;
+void main(){
+  vec4 v = texture(uVel, vUv); float a = texture(uSv, vUv).a;
+  vec2 p = vec2((vUv.x - 0.5)*uAspect, vUv.y - 0.5), d;
+  if(uKind==1 || uKind==4) d = normalize(p + 1e-5);                 // Kreis: nach außen
+  else { float yb = uPosM==0 ? (uKind==0 ? 0. : 0.25) : uPosM==1 ? 0.5 : (uKind==0 ? 1. : 0.75); if(uKind==3) yb = 0.5; d = vec2(0., vUv.y >= yb ? 1. : -1.); }
+  o = vec4(v.xy + d*a*uK, v.zw);
+}`,
   velCap: `uniform sampler2D uVel; uniform float uCap;
 void main(){ vec4 v = texture(uVel, vUv); float m = length(v.xy)/uCap; o = vec4(v.xy/pow(1. + m*m*m*m, 0.25), v.zw); }`,
   upCubic: `uniform sampler2D uSrc; uniform vec2 uSize;
@@ -3993,7 +4112,7 @@ void main(){
   o = vec4(length(m) > 1e-3 ? normalize(m) : n, 0., 1.);
 }`,
   pUpdate: `uniform sampler2D uState, uVel, uFlow, uTemp; uniform int uInSel; uniform vec2 uInvSim, uSeed, uTBuoy; uniform int uSrc;
-uniform sampler2D uDyeE, uCurlE, uHeatE, uPresE; uniform float uSrcGain, uPresKE, uSnd, uEmRad; uniform vec2 uEmPos;
+uniform sampler2D uDyeE, uCurlE, uHeatE, uPresE, uSvE; uniform float uSrcGain, uPresKE, uSnd, uEmRad; uniform vec2 uEmPos;
 uniform float uBrKickT;
 ${BR_GLSL}
 uniform float uDt, uThr, uEmit, uEmitG, uAspect, uAttract, uOrbit, uAttR, uMagOn; uniform vec2 uLifeR, uFollowR, uJitterR, uDriftR, uDirV; uniform vec4 uEnvV, uEnvF, uEnvJ, uEnvAt;
@@ -4079,6 +4198,7 @@ void main(){
       else if(uSrc==11) m = clamp(-texture(uPresE, r.xy).r*uPresKE*uSrcGain, 0., 1.);                 // Unterdruck
       else if(uSrc==12 || uSrc==13 || uSrc==14 || uSrc==15) m = 1.;                                      // überall / Punkt / Linie / Rand
       else if(uSrc==16) m = uSnd;                                                                        // Ton: im Takt der Musik, überall
+      else if(uSrc==17) m = texture(uSvE, r.xy).a;                                                       // Klang-Grafik
       else m = uSrc==0 ? bright : uSrc==1 ? motion : clamp(bright*motion*2., 0., 1.);
       float pr = pow(clamp((m-uThr)/max(1.-uThr,0.02),0.,1.), uEmitG);
       if(r.z < pr*uEmit){
@@ -5279,6 +5399,7 @@ const grad2DTex = makeTex(0);       // zwei Verläufe überblendet (mehrdimensio
 const pGrad2DTex = makeTex(0);      // … und Partikel
 const pGradTex = makeTex(0);        // eigener Gradient der Partikel
 const elGradTex = makeTex(0);       // eigener Gradient der Dauerpartikel
+const svGradTex = makeTex(0);       // Klang-Verlauf
 var tGradTex = makeTex(0);          // Verlauf nach Alter im Zeit-Raum
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 gl.bindTexture(gl.TEXTURE_2D, bgTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
@@ -5944,7 +6065,7 @@ function bindInput(selName, v) {          // Kamerabild, Tiefenbild und Auswahl 
 
 function ingestFrame(time) {
   perf.camN++;
-  frameKeyed = source === 'rs' && !rs.noDepth || keyActive() > 0 || source === 'drops';
+  frameKeyed = source === 'rs' && !rs.noDepth || keyActive() > 0 || source === 'drops' || (params.mSndViz && params.svMix === 'replace');
   // 1. Quelle ins Bildformat rendern
   if (source === 'rs') {
     const ra = rs.noDepth && rs.cw ? rs.cw / rs.ch : rs.w / rs.h;
@@ -6022,6 +6143,13 @@ function ingestFrame(time) {
       use(P.frameAdj); tex('uSrc', R.frame); f2('uLev', L.lo, L.hi); f1('uGam', p.camGamma); f1('uBri', p.camBright); f1('uCon', p.camContrast); f1('uSat', p.camSat);
       draw(R.frameTmp); const t = R.frame; R.frame = R.frameTmp; R.frameTmp = t;
     } }
+  // 1c. Klang-Grafik (Equalizer, Wellen) ins Bild
+  if (params.mSndViz) {
+    drawSndViz();
+    if (!R.frameTmp || R.frameTmp.w !== R.frame.w || R.frameTmp.h !== R.frame.h) { free(R.frameTmp); R.frameTmp = target(R.frame.w, R.frame.h); }
+    use(P.svMix); tex('uSrc', R.frame); tex('uSv', R.sv); i1('uMode', ['replace', 'add', 'screen'].indexOf(params.svMix));
+    draw(R.frameTmp); const t = R.frame; R.frame = R.frameTmp; R.frameTmp = t;
+  }
   dlCamFresh = true;
   // 2. Helligkeitspyramide (vorheriges Bild aufheben)
   for (const g of R.gray) { const t = g.a; g.a = g.b; g.b = t; }
@@ -6310,6 +6438,11 @@ function simStep(dt, first, flowFresh, rdt) {
     draw(R.vel.write); R.vel.swap();
   }
 
+  if (p.mSndViz && p.svPush > 0 && R.sv) {          // Klang-Grafik stößt das Wasser an
+    use(P.svPush); tex('uVel', R.vel.read); tex('uSv', R.sv); i1('uKind', ['bars', 'ring', 'wave', 'lines', 'wavering', 'spec'].indexOf(p.svKind));
+    i1('uPosM', ['bottom', 'mid', 'top'].indexOf(p.svPos)); f1('uK', p.svPush * R.simH * 3 * dt); f1('uAspect', R.aspect);
+    draw(R.vel.write); R.vel.swap();
+  }
   if (source === 'drops' && drops.length) {        // Tropfen stoßen das Wasser an
     use(P.dropKick); tex('uVel', R.vel.read); f2('uTexel', tx, ty);
     if (dropUniforms('kick', dropNow, 0)) { draw(R.vel.write); R.vel.swap(); }
@@ -6977,7 +7110,20 @@ function magParticles(dt) {
 // ---------------------------------------------------------------- Tropfen & Klang (Quelle statt Kamera)
 // Tropfen: Farbe und Stoß ins Wasser, zufällig, per Klick oder auf den Klang (Mikrofon / Audio-Eingang).
 const drops = []; let dropAcc = 0, dropClick = { x: 0.5, y: 0.5 }, dropNow = 0, dropSubK = 1;      // dropNow: Uhr des Bildtakts
-const AU = { ctx: null, an: null, stream: null, f: null, lv: { all: 0, bass: 0, mid: 0, high: 0 }, slow: 0, prevE: 0, last: -9, beat: 0, cent: 0.5, on: false, err: '' };
+const AU = { ctx: null, an: null, stream: null, f: null, lv: { all: 0, bass: 0, mid: 0, high: 0 }, slow: 0, prevE: 0, last: -9, beat: 0, cent: 0.5, on: false, err: '',
+  spec: new Float32Array(128), wRows: new Float32Array(16 * 512), wHead: 0, chroma: new Float32Array(12), note: 9, noteConf: 0, pitch: 0.5, compl: 0, complH: Math.random() };
+const NOTE_NAMES = ['C', 'Cis', 'D', 'Dis', 'E', 'F', 'Fis', 'G', 'Gis', 'A', 'B', 'H'];
+// Farbenlehre: Ton (Tonklasse 0 = C) zu Farbe
+const SCRIABIN = ['#ff1a1a', '#8f00ff', '#ffee00', '#6b6b9e', '#bfe4ff', '#a3001b', '#3d6bff', '#ff8a00', '#b040c0', '#33cc44', '#8a8aa3', '#8cc8ff'];
+function hue2rgb(h, s = 1, v = 1) { h = (((h % 1) + 1) % 1) * 6; const x = 1 - Math.abs(h % 2 - 1), k = [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]][Math.floor(h) % 6]; return k.map(c => v * (1 - s + s * c)); }
+function noteRGB(pc, scheme) {
+  if (scheme === 'scriabin') return hexToRgb(SCRIABIN[pc]);
+  if (scheme === 'chrom') return hue2rgb(pc / 12);
+  return hue2rgb(((pc * 7) % 12) / 12);              // Quintenzirkel: C, G, D, A … liegen nebeneinander
+}
+const gradAtCache = new WeakMap();
+function gradAt(stops, t) { let a = gradAtCache.get(stops); if (!a) { a = gradSamples(stops, 256); gradAtCache.set(stops, a); } const i = Math.round(Math.min(1, Math.max(0, t)) * 255) * 4; return [a[i], a[i + 1], a[i + 2]]; }
+function loudestBand() { const L = AU.lv; return L.bass >= L.mid && L.bass >= L.high ? 0 : L.mid >= L.high ? 1 : 2; }
 async function startAudio(user) {
   try {
     if (AU.ctx && AU.stream && AU.devKey === params.sndDev) { await AU.ctx.resume(); return; }
@@ -6989,6 +7135,8 @@ async function startAudio(user) {
     AU.src = AU.ctx.createMediaStreamSource(AU.stream);
     AU.an = AU.ctx.createAnalyser(); AU.an.fftSize = 2048; AU.an.smoothingTimeConstant = 0.2;
     AU.src.connect(AU.an); AU.f = new Float32Array(AU.an.frequencyBinCount); AU.devKey = params.sndDev;
+    AU.an2 = AU.ctx.createAnalyser(); AU.an2.fftSize = 8192; AU.an2.smoothingTimeConstant = 0.5;   // fein aufgelöst: Töne erkennen
+    AU.src.connect(AU.an2); AU.f2 = new Float32Array(AU.an2.frequencyBinCount); AU.wave = new Float32Array(AU.an.fftSize);
     await AU.ctx.resume(); AU.on = true; AU.err = '';
     statusEl.textContent = 'Klang: Eingang läuft.';
     // Liste der Eingänge (erst nach der Erlaubnis mit Namen)
@@ -7016,12 +7164,46 @@ function audioTick(now, dt) {
   let cs = 0, cw = 0;                                  // Klangschwerpunkt (für die Farbe nach Tonhöhe), logarithmisch 60 Hz – 8 kHz
   for (let i = Math.floor(60 / hz); i < Math.min(AU.f.length, 8000 / hz); i++) { const w = 10 ** (AU.f[i] / 10); cs += w * Math.log2(i * hz / 60); cw += w; }
   if (cw > 0) AU.cent += (Math.min(1, Math.max(0, cs / cw / Math.log2(8000 / 60))) - AU.cent) * Math.min(1, dt * 8);
+  // Spektrum für die Klang-Grafik: 128 Bänder, logarithmisch 30 Hz – 16 kHz (Höhen leicht angehoben), schnell rauf, langsam runter
+  { const NB = 128, sp = AU.spec, kd = Math.min(1, dt / Math.max(0.02, params.svDecay));
+    for (let b = 0; b < NB; b++) {
+      const f0 = 30 * (16000 / 30) ** (b / NB), f1 = 30 * (16000 / 30) ** ((b + 1) / NB);
+      let i0 = Math.max(1, Math.floor(f0 / hz)), i1 = Math.min(AU.f.length - 1, Math.ceil(f1 / hz) - 1), s = 0, n = 0;
+      if (i1 < i0) { i0 = i1 = Math.min(AU.f.length - 1, Math.max(1, Math.round(Math.sqrt(f0 * f1) / hz))); }
+      for (let i = i0; i <= i1; i++) { s += 10 ** (AU.f[i] / 10); n++; }
+      const db = 10 * Math.log10(s / Math.max(n, 1) + 1e-12) + gdb + 3 * Math.log2(Math.sqrt(f0 * f1) / 1000);
+      const v = Math.min(1, Math.max(0, (db + 80) / 60));
+      sp[b] = v > sp[b] ? sp[b] + (v - sp[b]) * Math.min(1, dt * 30) : sp[b] + (v - sp[b]) * kd;
+    } }
+  // Wellenform (an einer steigenden Null-Stelle ausgerichtet, damit sie stillsteht) – Verlauf der letzten 16 Momente
+  if (AU.wave) {
+    AU.an.getFloatTimeDomainData(AU.wave);
+    const W = AU.wave, g = params.sndGain; let z = 0;
+    for (let i = 1; i < W.length / 2; i++) if (W[i - 1] < 0 && W[i] >= 0) { z = i; break; }
+    AU.wHead = (AU.wHead + 1) % 16; const row = AU.wRows.subarray(AU.wHead * 512, AU.wHead * 512 + 512);
+    for (let i = 0; i < 512; i++) row[i] = Math.max(-1, Math.min(1, W[Math.min(W.length - 1, z + i * 2)] * g * 2.5));
+  }
+  // Ton erkennen: Energie je Tonklasse (Chroma, 55 Hz – 2 kHz) aus dem fein aufgelösten Spektrum; Tonhöhe aus der stärksten Spitze
+  if (AU.an2) {
+    AU.an2.getFloatFrequencyData(AU.f2);
+    const hz2 = sr / AU.an2.fftSize, ch = new Float32Array(12); let best = 0, bf = 0;
+    for (let i = Math.floor(55 / hz2); i < Math.min(AU.f2.length, 2000 / hz2); i++) {
+      const pw = 10 ** (AU.f2[i] / 10), fq = i * hz2, pc = ((Math.round(12 * Math.log2(fq / 440)) + 9) % 12 + 12) % 12;
+      ch[pc] += pw; if (pw > best) { best = pw; bf = fq; }
+    }
+    let tot = 0, am = 0;
+    for (let k = 0; k < 12; k++) { AU.chroma[k] += (ch[k] - AU.chroma[k]) * Math.min(1, dt * 6); tot += AU.chroma[k]; }
+    for (let k = 1; k < 12; k++) if (AU.chroma[k] > AU.chroma[am]) am = k;
+    AU.noteConf = tot > 0 ? AU.chroma[am] / tot : 0;
+    if (AU.noteConf > 0.13 && L.all > 0.05) AU.note = am;                       // letzter sicherer Ton bleibt stehen
+    if (bf > 0 && L.all > 0.05) AU.pitch += (Math.min(1, Math.max(0, Math.log2(bf / 55) / 5)) - AU.pitch) * Math.min(1, dt * 8);   // 55 Hz … 1,76 kHz
+  }
   // Schlag: deutlich über dem gleitenden Durchschnitt, gerade steigend, nicht zu dicht hintereinander
   const e = L[params.sndBand] ?? L.bass;
   AU.slow += (e - AU.slow) * Math.min(1, dt / 0.7);
   const hit = e - AU.slow > params.sndThr * 0.5 && e > 0.06 && e >= AU.prevE && now - AU.last > params.sndGap;
   AU.prevE = e;
-  if (hit) { AU.last = now; AU.beat = 1; }
+  if (hit) { AU.last = now; AU.beat = 1; AU.compl ^= 1; AU.complH += 0.04 + Math.random() * 0.08; }
   return hit;
 }
 let sndMeter = null;
@@ -7042,7 +7224,19 @@ function drawSndMeter(now) {
   if (!AU.on) { g.fillStyle = '#0d1016cc'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9d4e3'; g.fillText(AU.err ? 'Klang: ' + AU.err : 'Klang aus – „Audio-Eingang starten“', 10, 22); }
 }
 function dropColor(l) {
+  const c = dropColor0(l), p = params;
+  if (!(p.dropLvlSat > 0)) return c;
+  const lv = AU.on ? Math.min(1, (AU.lv[p.sndBand] ?? 0) * 1.3) : 0.6, k = p.dropLvlSat;   // leise = zart, laut = satt
+  const g = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], sat = 1 + k * (0.25 + 0.9 * lv - 1), br = 1 + k * (0.45 + 0.75 * lv - 1);
+  return c.map(v => Math.max(0, (g + (v - g) * sat) * br));
+}
+function dropColor0(l) {
   const p = params, r = Math.random();
+  if (['fifth', 'chrom', 'scriabin'].includes(p.dropCol)) return noteRGB(AU.note, p.dropCol);
+  if (p.dropCol === 'band') { const cs = palette().cols; return cs[loudestBand() % cs.length].slice(0, 3); }
+  if (p.dropCol === 'grad') return gradAt(params.svGrad, AU.pitch);
+  if (p.dropCol === 'temp') return hue2rgb(0.02 + 0.56 * AU.pitch + (r - 0.5) * 0.05, 0.85);
+  if (p.dropCol === 'compl') return hue2rgb(AU.complH + AU.compl * 0.5 + (r - 0.5) * 0.03, 0.9);
   if (p.dropCol === 'pal') { const cs = palette().cols; return cs[Math.floor(r * cs.length) % cs.length].slice(0, 3); }
   if (p.dropCol === 'rand') { const h = r * 6, x = 1 - Math.abs(h % 2 - 1), k = [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]][Math.floor(h) % 6]; return k.map(v => 0.15 + 0.85 * v); }
   const a = hexToRgb(p.dropCol1), b = hexToRgb(p.dropCol2);
@@ -7053,7 +7247,8 @@ function dropColor(l) {
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 function dropAt(x, y, l = null) {
   const p = params, snd = l !== null && AU.on;
-  const u = snd ? Math.min(1, Math.max(0, Math.random() + (l * 1.2 - Math.random()) * p.sndSize)) : Math.random();
+  const u = p.dropSizeBy === 'pitch' ? Math.min(1, Math.max(0, Math.random() + ((1 - AU.pitch) * 1.2 - Math.random()) * Math.max(0.3, p.sndSize)))
+    : snd && p.dropSizeBy !== 'rand' ? Math.min(1, Math.max(0, Math.random() + (l * 1.2 - Math.random()) * p.sndSize)) : Math.random();
   const r = p.dropSize.lo + (p.dropSize.hi - p.dropSize.lo) * u;
   const push = p.dropPush * (snd ? 1 + (l * 1.6 - 0.5) * p.sndPush : 1);
   let dir = [0, 0], mode = 2, sw = p.dropSwirl, amp = push * 10 * r;
@@ -7061,6 +7256,12 @@ function dropAt(x, y, l = null) {
   else if (p.dropMove === 'rand') { const a = Math.random() * 6.2832; dir = [Math.cos(a), Math.sin(a)]; mode = 0; }
   else if (p.dropMove === 'burst') { dir = [Math.random() * 6.2832, 0]; mode = 1; amp *= 0.7; }
   else if (p.dropMove === 'swirl') { sw += Math.random() < 0.5 ? -1 : 1; mode = 2; }
+  else if (p.dropMove === 'band') {                  // Bässe fallen, Mitten wirbeln, Höhen spritzen
+    const b = loudestBand();
+    if (b === 0) { const L = Math.hypot(p.dropDir.x, p.dropDir.y) || 1; dir = [p.dropDir.x / L, p.dropDir.y / L]; mode = 0; }
+    else if (b === 1) { sw += Math.random() < 0.5 ? -1 : 1; mode = 2; }
+    else { dir = [Math.random() * 6.2832, 0]; mode = 1; amp *= 0.7; }
+  }
   else if (sw === 0) amp = 0;                       // keine Bewegung (Drall darf trotzdem drehen)
   drops.push({ x, y, r, c: dropColor(l), dir, mode, sw, amp, t0: null, pour: p.dropPour, done: 0, give: 0 });   // t0: Geburt beim nächsten Bild
   while (drops.length > 32) drops.shift();
@@ -7072,7 +7273,44 @@ function dropSpawn(l) {
   else if (p.dropPos === 'top') y = 0.9 - Math.random() * sp * 0.4;
   else if (p.dropPos === 'bottom') y = 0.1 + Math.random() * sp * 0.4;
   else if (p.dropPos === 'click') { x = dropClick.x + gauss() * sp * 0.12 / A; y = dropClick.y + gauss() * sp * 0.12; }
+  else if (p.dropPos === 'pitchX') { x = 0.06 + 0.88 * AU.pitch + gauss() * sp * 0.04 / A; y = 0.5 + gauss() * sp * 0.3; }
+  else if (p.dropPos === 'pitchY') { y = 0.08 + 0.84 * AU.pitch + gauss() * sp * 0.04; }
+  else if (p.dropPos === 'bandX') { x = [0.2, 0.5, 0.8][loudestBand()] + gauss() * sp * 0.08 / A; y = 0.5 + gauss() * sp * 0.3; }
   dropAt(cl(x), cl(y), l);
+}
+// Klang-Grafik: Spektrum und Wellenform als kleine Gleitkomma-Bilder hochladen, dann zeichnen (in R.sv, Größe wie das Kamerabild)
+let svSpecTex = null, svWaveTex = null, svRot = 0, svLastT = 0;
+function drawSndViz() {
+  if (!svSpecTex) {
+    const mk = (w, h) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.FLOAT, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return t; };
+    svSpecTex = mk(128, 1); svWaveTex = mk(512, 16);
+  }
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, svSpecTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, 1, gl.RED, gl.FLOAT, AU.spec);
+  gl.bindTexture(gl.TEXTURE_2D, svWaveTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 512, 16, gl.RED, gl.FLOAT, AU.wRows);
+  const w = R.frame.w, h = R.frame.h;
+  if (!R.sv || R.sv.w !== w || R.sv.h !== h) { free(R.sv); R.sv = target(w, h); }
+  const p = params, now = performance.now() / 1000; svRot += p.svSpin * 6.2832 * Math.min(0.1, now - svLastT || 0); svLastT = now;
+  const pal = palette().cols, nc = noteRGB(AU.note, p.svNote);
+  use(P.sndViz); gl.activeTexture(gl.TEXTURE0); texUnit = 0;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, svSpecTex); gl.uniform1i(cur.u.uSpec, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, svWaveTex); gl.uniform1i(cur.u.uWave, 1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, svGradTex); gl.uniform1i(cur.u.uGradS, 2); texUnit = 3;
+  i1('uKind', ['bars', 'ring', 'wave', 'lines', 'wavering', 'spec'].indexOf(p.svKind)); i1('uBands', p.svBands | 0); i1('uPosM', ['bottom', 'mid', 'top'].indexOf(p.svPos));
+  i1('uColM', ['band', 'level', 'note', 'notegrad', 'pal', 'one'].indexOf(p.svCol)); i1('uLines', p.svLines | 0);
+  f1('uAspect', R.aspect); f1('uH', p.svHeight); f1('uGamma', p.svGamma); f1('uGap', p.svGap); f1('uThick', p.svThick); f1('uRad', p.svRadius);
+  f1('uRot', svRot); f1('uSoft', p.svSoft); f1('uBright', p.svBright); f1('uPx', 1 / h); f1('uWHead', AU.wHead);
+  col('uCol', p.svColor); gl.uniform3fv(cur.u.uNoteCol, nc);
+  gl.uniform3fv(cur.u.uPal0, pal[0].slice(0, 3)); gl.uniform3fv(cur.u.uPal1, pal[1 % pal.length].slice(0, 3)); gl.uniform3fv(cur.u.uPal2, pal[2 % pal.length].slice(0, 3));
+  draw(R.sv);
+}
+function svHint() {                          // unter „Form“: Klang läuft? erkannter Ton
+  const c = controls.svKind; if (!c || !c.row || !c.row.offsetParent) return;
+  let el = c.row.querySelector('.bhint'); if (!el) { el = document.createElement('div'); el.className = 'bhint'; c.row.appendChild(el); }
+  el.textContent = !AU.on ? (AU.err ? 'Klang: ' + AU.err + ' – „Mikrofon / Audio-Eingang starten“ in „Tropfen & Klang“' : 'Klang startet … (Chrome fragt nach dem Mikrofon)')
+    : `Erkannter Ton: ${NOTE_NAMES[AU.note]} (${Math.round(AU.noteConf * 100)} % sicher) · Tonhöhe ${Math.round(AU.pitch * 100)} % · Bass ${Math.round(AU.lv.bass * 100)} %`;
 }
 function dropsTick(now, dt) {
   const p = params, needSnd = SND_ON(p); dropNow = now;
@@ -7741,7 +7979,9 @@ function step(now) {
   const toFinal = instView || pipView === 12 || outAdj;
   if ((params.bound | 0) !== R.wrapMode) applyWrap(params.bound | 0);
 
+  if (params.mSndViz && !AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
   if (source === 'drops') dropsTick(now, rdt); else if (AU.on) audioTick(now, rdt);
+  if (params.mSndViz && (now - (step.svT || 0)) > 0.25) { step.svT = now; svHint(); }
   // 1.–5. Geschwindigkeitsfeld, optional in Unterschritten (ruhiger bei schnellen Bewegungen)
   pMark('Fluid');
   if (params.mMag) magUpdate();
@@ -7793,11 +8033,11 @@ function step(now) {
     use(P.pUpdate); tex('uMV', PT.mv.read); f1('uMagOn', magOn ? 1 : 0); f1('uKeyedP', frameKeyed ? 1 : 0); tex('uState', PT.state.read); tex('uVel', R.vel.read); bindInput('uInSel', params.pIn); tex('uFlow', R.flow.read);
     f2('uInvSim', tx, ty); f2('uSeed', Math.random(), Math.random()); i1('uSrc', params.pSrc | 0);
     { const sr = params.pSrc | 0;
-      if (sr === 16 && source !== 'drops') {               // Ton: Mikrofon starten und hören (bei „Tropfen“ läuft das schon)
+      if ((sr === 16 || sr === 17) && source !== 'drops' && !params.mSndViz) {               // Ton: Mikrofon starten und hören (bei „Tropfen“ läuft das schon)
         if (!AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
         if (AU.on) audioTick(now, rdt);
       }
-      tex('uDyeE', R.dye.read); tex('uCurlE', R.curl || R.dye.read); tex('uHeatE', R.heat.read); tex('uPresE', R.pres.read);
+      tex('uDyeE', R.dye.read); tex('uCurlE', R.curl || R.dye.read); tex('uSvE', params.mSndViz && R.sv ? R.sv : R.pres.read); tex('uHeatE', R.heat.read); tex('uPresE', R.pres.read);
       f1('uSrcGain', params.pSrcGain); f1('uPresKE', 1.5 / R.simH); f1('uSnd', AU.on ? Math.min(1, (AU.lv[params.sndBand] ?? 0) * 1.5 + AU.beat) : 0);
       f2('uEmPos', 0.5 + 0.5 * params.pEmPos.x, 0.5 + 0.5 * params.pEmPos.y); f1('uEmRad', params.pEmRad); }
     f1('uDt', dt); f1('uThr', params.pThr); f2('uLifeR', params.pLife.lo, params.pLife.hi);
