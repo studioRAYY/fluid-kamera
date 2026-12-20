@@ -517,13 +517,14 @@ const GROUPS = [
     ...[[2, 'Optical Flow'], [3, 'Geschwindigkeit'], [6, 'Wärme'], [7, 'Druck'], [11, 'Magnetfeld']].flatMap(([v, n]) => [
       N_('pvLev' + v, n + ': sichtbarer Bereich', 0, 1, 0.005, 0, 1, '', 3), R_('pvGam' + v, n + ': Gamma', 0.2, 5, 0.01, 1)]),
     C_('pvAuto', 'Beim Öffnen einer Karte ihre Ausgabe nebenher zeigen', true),
+    C_('bandLupe', 'Stufen-Lupe: dunkle Töne 16-fach verstärkt zeigen, so wie sie am Bildschirm ankommen (Prüfen auf Abstufungen)', false),
     C_('perfHud', 'Leistung anzeigen (Bildrate, Rechenzeit, Reserve)', false),
     S_('perfHz', 'Takt des Bildschirms', [['auto', 'automatisch erkennen'], ['60', '60 Hz'], ['90', '90 Hz'], ['120', '120 Hz'], ['144', '144 Hz']], 'auto'),
     R_('timeScale', 'Zeit-Tempo', 0, 3, 0.01, 1, '×'),
   ]],
   '§Eingang',
   ['Quelle (Kamera, Tiefenkamera, Video, Testbild)', true, [
-    S_('srcKind', 'Quelle', [['cam', 'Kamera (Webcam)'], ['rs', 'Tiefenkamera (RealSense)'], ['video', 'Video-Datei'], ['test', 'Testbild (Animation)'], ['drops', 'Tropfen & Klang (statt Kamera)']], 'cam'),
+    S_('srcKind', 'Quelle', [['cam', 'Kamera (Webcam)'], ['rs', 'Tiefenkamera (RealSense)'], ['video', 'Video-Datei'], ['test', 'Testbild (Animation)'], ['ramp', 'Prüfverlauf (zeigt Abstufungen)'], ['drops', 'Tropfen & Klang (statt Kamera)']], 'cam'),
     B_('bCamRestart', 'Kamera starten / neu starten', () => startCamera(camChoice())),
     B_('bVideoPick', 'Video-Datei wählen …', () => $('file').click()),
     R_('testN', 'Testbild: Anzahl Kreise', 1, 12, 1, 5, '', 0),
@@ -770,6 +771,12 @@ const GROUPS = [
     R_('inMin', 'Eingang Schwarz', 0, 1, 0.01, 0),
     R_('inMax', 'Eingang Weiß', 0, 1, 0.01, 1),
     R_('inGamma', 'Eingang Gamma', 0.2, 5, 0.05, 1),
+    L_('Darstellung der Tinte'),
+    S_('inkModel', 'Tinte wirkt wie', [['light', 'Licht (Farben addieren sich, dicht wird es hell bis weiß – wie bisher)'],
+      ['dye', 'Farbstoff (dicht = satter und tiefer, Mischungen bleiben kräftig)'], ['paper', 'Tinte auf hellem Grund (schluckt Licht, wie Tinte auf Papier)']], 'light'),
+    R_('inkDens', 'Farbstoff: Dichte', 0.2, 8, 0.01, 1.5, '×'),
+    R_('inkSat', 'Farbstoff: Sättigung mit der Dichte', 0, 3, 0.01, 1),
+    K_('inkPaper', 'Farbe des Grundes', '#f3efe6'),
   ], 'mInk', true],
   ['Tinte: Farbe (Gradient)', false, [
     R_('gradAmt', 'Stärke', 0, 1, 0.01, 1),
@@ -842,6 +849,7 @@ const GROUPS = [
     R_('pRotLag', 'Ausrichtung: Trägheit (beruhigt Zittern und Drehen)', 0, 2, 0.01, 0.2, ' s', 2),
     N_('pSize', 'Größe', 0.5, 80, 0.5, 1.9, 3.1, ' px', 1),
     R_('pAlpha', 'Deckkraft', 0, 2, 0.005, 0.35, '', 3),
+    N_('pOpac', 'Transparenz: Deckkraft je Partikel (von – bis, 1 = deckend)', 0, 1, 0.01, 1, 1, '', 2),
     S_('pMix', 'Partikel untereinander überlagern', [['add', 'Addieren (Licht – viele werden hell bis weiß)'], ['screen', 'Aufhellen (Screen – hell, brennt nicht aus)'],
       ['avg', 'Durchmischen mit Transparenz (Farben bleiben)'], ['over', 'Überdecken (deckend wie Farbe, keine Aufhellung)'], ['max', 'Hellstes bleibt (Maximum)']], 'add'),
     E_('pEnvS', 'Größe über die Lebenszeit', { a: 1, b: 1, g: 1 }, 5),
@@ -979,6 +987,7 @@ const GROUPS = [
     R_('elSizeSpace', 'Größere brauchen mehr Platz (beim Abstoßen)', 0, 1, 0.01, 0),
     S_('elMix', 'Elemente untereinander überlagern', [['auto', 'Passend zur Darstellung (Leuchtpunkte addieren, sonst überdecken)'], ['add', 'Addieren (Licht)'],
       ['screen', 'Aufhellen (Screen – hell, brennt nicht aus)'], ['over', 'Überdecken (deckend wie Farbe)'], ['max', 'Hellstes bleibt (Maximum)']], 'auto'),
+    N_('elOpac', 'Transparenz: Deckkraft je Element (von – bis, 1 = deckend)', 0, 1, 0.01, 1, 1, '', 2),
     L_('Tropfen'),
     R_('elThr', 'Tropfen: Oberfläche (höher = kleinere, getrenntere Tropfen)', 0.1, 3, 0.01, 0.8),
     R_('elSoft', 'Tropfen: weiche Kante', 0, 1, 0.01, 0.15),
@@ -1090,6 +1099,7 @@ const GROUPS = [
     B_('bTimeClear', 'Schichten leeren', () => { timeClear = true; }),
   ], 'mTime', false],
   ['Ebenen mischen', true, [
+    C_('linMix', 'Licht linear mischen (Ebenen und Partikel überlagern sich wie echtes Licht – weicher, ohne harte Säume)', true),
     S_('bgSrc', 'Hintergrund', [['own', 'Eigene Farbe'], ['harm', 'Harmonie: dunkle Grundfarbe']], 'own'),
     K_('bgCol', 'Hintergrundfarbe', '#000000'),
     C_('mOrig', 'Kamerabild als Ebene', false),
@@ -1135,6 +1145,8 @@ const GROUPS = [
     R_('instSpill', 'Licht fällt auf den Raum', 0, 3, 0.01, 1),
     R_('instAmb', 'Raumlicht', 0, 1.5, 0.01, 0.35),
     L_('Ausgabe für das Gerät (wirkt auf das echte Bild)'),
+    S_('outCS', 'Farbraum der Ausgabe', [['srgb', 'sRGB (Standard – LED-Wände, Beamer, normale Bildschirme)'], ['p3', 'Display P3 (Mac- und neuere Bildschirme: kräftigere Farben möglich)']], 'srgb'),
+    R_('outP3K', 'P3: Farben über sRGB hinaus dehnen (0 = genau gleich, 1 = volle P3-Kraft)', 0, 1, 0.01, 0.5),
     C_('outPix', 'Auf das LED-Raster abbilden (ein Bildpunkt je LED)', false),
     R_('outPixN', 'LED-Raster: Bildpunkte über die Breite', 16, 1920, 1, 192, '', 0),
     R_('outBright', 'Höchste Helligkeit', 0.1, 1.5, 0.01, 1),
@@ -1192,6 +1204,7 @@ const GROUPS = [
       ['fast', 'Schnell – weniger Stufen'], ['min', 'Minimal – eine Stufe, sehr grob']], 'auto'),
     S_('advQ', 'Qualität beim Mittragen (Advektion, Kamera-Verzerrung)', [['auto', 'Automatisch – so viele Teilschritte wie die Strömung braucht'],
       ['high', 'Hoch – mehr Teilschritte, noch genauer'], ['fast', 'Schnell – weniger Teilschritte'], ['min', 'Minimal – ein Schritt (wie früher)']], 'auto'),
+    C_('bufHi', 'Zeitversatz und Zeit-Raum mit 16 Bit speichern (feinere Abstufung, doppelter Grafikspeicher)', true),
   ]],
 ];
 
@@ -1398,7 +1411,7 @@ const params = {}, controls = {}, buttons = {}, followers = {};
 
 function sortedStops(stops) { return stops.slice().sort((a, b) => a.p - b.p); }
 // ---- Gradienten-Auswahl mit Vorschau: jede Vorlage als Farbbalken; Pfeiltasten blättern live durch
-const gradCSS = stops => 'linear-gradient(90deg,' + sortedStops(stops).map(s => `${s.c} ${(s.p * 100).toFixed(1)}%`).join(',') + ')';
+const gradCSS = stops => 'linear-gradient(90deg in oklab,' + sortedStops(stops).map(s => `${s.c} ${(s.p * 100).toFixed(1)}%`).join(',') + ')';
 const GRAD_LIST = (() => {
   const seen = new Set(), out = [];
   for (const [g, ns] of Object.entries(GRADIENT_GROUPS)) for (const n of ns) if (GRADIENTS[n] && !seen.has(n)) { seen.add(n); out.push({ g, n }); }
@@ -1533,34 +1546,56 @@ function buildGradient(c, row) {
   c.bar = bar; row.append(label, bar, sel, list, btns);
   c.render();
 }
-// Verlauf als 256 Farben (RGBA-Bytes)
-function gradPixels(stops) {
-  const cv = gradPixels.cv || (gradPixels.cv = document.createElement('canvas'));
-  cv.width = 256; cv.height = 1;
-  const cx = cv.getContext('2d', { willReadFrequently: true }), g = cx.createLinearGradient(0, 0, 256, 0);
-  for (const st of sortedStops(stops)) g.addColorStop(Math.min(1, Math.max(0, st.p)), st.c);
-  cx.clearRect(0, 0, 256, 1); cx.fillStyle = g; cx.fillRect(0, 0, 256, 1);
-  return cx.getImageData(0, 0, 256, 1).data;
+// Farben im OKLab-Raum mischen (gleichmäßig wahrgenommen: keine graue oder schmutzige Mitte zwischen kräftigen Farben)
+const s2l1 = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const l2s1 = v => { v = Math.max(0, v); return v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055; };
+function srgbToLab(r, g, b) {
+  r = s2l1(r); g = s2l1(g); b = s2l1(b);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
 }
+function labToSrgb([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]
+    .map(v => Math.min(1, Math.max(0, l2s1(v))));
+}
+// Verlauf als n Farben (Gleitkomma 0..1, sRGB), zwischen den Punkten in OKLab gemischt; gleiche Lage = harte Kante
+function gradSamples(stops, n = 256) {
+  const st = sortedStops(stops).map(x => ({ p: Math.min(1, Math.max(0, x.p)), lab: srgbToLab(...hexToRgb(x.c)) }));
+  const out = new Float32Array(n * 4);
+  let j = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    while (j < st.length - 1 && st[j + 1].p <= t) j++;
+    let c;
+    if (t <= st[0].p) c = st[0].lab;
+    else if (j >= st.length - 1) c = st[st.length - 1].lab;
+    else { const A = st[j], B = st[j + 1], f = (t - A.p) / Math.max(B.p - A.p, 1e-9); c = [0, 1, 2].map(k => A.lab[k] + (B.lab[k] - A.lab[k]) * f); }
+    const rgb = labToSrgb(c); out[i * 4] = rgb[0]; out[i * 4 + 1] = rgb[1]; out[i * 4 + 2] = rgb[2]; out[i * 4 + 3] = 1;
+  }
+  return out;
+}
+// Verlauf als 256 Farben (RGBA-Bytes) – für Stellen, die Bytes brauchen
+function gradPixels(stops) { const f = gradSamples(stops, 256), u = new Uint8ClampedArray(256 * 4); for (let i = 0; i < u.length; i++) u[i] = f[i] * 255 + 0.5; return u; }
 // Zwei Verläufe übereinander (32 Zeilen), dazwischen im OKLab-Farbraum überblendet: gleichmäßig, ohne graue Mitte
-function build2D(tex, A, B) {
-  const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+function build2D(tex, A, B) {        // A, B: Gleitkomma-Verläufe (gradSamples, 256 Farben)
+  const lin = s2l1;
   const toLab = (r, g, b) => { r = lin(r); g = lin(g); b = lin(b);
     const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
     return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s]; };
   const toRgb = ([L, a, b]) => { const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
     return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]
-      .map(v => Math.round(Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * Math.max(v, 0) ** (1 / 2.4) - 0.055)) * 255)); };
-  const H = 32, out = new Uint8Array(256 * H * 4);
+      .map(v => Math.min(1, Math.max(0, l2s1(v)))); };
+  const H = 32, out = new Float32Array(256 * H * 4);
   for (let x = 0; x < 256; x++) {
     const a = toLab(A[x * 4], A[x * 4 + 1], A[x * 4 + 2]), b = toLab(B[x * 4], B[x * 4 + 1], B[x * 4 + 2]);
     for (let y = 0; y < H; y++) {
       const t = y / (H - 1), c = toRgb([0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t)), i = (y * 256 + x) * 4;
-      out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255;
+      out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 1;
     }
   }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, out);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 256, H, 0, gl.RGBA, gl.FLOAT, out);
 }
 // Verlauf n-mal hintereinander (hart) oder hin und zurück (weich)
 function repStops(stops, n, mir) {
@@ -1578,8 +1613,8 @@ function rebuildGradTex() {           // beide Gradienten: Tinte und Partikel (e
   const part = params.pGradSrc && params.pGradSrc[0] === 'h' ? R2(harmStops(params.pGradSrc), 'pGrad') : params.pGradSrc === '0' ? ink : R2(params.pGrad, 'pGrad');
   const ink2 = R2(params.grad2Pal && params.grad2Pal !== 'own' ? harmStops(params.grad2Pal) : params.grad2, 'grad2');
   const pg2 = R2(params.pGrad2, 'pGrad2');
-  if (ink && ink2) build2D(grad2DTex, gradPixels(ink), gradPixels(ink2));
-  if (part && pg2) build2D(pGrad2DTex, gradPixels(part), gradPixels(pg2));
+  if (ink && ink2) build2D(grad2DTex, gradSamples(ink), gradSamples(ink2));
+  if (part && pg2) build2D(pGrad2DTex, gradSamples(part), gradSamples(pg2));
   const tg = R2(params.tPal && params.tPal !== 'own' ? harmStops(params.tPal) : params.tGrad, 'tGrad');
   const elg = R2(params.elGradSrc && params.elGradSrc[0] === 'h' ? harmStops(params.elGradSrc) : params.elGrad, 'elGrad');
   for (const id of ['grad', 'grad2', 'pGrad', 'pGrad2', 'elGrad', 'tGrad']) {      // Balken zeigen den fertigen Verlauf
@@ -1587,13 +1622,9 @@ function rebuildGradTex() {           // beide Gradienten: Tinte und Partikel (e
   }
   for (const [stops, t] of [[ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex], [elg, typeof elGradTex === 'undefined' ? null : elGradTex]]) {
     if (!stops || !t) continue;
-    const cv = rebuildGradTex.cv || (rebuildGradTex.cv = document.createElement('canvas'));
-    cv.width = 1024; cv.height = 1;                                  // breit genug für feine Wiederholungen
-    const cx = cv.getContext('2d'), g = cx.createLinearGradient(0, 0, 1024, 0);
-    for (const st of sortedStops(stops)) g.addColorStop(Math.min(1, Math.max(0, st.p)), st.c);
-    cx.clearRect(0, 0, 1024, 1); cx.fillStyle = g; cx.fillRect(0, 0, 1024, 1);
+    // 1024 Farben (fein genug für viele Wiederholungen), in OKLab gemischt, als 16-Bit-Gleitkomma (keine 8-Bit-Stufen)
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 1024, 1, 0, gl.RGBA, gl.FLOAT, gradSamples(stops, 1024));
   }
 }
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -2153,7 +2184,7 @@ function buildUI() {
   }
 }
 // Einstellungen, die zum Aufbau vor Ort gehören und nicht zu einem Look: bleiben beim Preset-Wechsel stehen
-const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'testN', 'testSize', 'testSpeed', 'testFps', 'testTex', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
+const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'bufHi', 'outCS', 'outP3K', 'bandLupe', 'testN', 'testSize', 'testSpeed', 'testFps', 'testTex', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
@@ -2207,8 +2238,9 @@ const RELEVANT = {
   pColPal: p => p.pColMode === '0',
   grad: p => p.gradPal === 'own',
   harmSpread: p => p.harmRule === 'analog' || p.harmRule === 'split',
-  echoCol: p => p.echoTint === 'own', elEchoCol: p => p.elEchoTint === 'own', elEchoEvery: p => p.elEchoMode === '1',
-  elMix: p => p.elLook !== 'drop',
+  echoCol: p => p.echoTint === 'own', inkDens: p => p.inkModel !== 'light', inkSat: p => p.inkModel !== 'light', inkPaper: p => p.inkModel === 'paper',
+  outP3K: p => p.outCS === 'p3', elEchoCol: p => p.elEchoTint === 'own', elEchoEvery: p => p.elEchoMode === '1',
+  elMix: p => p.elLook !== 'drop', elOpac: p => p.elLook !== 'drop',
   bgCol: p => p.bgSrc === 'own',
   origIn: p => p.mOrig, camOrder: p => p.mOrig, origAmt: p => p.mOrig, origMode: p => p.mOrig, origDisp: p => p.mOrig,
   fluidAmt: p => p.mInk, fluidBlend: p => p.mInk, fluidClear: p => p.mInk,
@@ -2320,6 +2352,8 @@ function onChange(id) {
   if (['dlSrc', 'dlIn', 'dlMode', 'dlRes', 'mDelay'].includes(id)) dlClear = true;   // neue Quelle: neu belichten
   if (id.startsWith('harm')) updatePalette();
   if (id === 'srcKind') { applySource(params.srcKind, true); refreshPreviews(); }
+  if (id === 'bufHi') { dlClear = true; timeClear = true; }
+  if (id === 'outCS') applyOutCS();
   if (id === 'view') refreshPreviews();
   if (id === 'gradPal' || id === 'grad2Pal' || id === 'pGradSrc' || id === 'tPal' || id === 'elGradSrc' || /Grad2?(Rep|Mir)$|^grad2?(Rep|Mir)$/.test(id)) rebuildGradTex();
   if (['mTime', 'tLayers', 'tRes', 'tSrc', 'tIn', 'tDir'].includes(id)) timeClear = true;
@@ -2493,6 +2527,23 @@ void main(){ vUv = aPos*0.5+0.5; gl_Position = vec4(aPos,0.,1.); }`;
 const HEAD = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec2 vUv; out vec4 o;
+// Letzter Schritt vor dem Bildschirm (nur wo uFinal = 1): Farbraum (sRGB oder Display P3), feines Rauschen gegen
+// 8-Bit-Stufen, wahlweise die Stufen-Lupe (zeigt, was im Dunkeln wirklich ankommt, 16-fach verstärkt)
+uniform int uFinal, uOutP3, uLupe; uniform float uP3K;
+vec3 fo_s2l(vec3 c){ c = max(c, 0.); return mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+vec3 fo_l2s(vec3 c){ c = max(c, 0.); return mix(c*12.92, 1.055*pow(c, vec3(1./2.4)) - 0.055, step(vec3(0.0031308), c)); }
+vec3 finalOut(vec3 c, vec2 fc){
+  c = max(c, 0.);
+  if(uFinal == 0) return c;
+  if(uOutP3 == 1){                      // sRGB-Farben in P3 umrechnen (gleiche Farbe); uP3K dehnt sie zu den kräftigeren P3-Grundfarben
+    vec3 l = fo_s2l(c);
+    vec3 p = mat3(0.8225, 0.0332, 0.0171, 0.1774, 0.9669, 0.0724, 0., 0., 0.9108)*l;
+    c = fo_l2s(mix(p, l, uP3K));
+  }
+  float n = fract(sin(dot(fc, vec2(12.9898, 78.233)))*43758.5453) + fract(sin(dot(fc, vec2(39.3468, 11.1351)))*24634.6345) - 1.;
+  if(uLupe == 1){ vec3 q = floor(clamp(c, 0., 1.)*255. + n + 0.5)/255.; return min(q*16., 1.); }
+  return c + n/255.;
+}
 // Weiche (bikubische B-Spline-)Abtastung mit 4 Zugriffen. Lineare Abtastung eines groben Gitters knickt an jeder
 // Zellgrenze; in der feinen Tinte wird das als Raster sichtbar.
 vec4 texBicubic(sampler2D t, vec2 uv, vec2 size){
@@ -2689,9 +2740,7 @@ void main(){
   if(uBloomOn==1) c += (0.55*texture(uB1, vUv).rgb + 0.45*texture(uB2, vUv).rgb)*uBloom;
   c = clamp(tonemap(c*uMid), 0., 1.);
   if(uLutOn==1){ vec3 k = c*((uLutN - 1.)/uLutN) + 0.5/uLutN; c = mix(c, texture(uLut, k).rgb, uLutAmt); }
-  vec2 q = gl_FragCoord.xy;
-  float n = fract(sin(dot(q, vec2(12.9898, 78.233)))*43758.5453) + fract(sin(dot(q, vec2(39.3468, 11.1351)))*24634.6345) - 1.;
-  o = vec4(c + n/255., 1.);
+  o = vec4(finalOut(c, gl_FragCoord.xy), 1.);
 }`,
 
   // Tiefenkamera: Person über das Tiefenfenster freistellen. Tiefe kommt als 16 Bit in zwei Bytes (RG8, ungefiltert).
@@ -2815,9 +2864,20 @@ void main(){
 }`,
 
   // Testbild, solange keine Kamera läuft
-  test: `uniform float uTime, uAspect, uSize, uTex; uniform int uKey, uN;
+  test: `uniform float uTime, uAspect, uSize, uTex; uniform int uKey, uN, uRamp;
 vec3 pal(float t){ return 0.55+0.45*cos(6.2832*(t+vec3(0.,0.33,0.67))); }
+vec3 hue6(float h){ return clamp(abs(fract(h + vec3(0., 2./3., 1./3.))*6. - 3.) - 1., 0., 1.); }
 void main(){
+  if(uRamp == 1){        // Prüfverlauf: oben ein sehr dunkler Verlauf (0–12 %), dann ganz, dann dunkle Farbverläufe, unten Farbkreis
+    float x = vUv.x, y = 1. - vUv.y; vec3 c;
+    if(y < 0.35) c = vec3(x*0.12);
+    else if(y < 0.55) c = vec3(x);
+    else if(y < 0.65) c = vec3(x*0.25, 0., 0.);
+    else if(y < 0.75) c = vec3(0., x*0.25, 0.);
+    else if(y < 0.85) c = vec3(0., 0., x*0.3);
+    else c = hue6(x)*mix(1., 0.15, smoothstep(0.85, 1., y));
+    o = vec4(c, 1.); return;
+  }
   vec2 p = vec2((vUv.x-0.5)*uAspect, vUv.y-0.5);
   vec3 col = vec3(0.05,0.06,0.09) + 0.06*vec3(vnoise(p*9.) + 0.5*vnoise(p*23.+7.));      // unregelmäßige Struktur, kein Raster
   float cover = 0.;
@@ -3613,7 +3673,7 @@ void main(){
   c = pow(max(c, 0.), vec3(1./uGam));
   c = mix(vec3(dot(c, vec3(0.299,0.587,0.114))), c, uSat);
   c = uBlack + (1. - uBlack)*clamp(c*uBri, 0., 1.);
-  o = vec4(c, 1.);
+  o = vec4(finalOut(c, gl_FragCoord.xy), 1.);
 }`,
   // Installations-Vorschau: das fertige Bild in einem gezeichneten Raum, als Lichtbox, LED-Wand oder Bildschirm
   inst: `uniform sampler2D uSrc, uPhoto; uniform int uScene, uDev, uHasPhoto; uniform float uAsp, uSrcAsp, uPitch, uDiff, uDepthB, uSpill, uAmb, uTime;
@@ -3783,7 +3843,7 @@ void main(){
       if(sd < 0.) c = vec3(0.012) + lightAt(p, 1.)*0.15*smoothstep(-0.012, 0., sd);
     }
   }
-  o = vec4(c, 1.);
+  o = vec4(finalOut(c, gl_FragCoord.xy), 1.);
 }`,
   // Elemente: Anfangsverteilung (xy = Ort, zw = eigener Platz)
   elInit: `uniform int uMode, uN, uMaskSel; uniform float uSeed, uAsp;
@@ -4082,6 +4142,9 @@ void main(){
   o = vec4(uBlend==1 ? max(e,c) : e+c, 1.);
 }`,
 
+  // Partikel-Ebene: linear aufsummiertes Licht zurück in Bildschirmwerte (Deckung bleibt)
+  linEnc: `uniform sampler2D uSrc;
+void main(){ vec4 c = texture(uSrc, vUv); o = vec4(pow(max(c.rgb, 0.), vec3(1./2.2)), c.a); }`,
   // Dauerpartikel-Echo in die Element-Ebene: Nachhall hinter die frischen Elemente legen (Ebene ist vormultipliziert)
   elEchoMix: `uniform sampler2D uCur, uEcho; uniform int uKind; uniform float uAmt, uTintOn; uniform vec3 uTint;
 void main(){
@@ -4186,6 +4249,20 @@ float gsrc(int k, float val, float sp){
 }
 float gainV(int k, float v, float g){ return clamp(k==4 || k==6 ? 0.5 + (v - 0.5)*g : v*g, 0., 1.); }
 uniform float uShowSoft;
+uniform int uInkModel; uniform float uInkDens, uInkSat; uniform vec3 uInkPaper;
+// Darstellung der Tinte: 1 = Farbstoff (Beer-Lambert: je dichter, desto satter und tiefer – Mischungen bleiben kräftig statt weißlich),
+// 2 = Tinte auf hellem Grund (das Licht des Grundes wird je Farbe nach der Dichte geschluckt)
+vec3 inkLook(vec3 c){
+  if(uInkModel == 0) return c;
+  float m = max(c.r, max(c.g, c.b)); if(m < 1e-5) return uInkModel == 2 ? uInkPaper : vec3(0.);
+  vec3 h = clamp(c/m, 0.003, 1.);                     // Farbton der Tinte (hellste Farbe = 1)
+  float D = m*uInkDens;                               // Dichte
+  if(uInkModel == 1){
+    vec3 col = pow(h, vec3(1. + uInkSat*D));          // dichter = satter
+    return col*(1. - exp(-D))/(1. - exp(-uInkDens));  // Deckung wächst weich, ohne auszubrennen
+  }
+  return uInkPaper*pow(h, vec3(D*(1. + uInkSat)))*mix(1., exp(-D*0.35), 0.5);   // Grund durch die Tinte gesehen
+}
 vec3 tone(vec2 uv){
   vec3 d = max(texture(uDye,uv).rgb*uShowScale - uShowOffset, 0.);
   if(uShowGamma != 1.) d = pow(d, vec3(uShowGamma));
@@ -4289,6 +4366,7 @@ void main(){
     c = (c-0.5)*uContrast+0.5;
     c = max(c*uBright, 0.);
     c += uSpeedCol*sp*uSpeedAmt;
+    c = inkLook(c);
     if(uLight>0. || uSpec>0. || uRefl>0. || uAmbL>0.){
       float hC = heightAt(vUv);
       vec2 g = 0.5*(slope(uPx) + 2.*slope(0.5*uPx));       // geglättete Neigung auf zwei Maßstäben
@@ -4425,12 +4503,13 @@ uniform vec3 uBg, uEchoTint;
 uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKind, uEchoMode, uPartOn, uPartMode, uExpoOn, uElOn, uElMode;
 uniform sampler2D uEl, uDl; uniform float uElAmt, uDlAmt; uniform int uDlOn, uDlMode, uLutOn; uniform highp sampler3D uLut; uniform float uLutAmt, uLutN;
 uniform float uCamAmt, uFluidAmt, uFluidClear, uEchoAmt, uEchoTintOn, uPartAmt, uExpoAmt, uExpoTone, uExpoOnly;
-uniform int uHdr, uStage; uniform float uDensP, uDensE, uDensX;
+uniform int uHdr, uStage, uLinM; uniform float uDensP, uDensE, uDensX;
 const vec3 LUM = vec3(0.299,0.587,0.114);
 vec3 sToLin(vec3 c){ c = max(c, 0.); return mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
-// HDR-Mischung: Ebenen ins lineare Licht (auch über Weiß hinaus)
-vec3 Lin(vec3 c){ return uHdr==1 ? sToLin(c) : c; }
-vec3 LinP(vec3 p, float a){ return uHdr==1 ? sToLin(p) : p; }     // leuchtende Ebenen (addiert) direkt: sonst würden schwach deckende hell aufgeblasen
+// Mischen im linearen Licht (HDR oder „Licht linear mischen“): Ebenen ins lineare Licht (auch über Weiß hinaus)
+bool linOn(){ return uHdr==1 || uLinM==1; }
+vec3 Lin(vec3 c){ return linOn() ? sToLin(c) : c; }
+vec3 LinP(vec3 p, float a){ return linOn() ? sToLin(p) : p; }     // leuchtende Ebenen (addiert) direkt: sonst würden schwach deckende hell aufgeblasen
 // Dichte-Ausgleich: logarithmisch – Feines bleibt sichtbar, Dichtes wächst nur noch langsam (wie bei Fraktal-Flammen)
 vec3 dens(vec3 x, float k){
   if(k <= 0.) return x;
@@ -4478,8 +4557,8 @@ void main(){
   vec3 c = Lin(uBg);
   if(uCamOn==1 && uCamOrder==0) c = cam(c);
   if(uFluidAmt > 0.){
-    vec3 f = Lin(texture(uFluid, vUv).rgb);
-    float a = uFluidClear > 0. ? clamp(max(f.r, max(f.g, f.b))/uFluidClear, 0., 1.) : 1.;
+    vec3 fs = texture(uFluid, vUv).rgb, f = Lin(fs);       // Durchsichtigkeit nach der sichtbaren Helligkeit (wie bisher)
+    float a = uFluidClear > 0. ? clamp(max(fs.r, max(fs.g, fs.b))/uFluidClear, 0., 1.) : 1.;
     c = blendL(c, f*a, a, uFluidAmt, uFluidMode);
   }
   if(uCamOn==1 && uCamOrder==1) c = cam(c);
@@ -4488,7 +4567,7 @@ void main(){
   if(uTimeOn==1){ vec4 t = texture(uTime3, vUv); c = blendL(c, LinP(t.rgb, t.a), t.a, uTAmt, uTMode); }   // Zeit-Raum (3D)
   if(uExpoOn==1){                     // Langzeitbelichtung: im linearen Licht dazuaddieren
     vec3 X = dens(texture(uExpo, vUv).rgb*uExpoAmt, uDensX);
-    if(uHdr==1){ c = (uExpoOnly > 0.5 ? vec3(0.) : c) + X; if(uExpoTone > 0.5) c = mix(c, 1. - 0.2*exp(-(c-0.8)/0.2), step(0.8, c)); }
+    if(linOn()){ c = (uExpoOnly > 0.5 ? vec3(0.) : c) + X; if(uExpoTone > 0.5) c = mix(c, 1. - 0.2*exp(-(c-0.8)/0.2), step(0.8, c)); }
     else {
       vec3 L = (uExpoOnly > 0.5 ? vec3(0.) : sToLin(clamp(c, 0., 1.))) + X;
       if(uExpoTone > 0.5) L = mix(L, 1. - 0.2*exp(-(L-0.8)/0.2), step(0.8, L));      // ab 80 % sanfte Schulter
@@ -4504,15 +4583,14 @@ void main(){
   }
   if(uPartOn==1){ vec4 p = texture(uPart, vUv); c = blendL(c, dens(LinP(p.rgb, p.a), uDensP), p.a, uPartAmt, uPartMode); }
   if(uCamOn==1 && uCamOrder==2) c = cam(c);
+  if(uStage==0 && uHdr==0 && uLinM==1) c = linToS(c);      // linear gemischt (ohne HDR): zurück in Bildschirmwerte
   if(uStage==1){ o = vec4(max(c, 0.), 1.); return; }       // HDR: Rohbild (Lichter über Weiß bleiben), Belichtung und Tonemapping danach
   if(uLutOn==1){                       // Farb-Look: 3D-Tabelle, Mitte der Randzellen treffen
     vec3 k = clamp(c, 0., 1.)*((uLutN - 1.)/uLutN) + 0.5/uLutN;
     c = mix(c, texture(uLut, k).rgb, uLutAmt);
   }
   // Bildschirm hat 8 Bit: feines Rauschen (±½ Stufe, dreieckig verteilt) statt sichtbarer Stufen in weichen Verläufen
-  vec2 q = gl_FragCoord.xy;
-  float n = fract(sin(dot(q, vec2(12.9898, 78.233)))*43758.5453) + fract(sin(dot(q, vec2(39.3468, 11.1351)))*24634.6345) - 1.;
-  o = vec4(max(c, 0.) + n/255., 1.);
+  o = vec4(finalOut(c, gl_FragCoord.xy), 1.);
 }`,
 };
 
@@ -4524,7 +4602,7 @@ uniform float uSpace, uFog, uTrailLife; uniform vec2 uSpaceR;
 uniform float uTempBright, uTempGain, uFrameDt, uSpdRef, uSpdSize, uSpdBright, uSpdStretch;
 out vec3 vStr;                      // Flugrichtung auf dem Bildschirm und Streckung
 out float vRot;                     // Drehung der Form
-uniform int uRotMode; uniform sampler2D uHead; uniform int uHeadOn;
+uniform int uRotMode; uniform sampler2D uHead; uniform int uHeadOn; uniform vec2 uOpacR;
 vec4 inputAtL(int sel, vec2 uv){
   vec4 f = textureLod(uFrame, uv, 0.);
   float d = uHasDepth==1 ? textureLod(uFrameD, uv, 0.).r : dot(f.rgb, vec3(0.299,0.587,0.114));
@@ -4670,6 +4748,7 @@ void main(){
   c *= mix(1., max(T, 0.)*uTempGain, uTempBright);                            // heiße Partikel leuchten, kalte verglimmen
   float gen = uBranchT > 1 ? floor(log2(float(id % uBranchT) + 1.) + 1e-4) : 0.;
   vCol = vec4(c, fade*uAlpha*max(0., 1. + uSpdBright*sk)*pow(uBrBright, gen));
+  vCol.a *= spanP(uOpacR, float(id), 11.);                    // Transparenz je Partikel (von – bis)
 #ifdef STAMPS
   vCol.a *= aMul;
 #endif
@@ -4815,7 +4894,7 @@ vec3 shapeA(vec2 q, int st){
 const VS_EL = `
 precision highp float; precision highp sampler2D;
 uniform sampler2D uState, uFrame, uFrameD, uVel, uGrad; uniform int uN, uColMode, uHasDepth, uAlive; uniform vec3 uInCol, uCol, uPal[4];
-uniform float uPS, uSpdK, uBright, uPSK, uImgK, uColGain, uAsp, uTimeEl, uPulse, uSzSpace; uniform vec2 uTgt, uVelTexel, uPSR, uSzR; uniform sampler2D uDye; uniform int uRotM, uSizeBy;
+uniform float uPS, uSpdK, uBright, uPSK, uImgK, uColGain, uAsp, uTimeEl, uPulse, uSzSpace; uniform vec2 uTgt, uVelTexel, uPSR, uSzR, uOpacR; uniform sampler2D uDye; uniform int uRotM, uSizeBy;
 out vec2 vC; out vec4 vCol; out float vSig, vRot;
 float hh(float n){ return fract(sin(n*12.9898)*43758.5453); }
 vec3 hsv2rgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(0., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
@@ -4848,6 +4927,7 @@ void main(){
   float aMin = 1.;
 #if !defined(SPLAT) && !defined(FIELD)
   if(gl_PointSize < 3.){ aMin = gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }   // kleine Punkte flackern sonst am Pixelraster
+  aMin *= mix(uOpacR.x, uOpacR.y, hh(k*7.7 + 2.3));               // Transparenz je Element (von – bis)
   { vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y);
     vRot = uRotM==0 ? hh(k*3.17 + 1.3)*6.2831853 : uRotM==2 && length(v) > 1e-6 ? atan(v.y, v.x) : 0.; }
 #endif
@@ -4916,7 +4996,7 @@ void main(){
 
 const FS_PARTICLE = `
 precision highp float;
-uniform int uStyle;
+uniform int uStyle, uLinOut;
 in vec4 vCol; in vec3 vStr; in float vRot; out vec4 o;
 ${SHAPES_GLSL}
 void main(){
@@ -4924,14 +5004,17 @@ void main(){
   o = vCol; return;
 #endif
 #ifdef LINES
-  o = vec4(vCol.rgb*vCol.a, vCol.a);
+  o = vec4(uLinOut == 1 ? pow(max(vCol.rgb*vCol.a, 0.), vec3(2.2)) : vCol.rgb*vCol.a, vCol.a);
 #else
   vec2 q = gl_PointCoord-0.5;
   if(vStr.z > 1.001){ vec2 dir = vec2(vStr.x, -vStr.y); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))*vStr.z); }   // quer zur Flugrichtung gestaucht
   else if(vRot != 0.){ vec2 dir = vec2(cos(vRot), -sin(vRot)); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); }
   vec3 sh = shapeA(q, uStyle);
   float a = sh.x;
-  o = vec4((vCol.rgb*sh.y + sh.z)*vCol.a*a, vCol.a*a);     // Alpha = Deckung (für „Durchmischen“)
+  vec3 col = (vCol.rgb*sh.y + sh.z)*vCol.a*a;
+  // Licht linear aufsummieren (danach zurückgerechnet): ein einzelnes Partikel sieht genau gleich aus, Überlagerungen addieren sich wie Licht
+  if(uLinOut == 1) col = pow(max(col, 0.), vec3(2.2));
+  o = vec4(col, vCol.a*a);     // Alpha = Deckung (für „Durchmischen“)
 #endif
 }`;
 
@@ -5827,13 +5910,13 @@ function ingestFrame(time) {
     use(P.dropsImg); if (!dropUniforms('img', dropNow, 0)) { i1('uN', 0); f1('uAspect', R.aspect); } draw(R.frame);
   } else {
     use(P.test); tex('uFrame', gradTex); tex('uFrameD', gradTex); f1('uTime', time); f1('uAspect', R.aspect); i1('uKey', keyActive());
-    i1('uN', params.testN | 0); f1('uSize', params.testSize); f1('uTex', params.testTex); draw(R.frame);
+    i1('uN', params.testN | 0); f1('uSize', params.testSize); f1('uTex', params.testTex); i1('uRamp', params.srcKind === 'ramp' ? 1 : 0); draw(R.frame);
   }
 
   // 1b. Kamerabild anpassen (nur wenn etwas verstellt ist): in die Hilfsfläche, dann tauschen
   { const p = params, L = p.camLevels;
     if (!mapEditing && (L.lo > 0 || L.hi < 1 || p.camGamma !== 1 || p.camBright !== 0 || p.camContrast !== 1 || p.camSat !== 1)) {
-      if (!R.frameTmp || R.frameTmp.w !== R.frame.w || R.frameTmp.h !== R.frame.h) { free(R.frameTmp); R.frameTmp = target(R.frame.w, R.frame.h, false); }
+      if (!R.frameTmp || R.frameTmp.w !== R.frame.w || R.frameTmp.h !== R.frame.h) { free(R.frameTmp); R.frameTmp = target(R.frame.w, R.frame.h); }
       use(P.frameAdj); tex('uSrc', R.frame); f2('uLev', L.lo, L.hi); f1('uGam', p.camGamma); f1('uBri', p.camBright); f1('uCon', p.camContrast); f1('uSat', p.camSat);
       draw(R.frameTmp); const t = R.frame; R.frame = R.frameTmp; R.frameTmp = t;
     } }
@@ -6284,15 +6367,17 @@ function updateDelay() {
   const p = params, strobe = p.dlMode === 'strobe', count = p.dlCount | 0, step = Math.max(1, p.dlStep | 0);
   const L = strobe ? count + 1 : Math.min(241, count * step + 1);
   let div = +p.dlRes || 2;
-  while (div < 8 && (R.dyeW / div) * (R.dyeH / div) * 4 * L > 300e6) div *= 2;     // höchstens ~300 MB Grafikspeicher
+  const bpp = params.bufHi ? 8 : 4;
+  while (div < 8 && (R.dyeW / div) * (R.dyeH / div) * bpp * L > 300e6) div *= 2;     // höchstens ~300 MB Grafikspeicher
   const w = Math.max(16, Math.round(R.dyeW / div)), h = Math.max(16, Math.round(R.dyeH / div));
-  if (!DL || DL.L !== L || DL.w !== w || DL.h !== h || dlClear) {
+  if (!DL || DL.L !== L || DL.w !== w || DL.h !== h || DL.hi !== !!params.bufHi || dlClear) {
     if (DL) gl.deleteTexture(DL.tex); else { DL = { fbo: gl.createFramebuffer() }; }
     DL.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, DL.tex);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, w, h, L, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    Object.assign(DL, { L, w, h, head: -1, filled: 0, tick: 0 });
+    if (params.bufHi) gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA16F, w, h, L, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, w, h, L, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    Object.assign(DL, { L, w, h, hi: !!params.bufHi, head: -1, filled: 0, tick: 0 });
     dlClear = false;
   }
   if (!R.dl || R.dl.w !== R.dyeW || R.dl.h !== R.dyeH) { free(R.dl); R.dl = target(R.dyeW, R.dyeH); }
@@ -6538,7 +6623,8 @@ function allocTime() {
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.REPEAT);           // Ring: auf die älteste folgt wieder die erste
-  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, w, h, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  if (params.bufHi) gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, w, h, n, 0, gl.RGBA, gl.HALF_FLOAT, null);     // 16 Bit: feine Abstufung
+  else gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, w, h, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   TV = { tex: t, fbo: gl.createFramebuffer(), w, h, n, head: 0, key: n + '|' + h + '|' + R.aspect.toFixed(4) };
   timeT = 0;
 }
@@ -6674,6 +6760,7 @@ function elStep(dt, now) {
     tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH); tex('uGrad', params.elGradSrc === '0' ? gradTex : elGradTex); f1('uSpdK', 2.5);
     tex('uDye', R.dye.read); f1('uImgK', params.elImg); f1('uColGain', params.elColGain); f1('uAsp', R.aspect);
     bindInput('uInSel', '0');
+    f2('uOpacR', params.elOpac.lo, params.elOpac.hi);
     i1('uSizeBy', ['rnd', 'pulse', 'speed', 'slow', 'bright', 'mask', 'center', 'y'].indexOf(params.elSizeBy)); f1('uPulse', params.elPulse); f1('uTimeEl', now % 1000);
   };
   if (look === 'drop') {
@@ -6941,7 +7028,7 @@ function hdrPost(now, rdt) {
 }
 function hdrFinal(dst) {
   const p = params;
-  use(P.post); tex('uSrc', R.hdr); tex('uAE', p.aeOn && R.ae ? R.ae.read : R.hdr); i1('uLin', p.hdrMix ? 1 : 0); i1('uAuto', p.aeOn && R.ae ? 1 : 0);
+  use(P.post); outU(!dst); tex('uSrc', R.hdr); tex('uAE', p.aeOn && R.ae ? R.ae.read : R.hdr); i1('uLin', p.hdrMix ? 1 : 0); i1('uAuto', p.aeOn && R.ae ? 1 : 0);
   f1('uEV', p.hdrEV); i1('uTm', TM[p.tmMode] ?? 2); f1('uW', p.tmWhite); f1('uMid', tmGray(TM[p.tmMode] ?? 2, p.tmWhite));
   i1('uBloomOn', p.bloom > 0 && R.blm1 ? 1 : 0); tex('uB1', R.blm1 || R.hdr); tex('uB2', R.blm2 || R.hdr); f1('uBloom', p.bloom);
   { const on = p.mLut && p.lutKind !== 'none' && lutTex(); i1('uLutOn', on ? 1 : 0);
@@ -7104,14 +7191,24 @@ function mixThumbs(now) {               // kleine Live-Bilder der Ebenen (zweima
 }
 
 // ---------------------------------------------------------------- Ausgabe und Installations-Vorschau
+// Ausgabe-Einstellungen für den letzten Schritt (Farbraum, Rauschen, Stufen-Lupe)
+function outU(final) {
+  i1('uFinal', final ? 1 : 0); i1('uOutP3', final && params.outCS === 'p3' && outP3ok ? 1 : 0); f1('uP3K', params.outP3K); i1('uLupe', final && params.bandLupe ? 1 : 0);
+}
+let outP3ok = false;
+function applyOutCS() {              // Zeichenfläche des Browsers auf sRGB oder Display P3 stellen
+  const want = params.outCS === 'p3' ? 'display-p3' : 'srgb';
+  if ('drawingBufferColorSpace' in gl && gl.drawingBufferColorSpace !== want) { gl.drawingBufferColorSpace = want; }
+  outP3ok = 'drawingBufferColorSpace' in gl && gl.drawingBufferColorSpace === 'display-p3';
+}
 function setupPresent() {
   const p = params, N = Math.max(4, p.outPixN | 0);
-  use(P.present); tex('uSrc', R.final); f1('uPixOn', p.outPix ? 1 : 0); f2('uPix', N, Math.max(1, Math.round(N / R.aspect)));
+  use(P.present); outU(true); tex('uSrc', R.final); f1('uPixOn', p.outPix ? 1 : 0); f2('uPix', N, Math.max(1, Math.round(N / R.aspect)));
   f1('uBri', p.outBright); f1('uBlack', p.outBlack); f1('uGam', p.outGamma); f1('uSat', p.outSat);
 }
 function setupInst(now) {
   const p = params;
-  use(P.inst); tex('uSrc', R.final); i1('uScene', ['lobby', 'recep', 'fair', 'store', 'photo', 'plain'].indexOf(p.instScene)); i1('uDev', ['box', 'led', 'screen'].indexOf(p.instDev));
+  use(P.inst); outU(true); tex('uSrc', R.final); i1('uScene', ['lobby', 'recep', 'fair', 'store', 'photo', 'plain'].indexOf(p.instScene)); i1('uDev', ['box', 'led', 'screen'].indexOf(p.instDev));
   tex('uPhoto', INST.tex || R.pc); i1('uHasPhoto', INST.tex ? 1 : 0);
   { const ca = canvas.width / canvas.height, pa = INST.tex ? INST.w / INST.h : ca;            // Foto füllt das Bild (wie „cover“)
     f2('uPhotoS', pa > ca ? ca / pa : 1, pa > ca ? 1 : pa / ca); }
@@ -7337,17 +7434,18 @@ function lutTex() {
   let n, data;
   if (k === 'file') { if (!LUT.file) return false; n = LUT.file.n; data = LUT.file.data; }
   else {
-    n = 33; data = new Uint8Array(n * n * n * 4);
+    n = 33; data = new Float32Array(n * n * n * 4);             // Gleitkomma: keine 8-Bit-Stufen in der Tabelle
     for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const c = lutLook(k, x / (n - 1), y / (n - 1), z / (n - 1)), i = ((z * n + y) * n + x) * 4;
-      data[i] = c[0] * 255 + 0.5; data[i + 1] = c[1] * 255 + 0.5; data[i + 2] = c[2] * 255 + 0.5; data[i + 3] = 255;
+      data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 1;
     }
   }
   if (!LUT.tex) LUT.tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_3D, LUT.tex);
   for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]])
     gl.texParameteri(gl.TEXTURE_3D, a, b);
-  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  if (data instanceof Float32Array) gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, n, n, n, 0, gl.RGBA, gl.FLOAT, data);
+  else gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
   LUT.n = n; LUT.key = key;
   return true;
 }
@@ -7362,10 +7460,10 @@ function lutParse(text, name) {           // .cube: LUT_3D_SIZE n, dann n³ Zeil
     else if (/^[-+\d.]/.test(w[0]) && w.length >= 3) vals.push(+w[0], +w[1], +w[2]);
   }
   if (!(n >= 2 && n <= 128) || vals.length < n * n * n * 3) throw new Error('Keine gültige 3D-LUT (LUT_3D_SIZE fehlt oder zu wenige Werte)');
-  const data = new Uint8Array(n * n * n * 4);
+  const data = new Float32Array(n * n * n * 4);            // Gleitkomma: die Datei hat meist 10 Bit und mehr
   for (let i = 0; i < n * n * n; i++) for (let c = 0; c < 3; c++)
-    data[i * 4 + c] = Math.round(Math.min(1, Math.max(0, (vals[i * 3 + c] - min[c]) / ((max[c] - min[c]) || 1))) * 255);
-  for (let i = 0; i < n * n * n; i++) data[i * 4 + 3] = 255;
+    data[i * 4 + c] = Math.min(1, Math.max(0, (vals[i * 3 + c] - min[c]) / ((max[c] - min[c]) || 1)));
+  for (let i = 0; i < n * n * n; i++) data[i * 4 + 3] = 1;
   return { n, data, name };
 }
 function lutPick() {
@@ -7606,6 +7704,12 @@ function step(now) {
       const mk = () => { const t = target(PT.n, PT.n); bindTarget(t); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return t; };
       PT.col = { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } };
     }
+    // Licht linear mischen: Partikel in eine eigene Ebene linear aufsummieren, danach in Bildschirmwerte zurückrechnen
+    const linP = !!params.linMix && params.pMix !== 'over';
+    if (linP && (!R.pLin || R.pLin.w !== R.pLayer.w || R.pLin.h !== R.pLayer.h)) {
+      free(R.pLin); R.pLin = target(R.pLayer.w, R.pLayer.h); bindTarget(R.pLin); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+    if (!linP && R.pLin) { free(R.pLin); R.pLin = null; }
+    const pT = linP ? R.pLin : R.pLayer;
     const drawParticles = (lines, gain, hist = false, trail = null, colPass = false) => {
       const NP = trail ? trail.n * trail.n : PT.n * PT.n, stamps = !colPass && !lines && !hist && !trail && params.mEcho && params.echoLine !== 'pts';
       const KS = stamps ? (params.echoLineQ === 'auto' ? Math.max(4, Math.min(32, Math.floor(4e6 / NP))) : +params.echoLineQ) : 1;
@@ -7631,7 +7735,8 @@ function step(now) {
       f1('uZDir', trail ? 0 : dirZ * 2);
       f1('uSpace', params.pSpace ? 1 : 0); f1('uFog', params.pFog); f2('uSpaceR', params.pSpaceSpd.lo, params.pSpaceSpd.hi);
       f1('uTrailLife', trail ? params.pTrail : 0); f1('uZSpread', trail ? 0 : params.pZSpread);
-      bindTarget(colPass ? PT.col.write : hist ? R.hist : R.pLayer);
+      i1('uLinOut', linP && !colPass && !hist ? 1 : 0); f2('uOpacR', params.pOpac.lo, params.pOpac.hi);
+      bindTarget(colPass ? PT.col.write : hist ? R.hist : pT);
       gl.bindVertexArray(vaoEmpty);
       const cnt = trail ? trail.n * trail.n : PT.n * PT.n;
       gl.drawArrays(lines ? gl.LINES : gl.POINTS, 0, cnt * (lines ? 2 : KS));
@@ -7662,16 +7767,16 @@ function step(now) {
     gl.enable(gl.BLEND);
     if (params.pTrail > 0 && !moving) {
       // Spuren: Ebene abklingen lassen, dann Linien (alte -> neue Position) und Punkte hineinzeichnen
-      const k = Math.exp(-rdt / params.pTrail);
-      gl.blendColor(k, k, k, k); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR);
-      use(P.scale); tex('uSrc', R.frame); f1('uK', 1); draw(R.pLayer);
+      const k0 = Math.exp(-rdt / params.pTrail), k = linP ? k0 ** 2.2 : k0;     // linear: so abklingen, dass es sichtbar gleich lang bleibt
+      gl.blendColor(k, k, k, k0); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR);
+      use(P.scale); tex('uSrc', R.frame); f1('uK', 1); draw(pT);
       setLayerBlend(params.pMix);
       const gain = Math.min(1, 6 * rdt / Math.max(params.pTrail, 0.05));
       if (params.pStyle !== '1') drawParticles(true, gain);
       drawParticles(false, gain);
       gl.blendEquation(gl.FUNC_ADD);
     } else {
-      bindTarget(R.pLayer); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      bindTarget(pT); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       setLayerBlend(params.pMix);
       if (moving) drawParticles(false, 1, false, TR);
       drawParticles(false, 1);
@@ -7688,6 +7793,7 @@ function step(now) {
       drawHist(buf);
     }
     gl.disable(gl.BLEND);
+    if (linP) { use(P.linEnc); tex('uSrc', R.pLin); draw(R.pLayer); }     // linear Aufsummiertes zurück in Bildschirmwerte
     if (params.mEcho) updateEcho(rdt); else echoOn = false;
     if (params.pGlow > 0) {                   // Glow: gleiche Größe wie früher (≈ 15,6 Bildpunkte je Radius-Einheit), ohne Raster
       R.glowRes = softBlur('glw', R.pLayer, params.pGlowSize * 15.6); blurStats.glw.used = true;
@@ -7725,6 +7831,7 @@ function step(now) {
   f1('uHide', !P_.mInk || vw === 4 ? 1 : 0);
   f1('uShowScale', tone ? P_.showScale : 1); f1('uShowOffset', tone ? P_.showOffset : 0); f1('uShowGamma', tone ? P_.showGamma : 1); f1('uShowSoft', tone ? P_.showSoft : 0);
   f1('uBright', tone ? P_.bright : 1); f1('uContrast', tone ? P_.contrast : 1); f1('uSat', tone ? P_.sat : 1);
+  i1('uInkModel', Math.max(0, ['light', 'dye', 'paper'].indexOf(P_.inkModel))); f1('uInkDens', P_.inkDens); f1('uInkSat', P_.inkSat); col('uInkPaper', P_.inkPaper);
   f1('uHue', tone ? P_.hue * RAD : 0); f1('uSpeedAmt', tone ? P_.speedAmt : 0); col('uSpeedCol', P_.speedCol);
   f1('uGradAmt', P_.mGrad ? P_.gradAmt : 0); i1('uGradMode', P_.gradMode | 0); i1('uGradSrc', P_.gradSrc | 0); f1('uGradInv', P_.gradInv ? 1 : 0);
   i1('uG2', P_.mGrad ? +P_.grad2Src : -1); f1('uG2Gain', P_.grad2Gain); tex('uGrad2D', grad2DTex);
@@ -7790,7 +7897,7 @@ function step(now) {
     i1('uElOn', elOn && !only && !tOnly ? 1 : 0); tex('uEl', elOn ? R.el : R.pc); i1('uElMode', P_.elBlend | 0); f1('uElAmt', P_.elAmt);
     i1('uTimeOn', timeOn && !only ? 1 : 0); tex('uTime3', timeOn ? R.t3d : R.pc); i1('uTMode', P_.tBlend | 0); f1('uTAmt', P_.tAmt);
     const hdrOn = !!P_.mHdr && !mapEditing && !special;
-    i1('uHdr', hdrOn && P_.hdrMix ? 1 : 0); i1('uStage', hdrOn ? 1 : 0);
+    i1('uHdr', hdrOn && P_.hdrMix ? 1 : 0); i1('uStage', hdrOn ? 1 : 0); i1('uLinM', !hdrOn && P_.linMix ? 1 : 0);
     f1('uDensP', hdrOn ? P_.densP : 0); f1('uDensE', hdrOn ? P_.densE : 0); f1('uDensX', hdrOn ? P_.densX : 0);
     if (hdrOn) {                                // Rohbild (linear, über Weiß) -> Messen, Glühen -> Belichtung + Tonemapping ins Ziel
       draw(R.hdr); hdrPost(now, rdt);
@@ -7798,14 +7905,14 @@ function step(now) {
     if (!special) {
       if (toFinal) {                            // erst in ein Bild, dann ans Gerät angepasst (oder in die Vorschau)
         if (!R.final || R.final.w !== canvas.width || R.final.h !== canvas.height) {
-          free(R.final); R.final = target(canvas.width, canvas.height, false);
+          free(R.final); R.final = target(canvas.width, canvas.height);         // 16 Bit: Helligkeit/Gamma am Ausgang ohne Stufen
           gl.bindTexture(gl.TEXTURE_2D, R.final.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         }
-        if (hdrOn) hdrFinal(R.final); else draw(R.final);
+        if (hdrOn) hdrFinal(R.final); else { outU(false); draw(R.final); }
         gl.bindTexture(gl.TEXTURE_2D, R.final.tex); gl.generateMipmap(gl.TEXTURE_2D);
         if (instView) { setupInst(now); draw(null); }
         else { setupPresent(); draw(null); }
-      } else if (hdrOn) hdrFinal(null); else draw(null);
+      } else if (hdrOn) hdrFinal(null); else { outU(true); draw(null); }
     }
     else {                                    // Nur Elemente / Nur Zeitversatz: diese Ebene allein zeigen
       const on = view === 9 ? elOn : dlOn, t = view === 9 ? R.el : R.dl;
@@ -7863,6 +7970,7 @@ requestAnimationFrame(step);
 if (/[?&]rs=1/.test(location.search) && !params.mRS) { setControl('mRS', true); saveLast(); }
 booted = true;
 applySource(params.srcKind || (params.mRS ? 'rs' : 'cam'), false);
+applyOutCS();
 refreshPreviews();
 </script>
 </body>
