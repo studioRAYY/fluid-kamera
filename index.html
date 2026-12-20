@@ -798,7 +798,15 @@ const GROUPS = [
     L_('Farbe'),
     S_('pColMode', 'Farbe aus', [['0', 'Feste Farbe, gemischt mit Kamerabild'], ['4', 'Originalvideo an der Stelle'], ['3', 'Farbe des Fluids an der Stelle'],
       ['1', 'Gradient über die Lebenszeit'], ['2', 'Gradient nach Tempo'], ['6', 'Gradient nach Helligkeit des Videos'], ['7', 'Gradient nach Flugtiefe (auf dich zu / weg)'],
-      ['5', 'Farbkreis nach Bewegungsrichtung'], ['8', 'Gradient nach Temperatur des Partikels']], '0'),
+      ['5', 'Farbkreis nach Bewegungsrichtung'], ['8', 'Gradient nach Temperatur des Partikels'], ['10', 'Farbharmonie: je Partikel eine ihrer Farben'],
+      ['11', 'Gradient: je Partikel eine zufällige Stelle'], ['12', 'Gradient nach Abstand zur Bildmitte']], '0'),
+    S_('pColHold', 'Farbe festhalten', [['live', 'Laufend: immer die Farbe an der aktuellen Stelle / im aktuellen Moment'],
+      ['birth', 'Beim Entstehen übernehmen und das ganze Leben behalten'], ['blend', 'Beim Entstehen übernehmen, dann über die Lebenszeit zur Farbe an der Stelle'],
+      ['absorb', 'Unterwegs aufnehmen (färbt sich langsam um, wie ein Pinsel)']], 'live'),
+    R_('pAbsorb', 'Aufnehmen: wie schnell', 0.05, 20, 0.01, 1, ' /s', 2),
+    E_('pEnvHold', 'Von der Startfarbe (0) zur Farbe an der Stelle (1) über die Lebenszeit', { a: 0, b: 1, g: 1, m: 1 }, 1),
+    E_('pEnvH', 'Farbton-Drehung über die Lebenszeit (1 = einmal rundum)', { a: 0, b: 0, g: 1 }, 1),
+    E_('pEnvSat', 'Sättigung über die Lebenszeit', { a: 1, b: 1, g: 1 }, 2),
     R_('pImg', 'Kamerafarbe', 0, 1, 0.01, 0.5),
     S_('pColPal', 'Feste Farbe', [['own', 'Eigene (unten wählen)'], ...HARM_COLS], 'own'),
     K_('pCol', 'Partikelfarbe', '#ffffff'),
@@ -1531,7 +1539,7 @@ function setControl(id, v) {
     params[id] = c.value; c.render(); return;
   }
   if (c.type === 'env') {
-    c.value = v && typeof v.a === 'number' ? { a: v.a, b: v.b, g: v.g || 1, m: v.m || 0 } : clone(c.def);
+    c.value = v && typeof v.a === 'number' ? { a: v.a, b: v.b, g: v.g || 1, m: v.m || 0, i: v.i ?? 0.5, o: v.o ?? 0.5 } : clone(c.def);
     params[id] = c.value; c.render(true); return;
   }
   if (c.type === 'span') {
@@ -1788,8 +1796,10 @@ function envShape(t, g, m) {
   if (m === 1) { const k = Math.pow(8, -v) * 2, a = Math.pow(t, k); return a / (a + Math.pow(1 - t, k)); }
   if (m === 2) { const pk = 0.5 + 0.45 * v; return t < pk ? Math.sin(Math.PI / 2 * t / pk) ** 2 : Math.cos(Math.PI / 2 * (t - pk) / (1 - pk)) ** 2; }
   if (m === 3) { const pk = 0.04 + 0.2 * (v + 1); return t < pk ? t / pk : Math.pow(1 - (t - pk) / (1 - pk), 1.5); }
+  if (m === 4) { const ki = Math.floor(g / 100 + 0.001) / 99, ko = (g % 100) / 99, A = t ** (1 + 5 * ki), B = 1 - (1 - t) ** (1 + 5 * ko), w = t * t * (3 - 2 * t); return A + (B - A) * w; }
   return Math.pow(t, g);
 }
+const envZ = e => (e.m || 0) === 4 ? Math.round((e.i ?? 0.5) * 99) * 100 + Math.round((e.o ?? 0.5) * 99) : e.g;   // Ein-/Auslauf als eine Zahl
 function buildEnv(c, row) {
   c.value = clone(c.def); params[c.id] = c.value;
   const label = document.createElement('label'); const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = c.label;
@@ -1804,28 +1814,31 @@ function buildEnv(c, row) {
     m.append(sp, el); box.appendChild(m); return el;
   };
   const sa = mk('Start', 0, c.max, 0.01), sb = mk('Ende', 0, c.max, 0.01), sg = mk('Kurve', -1, 1, 0.02);
+  const si = mk('Einlauf', 0, 1, 0.01), so = mk('Auslauf', 0, 1, 0.01);
   const sm = document.createElement('select');
   sm.innerHTML = '<option value="0">Kurve (früh ↔ spät)</option><option value="1">S-Kurve (weich an beiden Enden)</option>'
+    + '<option value="4">S-Kurve mit Ein- und Auslauf getrennt (Tapering)</option>'
     + '<option value="2">Glocke (Start → Höhepunkt → zurück)</option><option value="3">Zulaufend (schnell hoch, lang auslaufen)</option>';
   box.appendChild(sm);
   const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
   c.render = fromValue => {
     const v = c.value;
-    if (fromValue) { sa.value = v.a; sb.value = v.b; sg.value = Math.log(v.g) / Math.log(8); sm.value = String(v.m || 0); }
-    [sa, sb, sg].forEach(fill);
+    if (fromValue) { sa.value = v.a; sb.value = v.b; sg.value = Math.log(v.g) / Math.log(8); sm.value = String(v.m || 0); si.value = v.i ?? 0.5; so.value = v.o ?? 0.5; }
+    const m4 = (v.m || 0) === 4; sg.parentElement.style.display = m4 ? 'none' : ''; si.parentElement.style.display = so.parentElement.style.display = m4 ? '' : 'none';
+    [sa, sb, sg, si, so].forEach(fill);
     cx.clearRect(0, 0, 260, 124);
     cx.strokeStyle = '#262b35'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(8, 116); cx.lineTo(252, 116); cx.stroke();
     cx.strokeStyle = '#5fb3ff'; cx.lineWidth = 4; cx.beginPath();
     for (let i = 0; i <= 60; i++) {
-      const t = i / 60, y = v.a + (v.b - v.a) * envShape(t, v.g, v.m || 0);
+      const t = i / 60, y = v.a + (v.b - v.a) * envShape(t, envZ(v), v.m || 0);
       cx[i ? 'lineTo' : 'moveTo'](8 + t * 244, 116 - Math.min(1, y / c.max) * 106);
     }
     cx.stroke();
-    out.textContent = `${v.a.toFixed(2)} → ${v.b.toFixed(2)}` + ((v.m || 0) ? '' : ` · γ ${v.g.toFixed(2)}`);
+    out.textContent = `${v.a.toFixed(2)} → ${v.b.toFixed(2)}` + ((v.m || 0) === 0 ? ` · γ ${v.g.toFixed(2)}` : (v.m === 4 ? ` · ein ${(+(v.i ?? 0.5)).toFixed(2)} · aus ${(+(v.o ?? 0.5)).toFixed(2)}` : ''));
   };
-  const onIn = () => { c.value = { a: +sa.value, b: +sb.value, g: +Math.pow(8, +sg.value).toFixed(3), m: +sm.value }; params[c.id] = c.value; c.render(false); morph = null; saveLast(); };
+  const onIn = () => { c.value = { a: +sa.value, b: +sb.value, g: +Math.pow(8, +sg.value).toFixed(3), m: +sm.value, i: +si.value, o: +so.value }; params[c.id] = c.value; c.render(false); morph = null; saveLast(); };
   sm.addEventListener('change', onIn);
-  [sa, sb, sg].forEach(el => { el.addEventListener('input', onIn); el.addEventListener('dblclick', () => setControl(c.id, c.def)); });
+  [sa, sb, sg, si, so].forEach(el => { el.addEventListener('input', onIn); el.addEventListener('dblclick', () => setControl(c.id, c.def)); });
   row.append(label, box); c.render(true);
 }
 
@@ -1980,12 +1993,14 @@ const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'dropTrig', 'dropR
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
 const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || p.dropCol === 'freq';
+const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmodi, die einen Gradienten nutzen
 const RELEVANT = {
+  pAbsorb: p => p.pColHold === 'absorb', pEnvHold: p => p.pColHold === 'blend',
   lutGrad: p => p.lutKind === 'gmap', lutGradKeep: p => p.lutKind === 'gmap',
   grad2Gain: p => p.grad2Src !== '-1', grad2Pal: p => p.grad2Src !== '-1', grad2: p => p.grad2Src !== '-1' && p.grad2Pal === 'own',
   grad3Fx: p => p.grad3Src !== '-1', grad3Amt: p => p.grad3Src !== '-1', grad3Gain: p => p.grad3Src !== '-1',
-  pGrad2Src: p => ['1', '2', '6', '7', '8'].includes(p.pColMode), pGrad2Gain: p => p.pGrad2Src !== '-1' && ['1', '2', '6', '7', '8'].includes(p.pColMode),
-  pGrad2: p => p.pGrad2Src !== '-1' && ['1', '2', '6', '7', '8'].includes(p.pColMode),
+  pGrad2Src: p => P_GRADM.includes(p.pColMode), pGrad2Gain: p => p.pGrad2Src !== '-1' && P_GRADM.includes(p.pColMode),
+  pGrad2: p => p.pGrad2Src !== '-1' && P_GRADM.includes(p.pColMode),
   tmWhite: p => p.tmMode !== 'off', aeMode: p => p.aeOn, aeTarget: p => p.aeOn, aeSpeed: p => p.aeOn, aeRange: p => p.aeOn,
   bloomThr: p => p.bloom > 0, bloomKnee: p => p.bloom > 0, bloomSize: p => p.bloom > 0, bloomTint: p => p.bloom > 0,
   bDropsOn: p => p.srcKind !== 'drops',
@@ -2033,14 +2048,14 @@ const RELEVANT = {
   lutAmt: p => p.lutKind !== 'none',
   instPitch: p => p.instDev === 'led', bInstPhoto: p => p.instScene === 'photo', instSurf: p => p.instScene === 'photo', instMap: p => p.instScene === 'photo',
   instGX: p => p.instTX > 1, instGY: p => p.instTY > 1, instDiff: p => p.instDev === 'box', instDepth: p => p.instDev === 'box', outPixN: p => p.outPix, elColor: p => p.elCol === 'one', elFilm: p => p.elCol === 'film',
-  pGradSrc: p => ['1', '2', '6', '7', '8'].includes(p.pColMode),
-  pGrad: p => ['1', '2', '6', '7', '8'].includes(p.pColMode) && p.pGradSrc === '1',
+  pGradSrc: p => P_GRADM.includes(p.pColMode),
+  pGrad: p => P_GRADM.includes(p.pColMode) && p.pGradSrc === '1',
   pSpdMax: p => p.pColMode === '2' || p.pColMode === '5',
-  pColG: p => ['1', '2', '6', '7', '8'].includes(p.pColMode),
+  pColG: p => P_GRADM.includes(p.pColMode),
   pColGain: p => ['3', '4', '5', '6', '7', '1', '2', '8'].includes(p.pColMode),
   pTempGain: p => p.pTempBright > 0,
   pSpdMax: p => p.pColMode === '2' || p.pColMode === '5',
-  pColScale: p => ['1', '2', '6', '7', '8'].includes(p.pColMode), pColOff: p => ['1', '2', '6', '7', '8'].includes(p.pColMode),
+  pColScale: p => P_GRADM.includes(p.pColMode), pColOff: p => P_GRADM.includes(p.pColMode),
   pTrailMode: p => p.pTrail > 0,
   pTrailDens: p => p.pTrail > 0 && p.pTrailMode === '1', pTrailFollow: p => p.pTrail > 0 && p.pTrailMode === '1',
   pTrailJit: p => p.pTrail > 0 && p.pTrailMode === '1', pTrailSize: p => p.pTrail > 0 && p.pTrailMode === '1',
@@ -2064,7 +2079,7 @@ function updateRelevance() {
   for (const id of MIX_IDS) if (controls[id] && controls[id].row) controls[id].row.style.display = 'none';   // stehen im Mischpult
   { const cr = document.getElementById('camRow'); if (cr) cr.style.display = params.srcKind === 'cam' ? '' : 'none'; }
   if (typeof mixSync === 'function') mixSync();
-  if (histRow) histRow.style.display = ['1', '2', '6', '7', '8'].includes(params.pColMode) ? '' : 'none';
+  if (histRow) histRow.style.display = P_GRADM.includes(params.pColMode) ? '' : 'none';
 }
 function getState(withSetup = false) {
   const o = {};
@@ -2382,6 +2397,8 @@ float envAt(vec4 e, float t){
   if(m == 1){ float k = pow(8., -v)*2., a = pow(t, k); s = a/(a + pow(1.-t, k)); }
   else if(m == 2){ float pk = 0.5 + 0.45*v; s = t < pk ? pow(sin(1.5707963*t/pk), 2.) : pow(cos(1.5707963*(t-pk)/(1.-pk)), 2.); }
   else if(m == 3){ float pk = 0.04 + 0.2*(v + 1.); s = t < pk ? t/pk : pow(1. - (t-pk)/(1.-pk), 1.5); }
+  else if(m == 4){ float ki = floor(e.z/100. + 0.001)/99., ko = mod(e.z, 100.)/99.;            // Ein- und Auslauf getrennt (S-Kurve, Tapering)
+    float A = pow(t, 1. + 5.*ki), B = 1. - pow(1. - t, 1. + 5.*ko); s = mix(A, B, t*t*(3. - 2.*t)); }
   else s = pow(t, e.z);
   return mix(e.x, e.y, s);
 }
@@ -4192,6 +4209,7 @@ vec4 inputAtL(int sel, vec2 uv){
   return vec4(f.rgb*(0.2+0.8*d), f.a);
 }
 uniform float uAlpha, uImg, uTwinkle, uTime, uSimH, uZDir, uZSpread, uSpdMax, uColG, uColGain; uniform vec2 uSizeR, uDriftR; uniform vec3 uCol; uniform vec4 uEnvA, uEnvS, uEnvV, uEnvSt;
+uniform sampler2D uPCol, uPColPrev; uniform int uHoldMode, uPalN; uniform float uAbsorb; uniform vec4 uEnvHold, uEnvH, uEnvSat; uniform vec3 uPal[8];
 ${ENV_GLSL}
 vec3 hsv2rgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(0., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 uniform float uColScale, uColOff;
@@ -4306,6 +4324,22 @@ void main(){
     c = gradAt(g)*uColGain;
   }
   if(uColMode==8) c = gradAt(T)*uColGain;                                    // Temperatur des Partikels
+  if(uColMode==10) c = uPal[int(rnd*float(uPalN)*0.9999)]*uColGain;          // eine Farbe der Harmonie je Partikel
+  if(uColMode==11) c = gradAt(rnd)*uColGain;                                 // zufällige Stelle im Gradienten
+  if(uColMode==12) c = gradAt(clamp(length((s.xy - 0.5)*vec2(uAspect, 1.))*1.6, 0., 1.))*uColGain;
+  // Farbe festhalten: eigener Farbspeicher je Partikel (beim Entstehen gesetzt, unterwegs aufgenommen)
+  ivec2 tcP = ivec2(id % uN, id / uN);
+#ifdef COLPASS
+  { vec4 pc = texelFetch(uPColPrev, tcP, 0); bool nw = fresh || pc.a <= 0.;
+    vec3 k = nw ? c : (uHoldMode==3 ? mix(pc.rgb, c, 1. - exp(-uAbsorb*uFrameDt)) : pc.rgb);
+    gl_Position = vec4((vec2(tcP) + 0.5)/float(uN)*2. - 1., 0., 1.); gl_PointSize = 1.; vCol = vec4(k, 1.); vStr = vec3(1., 0., 1.); return; }
+#else
+  if(uHoldMode > 0){ vec4 pc = texelFetch(uPCol, tcP, 0);
+    if(pc.a > 0.) c = uHoldMode==2 ? mix(pc.rgb, c, clamp(envAt(uEnvHold, t), 0., 1.)) : pc.rgb; }
+#endif
+  { float hr = envAt(uEnvH, t)*6.2831853, sa = envAt(uEnvSat, t);              // Farbton und Sättigung über die Lebenszeit
+    if(abs(hr) > 1e-4){ const vec3 kk = vec3(0.57735); float ca = cos(hr), sn = sin(hr); c = c*ca + cross(kk, c)*sn + kk*dot(kk, c)*(1. - ca); }
+    if(abs(sa - 1.) > 1e-4){ float l = dot(c, vec3(0.299,0.587,0.114)); c = max(vec3(0.), mix(vec3(l), c, sa)); } }
   c *= mix(1., max(T, 0.)*uTempGain, uTempBright);                            // heiße Partikel leuchten, kalte verglimmen
   float gen = uBranchT > 1 ? floor(log2(float(id % uBranchT) + 1.) + 1e-4) : 0.;
   vCol = vec4(c, fade*uAlpha*max(0., 1. + uSpdBright*sk)*pow(uBrBright, gen));
@@ -4454,6 +4488,9 @@ precision highp float;
 uniform int uStyle;
 in vec4 vCol; in vec3 vStr; out vec4 o;
 void main(){
+#ifdef COLPASS
+  o = vCol; return;
+#endif
 #ifdef LINES
   o = vec4(vCol.rgb*vCol.a, vCol.a);
 #else
@@ -4501,6 +4538,7 @@ P.advectHi = program(FS.advect, '#define BICUBIC\n');
 P.pDraw = program(FS_PARTICLE, '', VS_PARTICLE);
 P.pLines = program(FS_PARTICLE, '#define LINES\n', VS_PARTICLE);
 P.pStamps = program(FS_PARTICLE, '#define STAMPS\n', VS_PARTICLE);
+P.pColPass = program(FS_PARTICLE, '#define COLPASS\n', VS_PARTICLE);
 P.elSplat = program(FS_EL, '#define SPLAT\n', VS_EL);
 P.elField = program(FS_EL, '#define FIELD\n', VS_EL);
 P.elDot = program(FS_EL, '', VS_EL);
@@ -4562,7 +4600,7 @@ function tex(name, t) {
 const f1 = (n, a) => gl.uniform1f(cur.u[n], a);
 const f2 = (n, a, b) => gl.uniform2f(cur.u[n], a, b);
 const i1 = (n, a) => gl.uniform1i(cur.u[n], a);
-const env = (n, e) => gl.uniform4f(cur.u[n], e.a, e.b, e.g, e.m || 0);
+const env = (n, e) => gl.uniform4f(cur.u[n], e.a, e.b, envZ(e), e.m || 0);
 function col(n, hex) {
   const v = parseInt(hex.slice(1), 16);
   gl.uniform3f(cur.u[n], (v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255);
@@ -6829,7 +6867,7 @@ function step(now) {
     const k0 = Math.min(1, (now - morph.t0) / morph.T), k = k0 * k0 * (3 - 2 * k0);
     for (const [id, a, b] of morph.items) {
       setControl(id, typeof a === 'number' ? lerp(a, b, k)
-        : 'g' in a ? { a: lerp(a.a, b.a, k), b: lerp(a.b, b.b, k), g: lerp(a.g, b.g, k), m: k < 0.5 ? a.m || 0 : b.m || 0 }
+        : 'g' in a ? { a: lerp(a.a, b.a, k), b: lerp(a.b, b.b, k), g: lerp(a.g, b.g, k), m: k < 0.5 ? a.m || 0 : b.m || 0, i: lerp(a.i ?? 0.5, b.i ?? 0.5, k), o: lerp(a.o ?? 0.5, b.o ?? 0.5, k) }
         : 'lo' in a ? { lo: lerp(a.lo, b.lo, k), hi: lerp(a.hi, b.hi, k) }
         : { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), back: k < 0.5 ? a.back : b.back });
     }
@@ -6936,14 +6974,23 @@ function step(now) {
     }
   }
   if (showPart) {
-    const drawParticles = (lines, gain, hist = false, trail = null) => {
-      const NP = trail ? trail.n * trail.n : PT.n * PT.n, stamps = !lines && !hist && !trail && params.mEcho && params.echoLine !== 'pts';
+    const HOLD = { live: 0, birth: 1, blend: 2, absorb: 3 }[params.pColHold] || 0;
+    if (HOLD && (!PT.col || PT.col.read.w !== PT.n)) {          // Farbspeicher je Partikel (Alpha 0 = noch keine Farbe)
+      if (PT.col) { free(PT.col.read); free(PT.col.write); }
+      const mk = () => { const t = target(PT.n, PT.n); bindTarget(t); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return t; };
+      PT.col = { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } };
+    }
+    const drawParticles = (lines, gain, hist = false, trail = null, colPass = false) => {
+      const NP = trail ? trail.n * trail.n : PT.n * PT.n, stamps = !colPass && !lines && !hist && !trail && params.mEcho && params.echoLine !== 'pts';
       const KS = stamps ? (params.echoLineQ === 'auto' ? Math.max(4, Math.min(32, Math.floor(4e6 / NP))) : +params.echoLineQ) : 1;
       if (stamps) echoStampK = KS;
-      use(hist ? P.pHist : lines ? P.pLines : stamps ? P.pStamps : P.pDraw);
+      use(colPass ? P.pColPass : hist ? P.pHist : lines ? P.pLines : stamps ? P.pStamps : P.pDraw);
+      { const hm = trail || hist ? 0 : HOLD; i1('uHoldMode', hm); f1('uAbsorb', params.pAbsorb); env('uEnvHold', params.pEnvHold); env('uEnvH', params.pEnvH); env('uEnvSat', params.pEnvSat);
+        tex('uPCol', hm ? PT.col.read : gradTex); tex('uPColPrev', hm ? PT.col.read : gradTex);     // immer etwas Gültiges binden
+        const pc = palette().cols.slice(0, 8); i1('uPalN', pc.length); gl.uniform3fv(cur.u['uPal[0]'], new Float32Array(pc.flat().concat(Array(24).fill(0)).slice(0, 24))); }
       if (stamps) { i1('uK', KS); i1('uCurve', params.echoLine === 'curve' ? 1 : 0); f2('uLayerPx', R.pLayer.w, R.pLayer.h); f1('uLineB', params.echoLineB); }
       tex('uState', trail ? trail.state.read : PT.state.read); bindInput('uInSel', params.pIn); tex('uGrad', params.pGradSrc === '0' ? gradTex : pGradTex); tex('uVel', R.vel.read); tex('uDye', R.dye.read);
-      tex('uGrad2P', pGrad2DTex); i1('uP2', ['1', '2', '6', '7', '8'].includes(params.pColMode) ? +params.pGrad2Src : -1); f1('uP2Gain', params.pGrad2Gain);
+      tex('uGrad2P', pGrad2DTex); i1('uP2', P_GRADM.includes(params.pColMode) ? +params.pGrad2Src : -1); f1('uP2Gain', params.pGrad2Gain);
       f1('uSpdMax', params.pSpdMax); f1('uColG', params.pColG); f1('uColGain', params.pColGain); f1('uColScale', params.pColScale); f1('uColOff', params.pColOff);
       tex('uPrev', trail ? trail.state.write : PT.state.write);   // nach dem Tausch liegt dort der vorherige Zustand
       f1('uFrameDt', dt); f1('uSpdRef', params.pSpdRef); f1('uSpdSize', params.pSpdSize); f1('uSpdBright', params.pSpdBright); f1('uSpdStretch', params.pSpdStretch);
@@ -6957,12 +7004,17 @@ function step(now) {
       f1('uZDir', trail ? 0 : dirZ * 2);
       f1('uSpace', params.pSpace ? 1 : 0); f1('uFog', params.pFog); f2('uSpaceR', params.pSpaceSpd.lo, params.pSpaceSpd.hi);
       f1('uTrailLife', trail ? params.pTrail : 0); f1('uZSpread', trail ? 0 : params.pZSpread);
-      bindTarget(hist ? R.hist : R.pLayer);
+      bindTarget(colPass ? PT.col.write : hist ? R.hist : R.pLayer);
       gl.bindVertexArray(vaoEmpty);
       const cnt = trail ? trail.n * trail.n : PT.n * PT.n;
       gl.drawArrays(lines ? gl.LINES : gl.POINTS, 0, cnt * (lines ? 2 : KS));
       gl.bindVertexArray(vaoQuad);
     };
+    if (HOLD) {                                     // Farbspeicher fortschreiben (ohne Mischen), danach zeichnen alle mit der festgehaltenen Farbe
+      const bl = gl.isEnabled(gl.BLEND); gl.disable(gl.BLEND);
+      drawParticles(false, 1, false, null, true); PT.col.swap();
+      if (bl) gl.enable(gl.BLEND);
+    }
     // Wandernde Spur: eigener Vorrat an Spur-Partikeln, an den Partikeln ausgesandt, dann vom Fluid getragen
     const moving = params.pTrail > 0 && params.pTrailMode === '1';
     if (moving) {
@@ -6999,7 +7051,7 @@ function step(now) {
       gl.blendEquation(gl.FUNC_ADD);
     }
     // Live-Histogramm: wo auf dem Verlauf die Partikel gerade liegen (nur wenn die Farb-Karte offen ist)
-    if (histRow && histRow.offsetParent && ['1', '2', '6', '7', '8'].includes(params.pColMode) && now - (step.histT || 0) > 0.15) {
+    if (histRow && histRow.offsetParent && P_GRADM.includes(params.pColMode) && now - (step.histT || 0) > 0.15) {
       step.histT = now;
       if (!R.hist) R.hist = target(256, 1);
       bindTarget(R.hist); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
