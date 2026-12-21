@@ -79,6 +79,13 @@
   button.sign { padding: 0; width: 22px; line-height: 18px; font-weight: 700; }
   button.sign.on { background: #4a2f78; border-color: var(--crazy); color: #fff; }
   h2 .sub { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--dim); margin-left: 6px; }
+  #tabs { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 2px; }
+  #tabs button { padding: 2px 6px; font-size: 11.5px; letter-spacing: -0.01em; border-radius: 13px; background: transparent; border: 1px solid var(--line); color: var(--dim); position: relative; }
+  #tabs button:hover { color: var(--text); border-color: #3a4456; background: #1a1f28; }
+  #tabs button.on { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; }
+  #tabs button.live::after { content: ''; position: absolute; top: 2px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #5fe08a; }
+  #tabs button.on.live::after { background: #0b3d1e; }
+  .tabOff { display: none !important; }
   .section { margin: 20px 2px 2px; font-size: 11px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
   #presetGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; max-height: 236px; overflow-y: auto; padding-right: 2px; }
   #presetGrid button { text-align: left; padding: 6px 8px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #12151b; color: #c3c8d0; }
@@ -105,6 +112,17 @@
   #perfHud b { font-weight: 600; } #perfHud .ok { color: #7ee08a; } #perfHud .mid { color: #ffd36b; } #perfHud .bad { color: #ff7b72; }
   #perfHud .bar { display: inline-block; height: 7px; background: #5fb2ff; vertical-align: middle; border-radius: 1px; }
   #pvBox { position: fixed; z-index: 5; display: none; align-items: center; gap: 4px; padding: 4px; box-sizing: border-box; pointer-events: auto; }
+  #pvBox select, .pvWin select { flex: 1; min-width: 0; font-size: 11px; background: rgba(20,24,30,0.8); color: #cfe2ff; border: 1px solid #3a4456; border-radius: 5px; padding: 2px 4px; }
+  .pvWin { position: fixed; z-index: 5; display: none; box-sizing: border-box; pointer-events: none; }
+  .pvWin .pvHead { pointer-events: auto; display: flex; align-items: center; gap: 4px; padding: 4px; cursor: move; touch-action: none;
+    position: absolute; top: 0; right: 0; width: 100%; min-width: 330px; box-sizing: border-box; }
+  .pvWin select { min-width: 110px; }
+  .pvWin button { padding: 1px 7px; font-size: 13px; background: rgba(20,24,30,0.75); border-color: #3a4456; }
+  .pvWin button.on { border-color: #5fb2ff; color: #cfe2ff; }
+  .pvWin i { font: 11px/1 ui-monospace, Menlo, monospace; color: #cfe2ff; text-shadow: 0 1px 2px #000; min-width: 34px; text-align: center; font-style: normal; }
+  .pvWin .pvGrip { position: absolute; right: -3px; bottom: -3px; width: 18px; height: 18px; pointer-events: auto; cursor: nwse-resize; touch-action: none;
+    background: linear-gradient(135deg, transparent 55%, #5fb2ff 55%); border-radius: 0 0 4px 0; }
+  body.present .pvWin { display: none !important; }
   #pvBox span { flex: 1; font-size: 11px; color: #cfe2ff; text-shadow: 0 1px 2px #000; padding-left: 4px; }
   #pvBox button { padding: 1px 7px; font-size: 13px; background: rgba(20,24,30,0.75); border-color: #3a4456; }
   #pvHist { position: fixed; z-index: 5; display: none; box-sizing: border-box; pointer-events: auto; }
@@ -119,6 +137,8 @@
   .row.pv span { flex: 1; color: var(--muted, #8a93a6); }
   .row.pv button { padding: 3px 8px; }
   .row.pv button.on { background: #1f4f80; border-color: #2f6fae; color: #fff; }
+  canvas.fhist { height: 96px; }
+  .fhInfo { font-size: 11px; color: var(--dim); margin-top: 3px; min-height: 14px; }
   canvas.hist { cursor: ew-resize; touch-action: none; width: 100%; height: 80px; display: block; border-radius: 4px; border: 1px solid var(--line); background: #000; }
   .palette { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin: 2px 0 4px; }
   .palette .sw { width: 30px; height: 22px; border-radius: 4px; border: 1px solid var(--line); }
@@ -259,6 +279,7 @@
     <header><h1>Fluid-Kamera</h1><span id="fps"></span></header>
     <div id="curPreset"></div>
     <p id="status">Starte …</p>
+    <nav id="tabs"></nav>
   </div>
 
   <div class="btns">
@@ -272,7 +293,7 @@
   <input id="importFile" type="file" accept="application/json,.json" hidden>
   <input id="gradFile" type="file" accept="image/*" hidden>
 
-  <div class="card">
+  <div class="card" id="presetCard">
     <h2>Presets <span class="sub">anklicken zum Wechseln · Pfeiltasten ← → blättern</span></h2>
     <select id="presetSel" hidden></select>
     <div id="presetGrid"></div>
@@ -288,7 +309,7 @@
   </div>
 
   <div id="groups"></div>
-  <p class="legend"><i></i>Lila Bereich eines Reglers: physikalisch unmöglich, wird abstrakt. Doppelklick auf einen Regler: Standardwert.</p>
+  <p class="legend" id="legend"><i></i>Lila Bereich eines Reglers: physikalisch unmöglich, wird abstrakt. Doppelklick auf einen Regler: Standardwert.</p>
 </div>
 <canvas id="c"></canvas>
 <canvas id="mapUI"></canvas>
@@ -342,6 +363,7 @@ const Q_ = (id, label, def) => ({ id, label, type: 'quad', def });
 const U_ = (id, label, def) => ({ id, label, type: 'surf', def });        // mehrere Flächen (je vier Ecken) im Raumfoto
 const Z_ = (id, label) => ({ id, label, type: 'palette' });
 const H_ = (id, label) => ({ id, label, type: 'hist' });
+const FH_ = (id, label) => ({ id, label, type: 'flowhist' });
 const L_ = label => ({ id: '_l' + label, label, type: 'heading' });
 // Ausgabe ansehen: nebenher (Bild im Bild) oder ganz; v() liefert die Ansicht
 const V_ = (id, label, v) => ({ id, label, type: 'preview', v });
@@ -737,7 +759,11 @@ const GROUPS = [
     R_('flowTime', 'Zeitliche Glättung', 0, 0.99, 0.01, 0.5),
     R_('flowHold', 'Nachhalten: unsichere Stellen behalten die letzte Bewegung (Abklingzeit, 0 = aus)', 0, 2, 0.01, 0.25, ' s', 2),
     R_('flowBlur', 'Räumliche Glättung (Radius)', 0, 40, 0.5, 8, ' px', 1),
-    R_('thr', 'Bewegungsschwelle', 0, 1, 0.01, 0.2),
+    L_('Zum Schluss filtern (für jedes Verfahren): langsamer als die Schwelle wird entfernt, darüber weicher Übergang. Ansicht, Pfeile, Antrieb und alles andere nutzen das Ergebnis'),
+    R_('flowCut', 'Filter: Schwelle', 0, 1, 0.005, 0.05, ' Bildh./s', 3),
+    R_('flowCutSoft', 'Filter: weiche Kante', 0, 1, 0.005, 0.1, ' Bildh./s', 3),
+    FH_('flowHist', 'Verteilung des Tempos (live): grau vor dem Filter, blau danach – Zählung logarithmisch, auch einzelne Werte sind sichtbar. Gelbe Griffe ziehen: Schwelle und Kante'),
+    L_('Wie der Flow antreibt'),
     R_('gain', 'Flow-Stärke', 0, 5, 0.05, 1, '×', 2, true),
     R_('flowG', 'Dynamik (Gamma)', 0.2, 3, 0.01, 1),
     R_('flowAngle', 'Flow drehen', 0, 360, 1, 0, '°', 0),
@@ -1603,7 +1629,11 @@ function adv(p, f) {
   if (p.advSep) return { mode: p[ADV_KEYS[f][0]] | 0, k: p[ADV_KEYS[f][1]] };
   return { mode: p.advMode | 0, k: p.advK };
 }
-function migrateSmall(st) { return migrateAdv(migrateSmall0(st)); }
+function migrateSmall(st) { return migrateFlowCut(migrateAdv(migrateSmall0(st))); }
+function migrateFlowCut(st) {
+  if ('thr' in st && !('flowCut' in st)) { const t = +st.thr || 0; st = { ...st, flowCut: +(t * 0.24).toFixed(3), flowCutSoft: +(t * 0.48).toFixed(3) }; }
+  return st;
+}
 function migrateAdv(st) {
   // ältere Stände kennen nur die einzelnen Felder: sind alle gleich, gemeinsam weiter, sonst „einzeln“
   if (!('advSep' in st) && Object.values(ADV_KEYS).some(([m, k]) => m in st || k in st)) {
@@ -2361,13 +2391,58 @@ function buildQuad(c, row) {
   row.append(label, cv); c.render();
 }
 
+// Reiter oben im Bedienfeld: je Bereich nur seine Karten. Die Zuordnung folgt den Abschnitten (§ …),
+// einzelne Karten bekommen einen eigenen Reiter (Optical Flow; Wärme und Feuer).
+const TABS = [['pre', 'Presets'], ['cam', 'Kamera'], ['flow', 'Optical Flow'], ['fluid', 'Fluid'], ['fire', 'Feuer & Wärme'], ['ink', 'Tinte'],
+  ['part', 'Partikel'], ['el', 'Dauerpartikel'], ['time', 'Zeit'], ['out', 'Ausgabe'], ['ctl', 'Steuerung'], ['all', 'Alle']];
+const TAB_OF_SEC = { 'Steuerung': 'ctl', 'Eingang': 'cam', 'Fluid-Physik': 'fluid', 'Bild (Tinte)': 'ink', 'Partikel': 'part', 'Dauerpartikel': 'el',
+  'Belichtung & Zeit': 'time', 'Zusammensetzen': 'out' };
+const TAB_OF_CARD = { 'Optical Flow': 'flow', 'Wärme, Auftrieb & Wind': 'fire', 'Feuer': 'fire', 'Ansicht': 'out' };
+const LS_TAB = 'fluidkamera.tab';
+let curTab = 'cam';
+try { const t = localStorage.getItem(LS_TAB); if (t && TABS.some(([k]) => k === t)) curTab = t; } catch (e) {}
+const tabOfSection = name => { for (const k in TAB_OF_SEC) if (name.startsWith(k)) return TAB_OF_SEC[k]; return 'all'; };
+const tabOfCard = (title, sec) => { for (const k in TAB_OF_CARD) if (title.startsWith(k)) return TAB_OF_CARD[k]; return sec; };
+function buildTabs() {
+  const nav = $('tabs'); nav.textContent = '';
+  for (const [k, n] of TABS) { const b = document.createElement('button'); b.textContent = n; b.dataset.tab = k;
+    b.title = k === 'all' ? 'Alle Karten untereinander' : k === 'pre' ? 'Presets wählen, speichern, exportieren' : 'Nur die Karten für ' + n;
+    b.onclick = () => { setTab(k); $('panel').scrollTop = 0; }; nav.appendChild(b); }
+  setTab(curTab, true);
+}
+function setTab(k, quiet) {
+  curTab = k; try { localStorage.setItem(LS_TAB, k); } catch (e) {}
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === k);
+  const all = k === 'all';
+  $('presetCard').classList.toggle('tabOff', !(all || k === 'pre'));
+  $('legend').classList.toggle('tabOff', k === 'pre');
+  for (const el of $('groups').children) {
+    if (el.classList.contains('section')) el.classList.toggle('tabOff', !all);
+    else el.classList.toggle('tabOff', !all && el.dataset.tab !== k);
+  }
+  if (!quiet && booted) {                 // die erste offene Karte des Reiters zeigt ihre Ausgabe nebenher
+    const d = [...$('groups').children].find(el => el.tagName === 'DETAILS' && el.open && el.pv && !el.classList.contains('tabOff') && !el.classList.contains('gone'));
+    if (d) cardPreview(d);
+  }
+  tabDots();
+}
+// Punkt am Reiter: dort ist etwas eingeschaltet
+function tabDots() {
+  const live = {};
+  for (const el of $('groups').children) if (el.tagName === 'DETAILS' && el.classList.contains('modcard') && !el.classList.contains('off') && !el.classList.contains('gone')) {
+    const cb = el.querySelector('summary > input.switch'); if (cb && cb.checked) live[el.dataset.tab] = true; }
+  for (const b of $('tabs').children) b.classList.toggle('live', !!live[b.dataset.tab]);
+}
+// Karte sichtbar machen (z. B. wenn eine Funktion sie von woanders aus öffnet)
+function revealCard(d) { if (d && d.dataset.tab && curTab !== 'all' && curTab !== d.dataset.tab) setTab(d.dataset.tab); }
 function buildUI() {
   previews = []; pipView = null;
   const root = $('groups');
+  let secTab = 'out';
   for (const g of GROUPS) {
-    if (typeof g === 'string') { const h = document.createElement('div'); h.className = 'section'; h.textContent = g.slice(1); root.appendChild(h); continue; }
+    if (typeof g === 'string') { const h = document.createElement('div'); h.className = 'section'; h.textContent = g.slice(1); secTab = tabOfSection(g.slice(1)); h.dataset.tab = secTab; root.appendChild(h); continue; }
     const [title, open, list, mod, modDef, follows] = g;
-    const d = document.createElement('details'); d.open = open; d.className = 'card';
+    const d = document.createElement('details'); d.open = open; d.className = 'card'; d.dataset.tab = tabOfCard(title, secTab);
     const s = document.createElement('summary'); s.textContent = title; d.appendChild(s);
     const body = document.createElement('div'); body.className = 'grid';
     if (mod) {
@@ -2408,6 +2483,23 @@ function buildUI() {
         histCv.title = 'Griffe ziehen: links Anfang, rechts Ende des Verlaufs, Mitte = Gamma. Zwischen den Griffen ziehen verschiebt beide.';
         histCv.addEventListener('pointerdown', e => histPointer(e, 'down')); histCv.addEventListener('pointermove', e => { if (histDrag) histPointer(e, 'move'); });
         histCv.addEventListener('pointerup', e => histPointer(e, 'up')); histCv.addEventListener('dblclick', () => { setControl('pColScale', 1); setControl('pColOff', 0); setControl('pColG', 1); drawHist(null); saveLast(); });
+        continue; }
+      if (c.type === 'flowhist') { row.classList.add('wide'); const lb = document.createElement('label'); lb.textContent = c.label;
+        const cv = document.createElement('canvas'); cv.className = 'hist fhist'; cv.width = 512; cv.height = 130; const info = document.createElement('div'); info.className = 'fhInfo';
+        row.append(lb, cv, info); body.appendChild(row); flowHistCv = cv; flowHistInfo = info;
+        let drag = null;
+        const xOf = sp => Math.log2(Math.max(sp, 0.002) / 0.002) / Math.log2(4000), spOf = x => 0.002 * 4000 ** Math.min(1, Math.max(0, x));
+        const at = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+        cv.addEventListener('pointerdown', e => { const x = at(e), a = xOf(params.flowCut), b = xOf(params.flowCut + params.flowCutSoft);
+          drag = params.flowCut <= 0.002 && x < 0.04 ? 'cut' : Math.abs(x - a) <= Math.abs(x - b) ? 'cut' : 'soft'; cv.setPointerCapture(e.pointerId); mv(e); });
+        const mv = e => { if (!drag) return; const x = at(e);
+          if (drag === 'cut') { const end = params.flowCut + params.flowCutSoft, c = x < 0.02 ? 0 : Math.min(1, +spOf(x).toFixed(3));
+            setControl('flowCut', c); setControl('flowCutSoft', Math.min(1, Math.max(0, +(end - c).toFixed(3)))); }
+          else setControl('flowCutSoft', Math.min(1, Math.max(0, +(spOf(x) - params.flowCut).toFixed(3))));
+          flowHistDraw(); };
+        cv.addEventListener('pointermove', mv);
+        cv.addEventListener('pointerup', () => { if (drag) { onChange('flowCut'); saveLast(); } drag = null; });
+        cv.addEventListener('dblclick', () => { setControl('flowCut', controls.flowCut.def); setControl('flowCutSoft', controls.flowCutSoft.def); flowHistDraw(); saveLast(); });
         continue; }
       if (c.type === 'palette') { row.classList.add('wide'); palEl = document.createElement('div'); palEl.className = 'palette'; row.append(palEl); body.appendChild(row); continue; }
       if (c.type === 'pad') { buildPad(c, row); controls[c.id] = c; body.appendChild(row); continue; }
@@ -2463,7 +2555,7 @@ function buildUI() {
 const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'bufHi', 'advMaxB', 'advMaxF', 'diffMax', 'blurMax', 'waveMax', 'outCS', 'outP3K', 'bandLupe', 'testN', 'testSize', 'testSpeed', 'testFps', 'testTex', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView', 'flowVec', 'flowVecN', 'flowVecK', 'flowVecCol']);
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
-const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
+const PV_SEEN = v => (params.view | 0) === v || pvHas(v);                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
 const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || ['freq', 'fifth', 'chrom', 'scriabin', 'band', 'grad', 'temp', 'compl'].includes(p.dropCol)
   || ['pitchX', 'pitchY', 'bandX'].includes(p.dropPos) || p.dropMove === 'band' || p.dropSizeBy === 'pitch' || p.dropLvlSat > 0;
 const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmodi, die einen Gradienten nutzen
@@ -2573,6 +2665,7 @@ const RELEVANT = {
   viscRef: p => p.viscLaw !== '0',
 };
 function updateRelevance() {
+  if ($('tabs').children.length) tabDots();
   for (const id in RELEVANT) { const row = controls[id] ? controls[id].row : buttons[id] && buttons[id].parentElement, on = RELEVANT[id](params);
     if (row) row.style.display = on ? '' : 'none';
     for (const c of previews || []) if (c.id === id && c.row) { if (on) c.row.style.removeProperty('display'); else c.row.style.setProperty('display', 'none', 'important'); } }
@@ -2682,17 +2775,18 @@ let userPresets = {};
 const LS_FLOW = 'fluidkamera.flowPresets';
 let userFlow = (() => { try { return JSON.parse(localStorage.getItem(LS_FLOW) || '{}') || {}; } catch (e) { return {}; } })();
 const FLOW_KEYS = ['flowMethod', 'flowSilDur', 'flowSilThr', 'flowIn', 'flowLevels', 'flowInG', 'flowIters', 'flowWin', 'flowNorm', 'flowMed',
-  'flowGate', 'flowFill', 'flowFillOut', 'flowConf', 'flowMax', 'flowTime', 'flowHold', 'flowBlur', 'thr'];
+  'flowGate', 'flowFill', 'flowFillOut', 'flowConf', 'flowMax', 'flowTime', 'flowHold', 'flowBlur', 'flowCut', 'flowCutSoft'];
 const FLOW_PRESETS = {
   'Standard (Lucas-Kanade)': {},
-  'Ruhig & weich (große Bewegungen)': { flowWin: '3', flowBlur: 14, flowTime: 0.7, flowHold: 0.4, thr: 0.25 },
-  'Fein & direkt (schnelle Reaktion)': { flowWin: '1', flowIters: '3', flowBlur: 4, flowTime: 0.2, flowHold: 0.1, thr: 0.15, flowGate: 0.9 },
+  'Ruhig & weich (große Bewegungen)': { flowWin: '3', flowBlur: 14, flowTime: 0.7, flowHold: 0.4, flowCut: 0.06, flowCutSoft: 0.15 },
+  'Fein & direkt (schnelle Reaktion)': { flowWin: '1', flowIters: '3', flowBlur: 4, flowTime: 0.2, flowHold: 0.1, flowCut: 0.03, flowCutSoft: 0.05, flowGate: 0.9 },
   'Person: Lucas-Kanade + Silhouette': { flowMethod: '3', flowSilDur: 0.3, flowBlur: 8, flowTime: 0.5, flowHold: 0.25 },
   'Person: nur Umriss (Silhouette)': { flowMethod: '2', flowSilDur: 0.4, flowBlur: 10, flowTime: 0.5 },
-  'Person, ruhig: Silhouette mit langem Gedächtnis': { flowMethod: '3', flowSilDur: 0.8, flowBlur: 12, flowTime: 0.65, flowHold: 0.5, thr: 0.25 },
+  'Person, ruhig: Silhouette mit langem Gedächtnis': { flowMethod: '3', flowSilDur: 0.8, flowBlur: 12, flowTime: 0.65, flowHold: 0.5, flowCut: 0.06, flowCutSoft: 0.15 },
   'Tiefenkamera: Bewegung aus dem Tiefenbild': { flowIn: '3', flowMethod: '3', flowNorm: false, flowBlur: 10, flowTime: 0.5 },
-  'Unruhiges Licht / LED-Wand im Bild': { flowNorm: true, flowMed: true, flowConf: 0.2, flowTime: 0.65, flowHold: 0.3, thr: 0.3 },
+  'Unruhiges Licht / LED-Wand im Bild': { flowNorm: true, flowMed: true, flowConf: 0.2, flowTime: 0.65, flowHold: 0.3, flowCut: 0.08, flowCutSoft: 0.15 },
   'Wenig Rechenzeit (Normal-Flow)': { flowMethod: '1', flowBlur: 10, flowTime: 0.5 },
+  'Ruhig stehen bleibt ruhig (starker Filter)': { flowMethod: '3', flowCut: 0.15, flowCutSoft: 0.2, flowTime: 0.55, flowHold: 0.2 },
 };
 let flowApplying = false;
 function flowPresetApply(v) {
@@ -3512,6 +3606,22 @@ void main(){            // gewichtete Mittelung auflösen, dann zeitlich glätte
   }
   o = vec4(r, 1.);
 }`,
+  // Zum Schluss filtern (für jedes Verfahren gleich, nach der Glättung): langsamer als die Schwelle -> weg, mit weicher Kante.
+  // In Bildhöhen je Sekunde, also unabhängig von der Bildrate der Kamera. Die Glättung selbst läuft ungefiltert weiter,
+  // sonst käme eine langsame, gleichmäßige Bewegung knapp über der Schwelle nie durch.
+  flowCut: `uniform sampler2D uSrc; uniform float uCut, uSoft, uInvDtCam, uAsp;
+void main(){
+  vec3 r = texture(uSrc, vUv).xyz;
+  float sp = length(r.xy*vec2(uAsp, 1.))*uInvDtCam;
+  float k = uSoft > 0. ? smoothstep(uCut, uCut + uSoft, sp) : step(uCut, sp);
+  o = vec4(r.xy*k, r.z, 1.);
+}`,
+  // Histogramm des Flow-Filters: Tempo vorher (r) und nachher (g), logarithmisch 0,002 … 8 Bildhöhen/s auf 1 … 255
+  flowHistS: `uniform sampler2D uPre, uPost; uniform float uInvDtCam, uAsp;
+float enc(vec2 f){ float sp = length(f*vec2(uAsp, 1.))*uInvDtCam;
+  return sp < 0.002 ? 0. : clamp((log2(sp/0.002)/log2(4000.))*254./255. + 1./255., 0., 1.); }
+void main(){ ivec2 q = ivec2(gl_FragCoord.xy);
+  o = vec4(enc(texelFetch(uPre, q, 0).xy), enc(texelFetch(uPost, q, 0).xy), 0., 1.); }`,
 
   // Kamerabewegung treibt das Fluid: angleichen (Fluid folgt) oder addieren (Bewegung schiebt an)
   // Antrieb: wie die Kamerabewegung auf das bestehende Geschwindigkeitsfeld kommt
@@ -6243,7 +6353,7 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow']) free(R[k]);
+    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow', 'flowS', 'flowH']) free(R[k]);
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
     for (const k in TPARK) TPARK[k].forEach(free); TPARK = {};
@@ -6272,7 +6382,7 @@ function alloc() {
     R.flowL.push(target(w, h)); R.flowT.push(target(w, h));
     w = Math.max(8, w >> 1); h = Math.max(8, h >> 1);
   }
-  R.flow = double(R.gray[0].a.w, R.gray[0].a.h);
+  R.flow = double(R.gray[0].a.w, R.gray[0].a.h); R.flowS = double(R.gray[0].a.w, R.gray[0].a.h);
   havePrev = false; dyeInit = false; echoOn = false; expoClear = true;
   allocParticles();
   if (!EL) allocEl();
@@ -6387,6 +6497,7 @@ $('file').addEventListener('change', async e => {
 // ---------------------------------------------------------------- Bedienung
 
 buildUI();
+buildTabs();
 // Zusätze (Echo, Verzweigung) gleich in der Entstehungs-Karte ein- und ausschalten – gespiegelt zum Schalter der eigenen Karte
 function quickMods(gridOf, mods) {
   const grid = controls[gridOf] && controls[gridOf].row && controls[gridOf].row.parentElement; if (!grid) return;
@@ -6573,7 +6684,7 @@ function modNew(tgt, how) {
   if (how === 'audio') Object.assign(m, { src: 'auBass', mode: 'mul', lo: 0.3, hi: 1.6, att: 0.01, rel: 0.25 });
   list.forEach(x => x.open = false); list.push(m);
   setControl('mods', list); onChange('mods');
-  const card = controls.mods.row.closest('details'); if (card) { card.open = true; setTimeout(() => controls.mods.row.lastElementChild && controls.mods.row.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); }
+  const card = controls.mods.row.closest('details'); if (card) { revealCard(card); card.open = true; setTimeout(() => controls.mods.row.lastElementChild && controls.mods.row.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); }
   return params.mods.find(x => x.id === id) || m;
 }
 function modRemoveFor(tgt) { setControl('mods', (params.mods || []).filter(m => m.tgt !== tgt)); onChange('mods'); }
@@ -6954,7 +7065,6 @@ if (IS_MOBILE) {
   document.body.classList.add('mobile');
   $('panel').classList.add('hidden');
   if (!lsGet(LS_LAST)) setControl('pvAuto', false);      // am Handy keine Vorschau nebenher, solange nichts anderes gespeichert ist
-  pipView = null;
   if (!document.fullscreenEnabled) $('bFull').classList.add('nofs');
   // Tiefenkamera gibt es am Handy nicht
   { const o = controls.srcKind && [...controls.srcKind.el.options].find(x => x.value === 'rs'); if (o) o.remove(); if (params.srcKind === 'rs') setControl('srcKind', 'cam'); }
@@ -7276,7 +7386,7 @@ function ingestFrame(time) {
     f1('uDebug', 0); f1('uMaskT', mapEditing ? 0 : params.rsTemporal); tex('uPrevMask', R.maskPrev);
     draw(R.frame);
     i1('uOutDepth', 1); draw(R.frameD);                                                        // Tiefenbild für die Eingänge
-    if (!mapEditing && ((params.view | 0) === 5 || pipView === 5)) {                         // Tiefenbild zum Einstellen (eigenes Bild)
+    if (!mapEditing && ((params.view | 0) === 5 || pvHas(5))) {                         // Tiefenbild zum Einstellen (eigenes Bild)
       if (!R.rsDbg) R.rsDbg = target(R.frame.w, R.frame.h, false);
       // Maske mit zeitlicher Glättung wie im fertigen Bild (die vorige Maske liegt noch in maskPrev)
       i1('uOutDepth', 0); f1('uDebug', 1); i1('uDbgRaw', params.rsDbgView === 'raw' ? 1 : 0); draw(R.rsDbg); i1('uDbgRaw', 0);
@@ -7410,9 +7520,14 @@ function ingestFrame(time) {
     const L = softBlur('flwB', R.flowT[0], params.flowBlur * 0.5); blurStats.flwB.used = true;
     use(P.upCubic); texUnit = 0; tex('uSrc', L); f2('uSize', L.w, L.h); draw(R.flowL[0]); flowNew = R.flowL[0];
   }
-  use(P.flowSmooth); tex('uNew', flowNew); tex('uOld', R.flow.read);
+  use(P.flowSmooth); tex('uNew', flowNew); tex('uOld', R.flowS.read);
   f1('uMix', 1 - params.flowTime); f1('uHoldOn', params.flowHold > 0 ? 1 : 0); f1('uHoldK', params.flowHold > 0 ? Math.exp(-Math.max(dtCam, 1 / 240) / params.flowHold) : 0);
+  draw(R.flowS.write); R.flowS.swap();
+  // 5. Zum Schluss filtern: das Ergebnis nutzen Ansicht, Pfeile, Antrieb, Wärme, Feuer, Partikel …
+  use(P.flowCut); tex('uSrc', R.flowS.read);
+  f1('uCut', params.flowCut); f1('uSoft', params.flowCutSoft); f1('uInvDtCam', 1 / Math.max(dtCam, 1 / 240)); f1('uAsp', R.aspect);
   draw(R.flow.write); R.flow.swap();
+  flowHistDt = Math.max(dtCam, 1 / 240);
   impulsePending = true;
 }
 
@@ -7748,7 +7863,7 @@ function simStep(dt, first, flowFresh, rdt) {
     f1('uSpread', p.spread / 100 * R.flow.h);
     f2('uSimSize', R.simW, R.simH); f1('uGain', p.gain);
     f2('uRot', Math.cos(p.flowAngle * RAD), Math.sin(p.flowAngle * RAD));
-    f1('uThr', p.thr * 0.008); f1('uInvDtCam', 1 / dtCam);
+    f1('uThr', 0); f1('uInvDtCam', 1 / dtCam);                       // Schwelle steckt schon im gefilterten Flow
     draw(R.vel.write); R.vel.swap();
     if (mode >= 5) impulsePending = false;
   }
@@ -7998,12 +8113,54 @@ function updateDelay() {
 }
 
 // ---------------------------------------------------------------- Ausgabe ansehen (nebenher / ganz)
-var previews, pipView;          // var ohne Startwert: der Aufbau der Regler läuft vorher
+var previews, pipView;          // var ohne Startwert: der Aufbau der Regler läuft vorher. pipView = Ansicht des ersten Fensters
+// Vorschaufenster: beliebig viele, jedes mit eigener Ansicht, verschiebbar und in der Größe änderbar.
+// Eines „folgt den Karten“ (auto): es zeigt die Ausgabe der geöffneten Karte; die anderen bleiben fest auf ihrer Ansicht.
+// x, y, w in Bildschirmpunkten relativ zur linken oberen Ecke des Bildes; die Höhe folgt dem Seitenverhältnis.
+var pvWins = null, pvEls = [], pvActive = 0;
+const LS_PVW = 'fluidkamera.pvWins';
+const PV_LIST = [1, 5, 2, 3, 7, 6, 11, 4, 9, 10, 12];
+function pvInit() {
+  if (pvWins) return pvWins;
+  try { const a = JSON.parse(localStorage.getItem(LS_PVW) || 'null'); pvWins = Array.isArray(a) ? a.filter(p => p && PV_NAMES[p.v] && p.w > 0) : []; } catch (e) { pvWins = []; }
+  pvSync(); return pvWins;
+}
+function pvSave() { try { localStorage.setItem(LS_PVW, JSON.stringify(pvWins.map(({ v, x, y, w, auto, hidden }) => ({ v, x, y, w, auto: !!auto, hidden: !!hidden })))); } catch (e) {} }
+function pvHas(v) { return !!pvWins && pvWins.some(p => p.v === v && !p.hidden); }
+function pvSync() { const f = pvWins && pvWins.find(p => !p.hidden); pipView = f ? f.v : null; pvLayout(); }
+function pvPlace() {                    // Platz für ein neues Fenster: rechts unten, weitere links daneben, dann eine Reihe darüber
+  const cr = canvas.getBoundingClientRect(), w = Math.round(cr.width * (IS_MOBILE ? 0.42 : 0.26)), h = w * cr.height / cr.width, m = 10;
+  const free = (x, y) => !pvWins.some(p => !p.hidden && x < p.x + p.w && x + w > p.x && y < p.y + p.w * cr.height / cr.width && y + h > p.y);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const x = cr.width - (c + 1) * (w + m), y = IS_MOBILE ? 50 + r * (h + m) : cr.height - (r + 1) * (h + m);
+    if (x >= 0 && y >= 0 && free(x, y)) return { x, y, w };
+  }
+  return { x: cr.width - w - m, y: IS_MOBILE ? 50 : cr.height - h - m, w };
+}
+function pvShowAuto(v) {                // das „folgende“ Fenster zeigt v (gibt es keins: anlegen)
+  pvInit();
+  let a = pvWins.find(p => p.auto);
+  if (!a) { a = { v, ...pvPlace(), auto: true }; pvWins.unshift(a); }
+  a.v = v; a.hidden = false;
+  if (v === 5 && rs.w) rs.fresh = true;
+  pvSync(); pvSave(); refreshPreviews();
+}
+function pvAdd(v) {                      // weiteres, festes Fenster
+  pvInit(); const p = { v, ...pvPlace(), auto: false }; pvWins.push(p); pvActive = pvWins.length - 1;
+  if (v === 5 && rs.w) rs.fresh = true;
+  pvSync(); pvSave(); refreshPreviews();
+}
+function pvCloseView(v) {                // Fenster mit dieser Ansicht schließen (das folgende nur ausblenden: es behält seinen Platz)
+  pvInit();
+  for (let i = pvWins.length - 1; i >= 0; i--) if (pvWins[i].v === v) { if (pvWins[i].auto) pvWins[i].hidden = true; else pvWins.splice(i, 1); }
+  pvSync(); pvSave();
+}
 function cardPreview(d) {             // Karte geöffnet: ihre Ausgabe nebenher zeigen; geschlossen: wieder weg
   if (!params.pvAuto || !booted) return;
+  pvInit();
   const v = d.pv.v();
-  if (d.open) { if ((params.view | 0) !== v) { pipView = v; if (v === 5 && rs.w) rs.fresh = true; refreshPreviews(); } }
-  else if (pipView === v) { pipView = null; refreshPreviews(); }
+  if (d.open) { if ((params.view | 0) !== v && !pvHas(v)) pvShowAuto(v); }
+  else { const a = pvWins.find(p => p.auto && !p.hidden); if (a && a.v === v) { a.hidden = true; pvSync(); pvSave(); refreshPreviews(); } }
 }
 // Regler anfassen = seine Ausgabe nebenher zeigen (wie beim Öffnen einer Karte). Einstellungen der Tiefe zeigen das
 // Tiefenbild, Bild-Anpassungen das Kamerabild.
@@ -8014,40 +8171,92 @@ function controlPreview(id, row) {
   if (!params.pvAuto || !booted) return;
   let v = PV_BY_ID[id] ? PV_BY_ID[id]() : null;
   if (v === null) { const d = row && row.closest('details'); if (d && d.pv) v = d.pv.v(); }
-  if (v === null || v === undefined || (params.view | 0) === v || pipView === v) return;
-  pipView = v; if (v === 5 && rs.w) rs.fresh = true; refreshPreviews();
+  if (v === null || v === undefined || (params.view | 0) === v || pvHas(v)) return;
+  pvShowAuto(v);
 }
 function setPreview(v, how) {
   if (v === 5 && rs.w) rs.fresh = true;
-  if (how === 'full') { pipView = null; setControl('view', String(v)); }
-  else if (how === 'pip') { pipView = v; if ((params.view | 0) === v) setControl('view', '0'); }
-  else { if ((params.view | 0) === v) setControl('view', '0'); if (pipView === v) pipView = null; }
+  if (how === 'full') { pvCloseView(v); setControl('view', String(v)); }
+  else if (how === 'pip') { if ((params.view | 0) === v) setControl('view', '0'); if (!pvHas(v)) pvShowAuto(v); }
+  else { if ((params.view | 0) === v) setControl('view', '0'); pvCloseView(v); }
   refreshPreviews(); saveLast();
 }
-const PV_NAMES = { 1: 'Kamerabild', 2: 'Optical Flow', 3: 'Fluid-Geschwindigkeit', 4: 'Nur Partikel', 5: 'Tiefenbild', 6: 'Wärme', 7: 'Druck', 9: 'Elemente', 10: 'Zeitversatz', 11: 'Magnetfeld', 12: 'Installation' };
-function pipButtons(rect) {             // Knöpfe am Bild: Vorschau schließen oder groß machen; bei großer Ansicht zurück
+const PV_NAMES = { 1: 'Kamerabild', 2: 'Optical Flow', 3: 'Fluid-Geschwindigkeit', 4: 'Nur Partikel', 5: 'Tiefenbild', 6: 'Wärme', 7: 'Druck', 9: 'Elemente (Dauerpartikel)', 10: 'Zeitversatz', 11: 'Magnetfeld', 12: 'Installation' };
+const PV_GAIN = [2, 3, 6, 7, 11];                 // nur die Prüf-Ansichten haben eine Verstärkung
+const pvOpts = () => PV_LIST.map(v => `<option value="${v}">${PV_NAMES[v]}</option>`).join('');
+function pvMakeEl() {
+  const el = document.createElement('div'); el.className = 'pvWin';
+  el.innerHTML = `<div class="pvHead"><select title="Ansicht wählen">${pvOpts()}</select><button data-a="gm" title="Schwächer anzeigen">−</button><i></i><button data-a="gp" title="Stärker anzeigen">+</button>`
+    + `<button data-a="pin"></button><button data-a="add" title="Weiteres Vorschaufenster">＋</button><button data-a="full" title="Groß anzeigen">⤢</button><button data-a="off" title="Schließen">✕</button></div>`
+    + `<div class="pvGrip" title="Größe ändern (ziehen)"></div>`;
+  const P = () => pvWins[+el.dataset.i];
+  el.querySelector('select').addEventListener('change', e => { const p = P(); if (!p) return; p.v = +e.target.value; if (p.v === 5 && rs.w) rs.fresh = true; pvSync(); pvSave(); refreshPreviews(); });
+  el.addEventListener('pointerdown', () => { pvActive = +el.dataset.i; step.pvShown = ''; }, true);
+  el.querySelector('.pvHead').addEventListener('click', e => {
+    const a = e.target.dataset && e.target.dataset.a, p = P(); if (!a || !p) return;
+    if (a === 'gm' || a === 'gp') { const c = controls.viewGain; setControl('viewGain', Math.min(c.max, Math.max(c.min, +(params.viewGain * (a === 'gp' ? 1.5 : 1 / 1.5)).toFixed(2)))); saveLast(); pvLayout(); return; }
+    if (a === 'pin') { if (p.auto) p.auto = false; else { for (const q of pvWins) q.auto = false; p.auto = true; } pvSave(); pvLayout(); return; }
+    if (a === 'add') { pvAdd(PV_LIST.find(v => !pvHas(v) && v !== (params.view | 0)) || 1); return; }
+    if (a === 'full') { const v = p.v; if (p.auto) p.hidden = true; else pvWins.splice(pvWins.indexOf(p), 1); pvSync(); pvSave(); setControl('view', String(v)); refreshPreviews(); saveLast(); return; }
+    if (a === 'off') { if (p.auto) p.hidden = true; else pvWins.splice(pvWins.indexOf(p), 1); pvSync(); pvSave(); refreshPreviews(); }
+  });
+  // verschieben: an der Titelleiste ziehen; Größe: an der Ecke rechts unten
+  const drag = (handle, fn) => {
+    let st = null;
+    handle.addEventListener('pointerdown', e => { if (e.target.closest('select,button')) return; const p = P(); if (!p) return;
+      st = { x: e.clientX, y: e.clientY, px: p.x, py: p.y, pw: p.w }; handle.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
+    handle.addEventListener('pointermove', e => { if (!st) return; const p = P(); if (!p) return; fn(p, st, e.clientX - st.x, e.clientY - st.y); pvLayout(); });
+    handle.addEventListener('pointerup', () => { if (st) pvSave(); st = null; });
+  };
+  drag(el.querySelector('.pvHead'), (p, st, dx, dy) => { p.x = st.px + dx; p.y = st.py + dy; });
+  drag(el.querySelector('.pvGrip'), (p, st, dx) => { p.w = Math.max(140, st.pw + dx); });
+  document.body.appendChild(el);
+  return el;
+}
+function pvLayout() {                     // Titelleisten an die Fenster legen (und Fenster im Bild halten)
+  if (!pvWins || !canvas) return;
+  while (pvEls.length < pvWins.length) pvEls.push(pvMakeEl());
+  while (pvEls.length > pvWins.length) pvEls.pop().remove();
+  const cr = canvas.getBoundingClientRect(), ar = cr.height / cr.width, main = params.view | 0;
+  pvWins.forEach((p, i) => {
+    const el = pvEls[i]; el.dataset.i = i;
+    const show = !p.hidden && p.v !== main && !presenting && !mapEditing;
+    el.style.display = show ? 'block' : 'none'; if (!show) return;
+    p.w = Math.min(p.w, cr.width); const h = p.w * ar;
+    p.x = Math.min(Math.max(p.x, 0), cr.width - p.w); p.y = Math.min(Math.max(p.y, 0), cr.height - h);
+    el.style.left = (cr.left + p.x) + 'px'; el.style.top = (cr.top + p.y) + 'px'; el.style.width = p.w + 'px'; el.style.height = h + 'px';
+    el.querySelector('select').value = String(p.v);
+    const g = PV_GAIN.includes(p.v);
+    for (const b of el.querySelectorAll('[data-a=gm],[data-a=gp],i')) b.style.display = g ? '' : 'none';
+    el.querySelector('i').textContent = params.viewGain.toFixed(params.viewGain < 10 ? 1 : 0) + '×';
+    const pin = el.querySelector('[data-a=pin]');
+    pin.textContent = p.auto ? '↻' : '📌'; pin.classList.toggle('on', !!p.auto);
+    pin.title = p.auto ? 'Folgt den Karten: zeigt die Ausgabe der geöffneten Karte (klicken: fest auf dieser Ansicht)' : 'Fest auf dieser Ansicht (klicken: den Karten folgen lassen)';
+  });
+  step.pvShown = '';
+}
+window.addEventListener('resize', () => setTimeout(pvLayout, 50));
+function pipButtons(rect) {             // Kopfzeile der großen Ansicht: Ansicht wählen, nebenher zeigen, schließen
   let el = $('pvBox');
   if (!el) {
     el = document.createElement('div'); el.id = 'pvBox';
-    el.innerHTML = '<span></span><button data-a="gm" title="Schwächer anzeigen">−</button><i></i><button data-a="gp" title="Stärker anzeigen">+</button>'
-      + '<button data-a="full" title="Groß anzeigen">⤢</button><button data-a="side" title="Nebenher zeigen">⧉</button><button data-a="off" title="Schließen">✕</button>';
+    el.innerHTML = `<select title="Ansicht wählen">${pvOpts()}</select><button data-a="gm" title="Schwächer anzeigen">−</button><i></i><button data-a="gp" title="Stärker anzeigen">+</button>`
+      + '<button data-a="side" title="Als Vorschaufenster nebenher zeigen">⧉</button><button data-a="off" title="Zurück zum fertigen Bild">✕</button>';
+    el.querySelector('select').addEventListener('change', e => { setPreview(+e.target.value, 'full'); });
     el.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return;
       if (a === 'gm' || a === 'gp') { const c = controls.viewGain; setControl('viewGain', Math.min(c.max, Math.max(c.min, +(params.viewGain * (a === 'gp' ? 1.5 : 1 / 1.5)).toFixed(2)))); saveLast(); return; }
-      const v = pipView !== null ? pipView : params.view | 0;
-      if (a === 'full') setPreview(v, 'full'); else if (a === 'side') setPreview(v, 'pip'); else setPreview(v, 'off'); });
+      const v = params.view | 0;
+      if (a === 'side') setPreview(v, 'pip'); else setPreview(v, 'off'); });
     document.body.appendChild(el);
   }
   const full = (params.view | 0) !== 0;
-  if (!rect && !full) { el.style.display = 'none'; return; }
-  const cr = canvas.getBoundingClientRect(), dpr = canvas.width / cr.width;
-  el.style.display = 'flex';
-  if (rect) { el.style.left = (cr.left + rect.x / dpr) + 'px'; el.style.top = (cr.top + cr.height - (rect.y + rect.h) / dpr) + 'px'; el.style.width = (rect.w / dpr) + 'px'; }
-  else { el.style.left = (cr.left + cr.width - 330) + 'px'; el.style.top = (cr.top + 10) + 'px'; el.style.width = '320px'; }
-  el.dataset.mode = rect ? 'pip' : 'full';
-  const pv = rect ? pipView : params.view | 0;
-  el.querySelector('span').textContent = PV_NAMES[pv] || '';
-  const gain = [2, 3, 6, 7, 11].includes(pv);                 // nur die Prüf-Ansichten haben eine Verstärkung
-  for (const b of el.querySelectorAll('[data-a=gm],[data-a=gp],i')) b.style.display = gain ? '' : 'none';
+  if (!full) { el.style.display = 'none'; return; }
+  const cr = canvas.getBoundingClientRect();
+  el.style.display = 'flex'; el.dataset.mode = 'full';
+  el.style.left = (cr.left + cr.width - 360) + 'px'; el.style.top = (cr.top + 10) + 'px'; el.style.width = '350px';
+  const pv = params.view | 0;
+  el.querySelector('select').value = String(pv);
+  for (const b of el.querySelectorAll('[data-a=gm],[data-a=gp],i')) b.style.display = PV_GAIN.includes(pv) ? '' : 'none';
   el.querySelector('i').textContent = params.viewGain.toFixed(params.viewGain < 10 ? 1 : 0) + '×';
 }
 // Histogramm der Prüf-Ansicht (Flow, Geschwindigkeit, Wärme, Druck, Magnetfeld): zeigt, wie sich die Werte verteilen;
@@ -8062,16 +8271,17 @@ function pvHistUpdate(now, v, setup) {
   setup(v); i1('uRaw', 1); draw(R.vHist);
   const n = 160 * 90, buf = pvHistUpdate.buf || (pvHistUpdate.buf = new Uint8Array(n * 4));
   gl.bindFramebuffer(gl.FRAMEBUFFER, R.vHist.fbo); gl.readPixels(0, 0, 160, 90, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-  const bins = new Float32Array(64); for (let i = 0; i < n; i++) bins[Math.min(63, buf[i * 4] >> 2)]++;
+  const bins = new Float32Array(64); for (let i = 0; i < n; i++) { const a = buf[i * 4]; bins[a ? Math.max(1, a >> 2) : 0]++; }   // Spalte 0 = genau 0
   pvHistDraw(v, bins);
 }
 function pvHistDraw(v, bins) {
   const cv = $('pvHist').querySelector('canvas'), cx = cv.getContext('2d'), W = cv.width, H = cv.height;
   if (bins) pvHistDraw.bins = bins; bins = pvHistDraw.bins || new Float32Array(64);
   cx.clearRect(0, 0, W, H); cx.fillStyle = 'rgba(8,10,14,0.78)'; cx.fillRect(0, 0, W, H);
-  let mx = 1; for (let i = 1; i < 64; i++) mx = Math.max(mx, bins[i]);              // Spalte 0 (fast alles ruhig) nicht zum Maßstab machen
-  cx.fillStyle = '#5fb2ff';
-  for (let i = 0; i < 64; i++) { const h = Math.min(1, Math.sqrt(bins[i] / mx)) * (H - 6); cx.fillRect(i * W / 64, H - h, W / 64 - 0.5, h); }
+  let mx = 1; for (let i = 1; i < 64; i++) mx = Math.max(mx, bins[i]);              // Spalte 0 (alles ruhig) nicht zum Maßstab machen
+  // logarithmisch gezählt: auch ein paar verstreute Werte bekommen einen sichtbaren Balken
+  for (let i = 0; i < 64; i++) { if (!bins[i]) continue; const h = Math.max(2, Math.min(1, Math.log1p(bins[i]) / Math.log1p(mx)) * (H - 6));
+    cx.fillStyle = i ? '#5fb2ff' : 'rgba(95,178,255,0.35)'; cx.fillRect(i * W / 64, H - h, W / 64 - 0.5, h); }
   const L = params['pvLev' + v], g = params['pvGam' + v];
   if (!L) return;
   cx.strokeStyle = '#ffd36b'; cx.lineWidth = 1.5; cx.beginPath();            // Kurve: so wird jeder Wert angezeigt
@@ -8115,10 +8325,58 @@ function pvHistBox(rect, v) {
   else { el.style.left = (cr.left + cr.width - 330) + 'px'; el.style.width = '320px'; el.style.top = (cr.top + 46) + 'px'; }
   pvHistDraw(v);
 }
+// Histogramm des Flow-Filters (Karte „Optical Flow“): Tempo jeder Zelle vor und nach dem Filter, logarithmische Achsen.
+// Nur solange die Karte offen und zu sehen ist, viermal je Sekunde.
+var flowHistCv, flowHistInfo; var flowHistT = 0, flowHistDt = 1 / 30, flowHistBins = null;
+function flowHistUpdate(now) {
+  if (!flowHistCv || !R || !R.flowS || flowHistCv.offsetParent === null || !flowHistCv.closest('details').open || now - flowHistT < 0.25) return;
+  flowHistT = now;
+  const w = R.flow.w, h = R.flow.h;
+  if (!R.flowH || R.flowH.w !== w || R.flowH.h !== h) { free(R.flowH); R.flowH = target(w, h, false); }
+  use(P.flowHistS); tex('uPre', R.flowS.read); tex('uPost', R.flow.read); f1('uInvDtCam', 1 / flowHistDt); f1('uAsp', R.aspect);
+  draw(R.flowH);
+  const n = w * h; if (!flowHistUpdate.buf || flowHistUpdate.buf.length < n * 4) flowHistUpdate.buf = new Uint8Array(n * 4);
+  const buf = flowHistUpdate.buf;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, R.flowH.fbo); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  const pre = new Float32Array(65), post = new Float32Array(65);          // [0] = steht (unter 0,002 Bildh./s)
+  for (let i = 0; i < n; i++) { const a = buf[i * 4], b = buf[i * 4 + 1];
+    pre[a ? 1 + Math.min(63, (a - 1) >> 2) : 0]++; post[b ? 1 + Math.min(63, (b - 1) >> 2) : 0]++; }
+  flowHistBins = { pre, post, n };
+  flowHistDraw();
+}
+function flowHistDraw() {
+  const cv = flowHistCv; if (!cv) return;
+  const cx = cv.getContext('2d'), W = cv.width, H = cv.height, B = 18, HB = H - B;
+  const xOf = sp => Math.log2(Math.max(sp, 0.002) / 0.002) / Math.log2(4000) * W;
+  cx.clearRect(0, 0, W, H); cx.fillStyle = '#05070a'; cx.fillRect(0, 0, W, H);
+  // Filterkurve als Fläche: links weg, dann weiche Kante
+  const a = xOf(params.flowCut), b = xOf(params.flowCut + params.flowCutSoft);
+  cx.fillStyle = 'rgba(0,0,0,0.55)'; cx.fillRect(0, 0, params.flowCut > 0.002 ? a : 0, HB);
+  if (b > a + 1) { const g = cx.createLinearGradient(a, 0, b, 0); g.addColorStop(0, 'rgba(255,211,107,0.18)'); g.addColorStop(1, 'rgba(255,211,107,0)'); cx.fillStyle = g; cx.fillRect(a, 0, b - a, HB); }
+  const F = flowHistBins;
+  if (F) {
+    let mx = 1; for (let i = 1; i <= 64; i++) mx = Math.max(mx, F.pre[i], F.post[i]);
+    const hOf = c => c > 0 ? Math.max(2, Math.log1p(c) / Math.log1p(mx) * (HB - 4)) : 0, bw = W / 64;
+    cx.fillStyle = 'rgba(150,160,175,0.55)';
+    for (let i = 1; i <= 64; i++) { const hh = hOf(F.pre[i]); cx.fillRect((i - 1) * bw, HB - hh, bw - 1, hh); }
+    cx.fillStyle = '#5fb2ff';
+    for (let i = 1; i <= 64; i++) { const hh = hOf(F.post[i]); cx.fillRect((i - 1) * bw + 1, HB - hh, bw - 3, hh); }
+    const pct = c => (100 * c / F.n), f = v => v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v > 0 ? v.toFixed(2) : '0';
+    const mvPre = F.n - F.pre[0], mvPost = F.n - F.post[0];
+    if (flowHistInfo) flowHistInfo.textContent = `bewegt: ${f(pct(mvPre))} % der Fläche → nach dem Filter ${f(pct(mvPost))} %` +
+      (mvPost > 0 && mvPost < F.n * 0.002 ? ' (nur einzelne verstreute Werte)' : '');
+  }
+  for (const [x, c] of [[a, '#ffd36b'], [b, 'rgba(255,211,107,0.6)']]) { cx.fillStyle = c; cx.fillRect(x - 1, 0, 2, HB); }
+  cx.fillStyle = '#0b0e13'; cx.fillRect(0, HB, W, B);
+  cx.font = '11px ui-monospace, Menlo, monospace'; cx.fillStyle = '#8b97a8'; cx.textBaseline = 'middle';
+  for (const v of [0.01, 0.05, 0.1, 0.5, 1, 5]) { const x = xOf(v); cx.fillRect(x, HB, 1, 4); cx.fillText(String(v).replace('.', ','), Math.min(W - 26, x + 3), HB + B / 2 + 1); }
+  cx.fillStyle = '#5c6676'; cx.fillText('Bildh./s', W - 64, 9);
+}
 function refreshPreviews() {
   if (booted) updateRelevance();
+  if (pvWins) pvLayout();
   for (const c of previews || []) {
-    const v = c.v(), full = (params.view | 0) === v, side = pipView === v;
+    const v = c.v(), full = (params.view | 0) === v, side = pvHas(v);
     c.bSide.classList.toggle('on', side); c.bFull.classList.toggle('on', full); c.bOff.classList.toggle('on', !full && !side);
   }
 }
@@ -9056,7 +9314,7 @@ function presentMode(on) {
   document.body.classList.toggle('present', on);
   document.body.classList.remove('nocursor'); clearTimeout(presentCursorT);          // Zeiger beim Verlassen sofort zurück
   if (on) presentCursorT = setTimeout(() => presenting && document.body.classList.add('nocursor'), 1500);
-  if (on) { pipView = null; refreshPreviews(); }
+  pvLayout();                                                   // Vorschaufenster aus (danach wieder da)
   const d = document;
   if (on && !d.fullscreenElement && d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {});
   if (!on && d.fullscreenElement) d.exitFullscreen().catch(() => {});
@@ -9326,7 +9584,7 @@ function step(now) {
   const instView = !mapEditing && (params.view | 0) === 12;          // Installations-Vorschau: wie die Komposition rechnen
   const view = mapEditing ? 8 : instView ? 0 : params.view | 0;
   const outAdj = !mapEditing && (params.outPix || params.outBright !== 1 || params.outBlack !== 0 || params.outGamma !== 1 || params.outSat !== 1);
-  const toFinal = instView || pipView === 12 || outAdj;
+  const toFinal = instView || pvHas(12) || outAdj;
   if ((params.bound | 0) !== R.wrapMode) applyWrap(params.bound | 0);
 
   if (params.mSndViz && !AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
@@ -9543,8 +9801,8 @@ function step(now) {
 
   // 7b. Elemente (Dauerpartikel): bewegen und in ihre Ebene zeichnen
   pMark('Elemente');
-  const elOn = !!(EL && params.mEl && (view === 0 || view === 9 || view === 10 || pipView === 9));
-  const dlOn = !!(params.mDelay && (view === 0 || view === 10 || pipView === 10));
+  const elOn = !!(EL && params.mEl && (view === 0 || view === 9 || view === 10 || pvHas(9)));
+  const dlOn = !!(params.mDelay && (view === 0 || view === 10 || pvHas(10)));
   if (elOn) elStep(dt, now);
   // 8. Anzeige: aktive Module zusammensetzen (abgeschaltete Module bekommen neutrale Werte)
   pMark('Bild & Mischen');
@@ -9559,7 +9817,7 @@ function step(now) {
   tex('uGrad', gradTex); tex('uHeat', R.heat.read);
   i1('uMode', vw === 5 && source !== 'rs' ? 1 : vw); f2('uSimSize', R.simW, R.simH); f1('uFull', imageFull());
   // Optical Flow so zeigen, wie er das Fluid antreibt: Schwelle, Stärke, Dynamik, Drehung, Maske
-  f1('uFThr', P_.thr * 0.008); f1('uFGain', P_.gain); f1('uFGam', P_.flowG); f2('uFRot', Math.cos(P_.flowAngle * RAD), Math.sin(P_.flowAngle * RAD));
+  f1('uFThr', 0); f1('uFGain', P_.gain); f1('uFGam', P_.flowG); f2('uFRot', Math.cos(P_.flowAngle * RAD), Math.sin(P_.flowAngle * RAD));
   f1('uFKey', P_.keyDrive && frameKeyed ? 1 : 0); f1('uViewK', P_.viewGain || 1); tex('uDbg', R.rsDbg || R.frame);
   f1('uMapZ', MAP_Z); f1('uAsp', R.aspect);
   { const d = mapEditing && mapDrag && !mapDrag.all ? params.mapQ[mapDrag.i] : null;
@@ -9667,27 +9925,39 @@ function step(now) {
     }
   }
   if (params.flowVec !== 'off' && !presenting && !mapEditing && (params.flowVec === 'all' || view === 2)) drawFlowVec(0, 0, canvas.width, canvas.height);
-  // Vorschau nebenher (Bild im Bild, rechts unten): die Ausgabe eines Moduls neben dem ganzen Bild
-  if (pipView !== null && pipView !== view && !mapEditing && !presenting && !(instView && pipView === 12)) {
-    const W = canvas.width, H = canvas.height, w = Math.round(W * 0.3), h = Math.round(w * H / W), m = Math.round(Math.min(W, H) * 0.02);
-    const x = W - w - m, y = IS_MOBILE ? H - h - Math.round(H * 0.07) : m;     // am Handy oben (unten liegt die Leiste)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.enable(gl.SCISSOR_TEST); gl.scissor(x - 2, y - 2, w + 4, h + 4); gl.clearColor(0.37, 0.7, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.scissor(x, y, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
-    if (pipView === 4) { use(P.scale); tex('uSrc', PT && P_.mPart ? R.pc : R.frame); f1('uK', PT && P_.mPart ? 1 : 0); }
-    else if (pipView === 9) { use(P.scale); tex('uSrc', elOn ? R.el : R.pc); f1('uK', elOn ? 1 : 0); }
-    else if (pipView === 12 && R.final) setupInst(now);
-    else if (pipView === 10) { use(P.scale); tex('uSrc', dlOn && R.dl ? R.dl : R.pc); f1('uK', dlOn && R.dl ? 1 : 0); }
-    else setupDisplay(pipView);
-    gl.viewport(x, y, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (pipView === 2 && params.flowVec !== 'off') drawFlowVec(x, y, w, h);
-    const key = pipView + '|' + w + '|' + params.viewGain;
-    if (step.pvShown !== key) { step.pvShown = key; pipButtons({ x, y, w, h }); pvHistBox({ x, y, w, h }, pipView); }
-    pvHistUpdate(now, pipView, setupDisplay);
+  // Vorschaufenster: jedes zeigt seine Ansicht an seinem Platz (Rahmen blau, das aktive heller)
+  pvInit();
+  const pvKey = [view, presenting, mapEditing, instView, canvas.width, canvas.height].join('|');
+  if (step.pvLay !== pvKey) { step.pvLay = pvKey; pvLayout(); }
+  let pvHistWin = null;
+  if (!mapEditing && !presenting) {
+    const W = canvas.width, H = canvas.height, cr = canvas.getBoundingClientRect(), dpr = W / cr.width;
+    pvWins.forEach((p, i) => {
+      if (p.hidden || p.v === view || (instView && p.v === 12)) return;
+      const w = Math.round(p.w * dpr), h = Math.round(w * H / W), x = Math.round(p.x * dpr), y = Math.round(H - p.y * dpr - h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const act = i === pvActive && pvWins.filter(q => !q.hidden).length > 1;
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(x - 2, y - 2, w + 4, h + 4); gl.clearColor(act ? 0.6 : 0.37, act ? 0.85 : 0.7, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.scissor(x, y, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+      if (p.v === 4) { use(P.scale); tex('uSrc', PT && P_.mPart ? R.pc : R.frame); f1('uK', PT && P_.mPart ? 1 : 0); }
+      else if (p.v === 9) { use(P.scale); tex('uSrc', elOn ? R.el : R.pc); f1('uK', elOn ? 1 : 0); }
+      else if (p.v === 12 && R.final) setupInst(now);
+      else if (p.v === 10) { use(P.scale); tex('uSrc', dlOn && R.dl ? R.dl : R.pc); f1('uK', dlOn && R.dl ? 1 : 0); }
+      else setupDisplay(p.v);
+      gl.viewport(x, y, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (p.v === 2 && params.flowVec !== 'off') drawFlowVec(x, y, w, h);
+      if (PV_HIST.includes(p.v) && (pvHistWin === null || i === pvActive)) pvHistWin = { p, rect: { x, y, w, h } };
+    });
+  }
+  if (pvHistWin) {
+    const key = pvHistWin.p.v + '|' + pvHistWin.rect.x + '|' + pvHistWin.rect.y + '|' + pvHistWin.rect.w + '|' + params.viewGain;
+    if (step.pvShown !== key) { step.pvShown = key; pvHistBox(pvHistWin.rect, pvHistWin.p.v); pipButtons(null); }
+    pvHistUpdate(now, pvHistWin.p.v, setupDisplay);
   } else {
     if (step.pvShown !== 'v' + view + '|' + params.viewGain) { step.pvShown = 'v' + view + '|' + params.viewGain; pipButtons(null); pvHistBox(null, view); }
     if (PV_HIST.includes(view)) pvHistUpdate(now, view, setupDisplay);
   }
+  flowHistUpdate(now);
   rsOverlay();
 
   if (wantShot) {

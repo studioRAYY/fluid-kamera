@@ -123,6 +123,24 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Reiter oben im Bedienfeld: Presets, Kamera, Optical Flow, Fluid, Feuer & Wärme, Tinte, Partikel, Dauerpartikel,
+  Zeit, Ausgabe, Steuerung – je Reiter nur seine Karten. „Alle“ zeigt alles untereinander wie bisher. Ein grüner Punkt
+  am Reiter: dort ist etwas eingeschaltet. Der gewählte Reiter wird gemerkt. Wechselt man den Reiter, zeigt die erste
+  offene Karte ihre Ausgabe nebenher.
+- Optical Flow: Filter zum Schluss – für jedes Verfahren gleich, nach der Glättung: langsamer als die „Schwelle“ wird
+  entfernt, darüber ein weicher Übergang („weiche Kante“). In Bildhöhen je Sekunde, damit unabhängig von der Bildrate
+  der Kamera (die alte „Bewegungsschwelle“ wirkte bei 90 Bildern/s dreimal so stark wie bei 30). Ältere Presets werden
+  umgerechnet (angenommen 30 Bilder/s). Ansicht „Optical Flow“, Pfeile, Antrieb, Wärme, Feuer und Partikel nutzen alle
+  genau das gefilterte Feld; die Glättung selbst läuft ungefiltert weiter, damit langsame Bewegung knapp über der
+  Schwelle nicht hängen bleibt.
+  Histogramm in der Karte: Tempo jeder Zelle vor (grau) und nach dem Filter (blau), beide Achsen logarithmisch – auch
+  ein paar verstreute kleine Werte sind sichtbar; darunter, wie viel der Fläche sich bewegt. Schwelle und Kante direkt
+  im Histogramm ziehen, Doppelklick = Standard. Neues Flow-Preset „Ruhig stehen bleibt ruhig (starker Filter)“.
+  Auch das Histogramm über den Vorschaufenstern zählt jetzt logarithmisch (die erste Spalte = genau 0).
+- Vorschaufenster: oben die Ansicht per Auswahl wechseln; ＋ öffnet ein weiteres Fenster (mehrere Ansichten
+  nebeneinander); an der Titelleiste verschieben, an der Ecke unten rechts in der Größe ändern; ↻ = folgt der
+  geöffneten Karte, 📌 = bleibt fest; ⤢ = groß, ✕ = schließen. Lage und Größe werden gemerkt. In der großen Ansicht
+  gibt es oben dieselbe Auswahl und ⧉ (als Fenster nebenher).
 - Funken wie echte: Ein Teil wird weggeschleudert (schnell, im Fächer um „oben“, manche weit seitlich – Anteil, Tempo
   und Fächer einstellbar), der Rest steigt langsam mit der heißen Luft. Luftwiderstand wächst mit dem Tempo² (schnelle
   werden stark gebremst, dann trägt die Luft sie), Schwerkraft zieht abgekühlte nach unten. Jeder Funke hat eine eigene
