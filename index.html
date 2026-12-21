@@ -86,6 +86,13 @@
   #tabs button.live::after { content: ''; position: absolute; top: 2px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #5fe08a; }
   #tabs button.on.live::after { background: #0b3d1e; }
   .tabOff { display: none !important; }
+  #groups.flat summary { cursor: default; }
+  #groups.flat summary::before { display: none; }
+  #tabPre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 8px; font-size: 12px; color: var(--dim); }
+  #tabPre span { flex: 1 1 100%; }
+  #tabPre select { flex: 1; min-width: 0; margin: 0; }
+  #tabPre button { padding: 3px 10px; }
+  #tabPre button:disabled { opacity: 0.35; cursor: default; }
   .section { margin: 20px 2px 2px; font-size: 11px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
   #presetGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; max-height: 236px; overflow-y: auto; padding-right: 2px; }
   #presetGrid button { text-align: left; padding: 6px 8px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #12151b; color: #c3c8d0; }
@@ -593,7 +600,7 @@ const GROUPS = [
     C_('perfHud', 'Leistung anzeigen (Bildrate, Rechenzeit, Reserve)', false),
     S_('perfHz', 'Takt des Bildschirms', [['auto', 'automatisch erkennen'], ['60', '60 Hz'], ['90', '90 Hz'], ['120', '120 Hz'], ['144', '144 Hz']], 'auto'),
   ]],
-  '§Steuerung (Skalierer, Makros, Modulation, MIDI)',
+  '§Gesamt (Skalierer, Makros, Modulation, MIDI)',
   ['Skalierer & Makros', false, [
     B_('bScAll', '↺ Zurücksetzen: alle Skalierer auf 1 und alle Makros auf 0', () => { scReset(true, true); }),
     R_('timeScale', 'Zeit: Tempo von allem (Zeitlupe < 1 < Zeitraffer)', 0, 3, 0.01, 1, '×'),
@@ -2393,11 +2400,15 @@ function buildQuad(c, row) {
 
 // Reiter oben im Bedienfeld: je Bereich nur seine Karten. Die Zuordnung folgt den Abschnitten (§ …),
 // einzelne Karten bekommen einen eigenen Reiter (Optical Flow; Wärme und Feuer).
-const TABS = [['pre', 'Presets'], ['cam', 'Kamera'], ['flow', 'Optical Flow'], ['fluid', 'Fluid'], ['fire', 'Feuer & Wärme'], ['ink', 'Tinte'],
-  ['part', 'Partikel'], ['el', 'Dauerpartikel'], ['time', 'Zeit'], ['out', 'Ausgabe'], ['ctl', 'Steuerung'], ['all', 'Alle']];
-const TAB_OF_SEC = { 'Steuerung': 'ctl', 'Eingang': 'cam', 'Fluid-Physik': 'fluid', 'Bild (Tinte)': 'ink', 'Partikel': 'part', 'Dauerpartikel': 'el',
+const TABS = [['pre', 'Presets'], ['ctl', 'Gesamt'], ['cam', 'Kamera'], ['flow', 'Optical Flow'], ['fluid', 'Fluid'], ['fire', 'Feuer'], ['ink', 'Tinte'],
+  ['part', 'Partikel'], ['el', 'Dauerpartikel'], ['time', 'Zeit'], ['out', 'Ausgabe'], ['all', 'Alle']];
+const TAB_TIP = { ctl: 'Gesamt: Skalierer für alles (Zeit, Raum, Energie, Strömung, Licht …), Makros, Modulationen, MIDI',
+  flow: 'Optical Flow: Bewegung erkennen, filtern und wie sie aufs Fluid übertragen wird (Antrieb)',
+  fire: 'Feuer und Wärme (Auftrieb, Wind, Hitze aus Bewegung)' };
+const FOLD_TABS = new Set(['fluid', 'all']);   // nur hier lassen sich Karten zuklappen; sonst stehen alle offen
+const TAB_OF_SEC = { 'Gesamt': 'ctl', 'Eingang': 'cam', 'Fluid-Physik': 'fluid', 'Bild (Tinte)': 'ink', 'Partikel': 'part', 'Dauerpartikel': 'el',
   'Belichtung & Zeit': 'time', 'Zusammensetzen': 'out' };
-const TAB_OF_CARD = { 'Optical Flow': 'flow', 'Wärme, Auftrieb & Wind': 'fire', 'Feuer': 'fire', 'Ansicht': 'out' };
+const TAB_OF_CARD = { 'Optical Flow': 'flow', 'Antrieb': 'flow', 'Wärme, Auftrieb & Wind': 'fire', 'Feuer': 'fire', 'Ansicht': 'out' };
 const LS_TAB = 'fluidkamera.tab';
 let curTab = 'cam';
 try { const t = localStorage.getItem(LS_TAB); if (t && TABS.some(([k]) => k === t)) curTab = t; } catch (e) {}
@@ -2406,9 +2417,58 @@ const tabOfCard = (title, sec) => { for (const k in TAB_OF_CARD) if (title.start
 function buildTabs() {
   const nav = $('tabs'); nav.textContent = '';
   for (const [k, n] of TABS) { const b = document.createElement('button'); b.textContent = n; b.dataset.tab = k;
-    b.title = k === 'all' ? 'Alle Karten untereinander' : k === 'pre' ? 'Presets wählen, speichern, exportieren' : 'Nur die Karten für ' + n;
+    b.title = TAB_TIP[k] || (k === 'all' ? 'Alle Karten untereinander' : k === 'pre' ? 'Presets wählen, speichern, exportieren' : 'Nur die Karten für ' + n);
     b.onclick = () => { setTab(k); $('panel').scrollTop = 0; }; nav.appendChild(b); }
+  // Leiste über den Karten: diesen Reiter aus einem anderen Preset übernehmen
+  const bar = document.createElement('div'); bar.id = 'tabPre';
+  bar.innerHTML = '<span></span><select title="Preset, aus dem die Einstellungen dieses Reiters kommen"></select>' +
+    '<button data-a="go" title="Nur die Einstellungen dieses Reiters aus dem gewählten Preset übernehmen – alles andere bleibt">Übernehmen</button>' +
+    '<button data-a="undo" title="Diesen Reiter wieder so wie vor dem Übernehmen">↶</button>';
+  $('groups').before(bar);
+  bar.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a;
+    if (a === 'go') tabFromPreset(curTab, bar.querySelector('select').value); else if (a === 'undo') tabUndoApply(curTab); });
   setTab(curTab, true);
+}
+// Welche Regler gehören zu einem Reiter: alle, deren Zeile (oder Modul-Schalter) in einer Karte dieses Reiters steht
+function tabIds(k) {
+  const ids = [];
+  for (const id in controls) { if (id === 'view' || SETUP.has(id)) continue;
+    const c = controls[id], el = c.row || c.el, d = el && el.closest && el.closest('details');
+    if (d && d.dataset.tab === k) ids.push(id); }
+  return ids;
+}
+const tabUndo = {};
+function tabName(k) { const t = TABS.find(([x]) => x === k); return t ? t[1] : k; }
+function tabFromPreset(k, v) {
+  if (!v) { statusEl.textContent = 'Erst ein Preset wählen, aus dem dieser Reiter übernommen wird.'; return; }
+  const name = v.slice(2), src = v[0] === 'u' ? userPresets[name] : BUILTIN[name];
+  if (!src) return;
+  const from = migrateSmall(migrate(clone(src))), cur = getState(), ids = tabIds(k);
+  tabUndo[k] = Object.fromEntries(ids.map(id => [id, clone(cur[id])]));
+  let n = 0;
+  for (const id of ids) { const to = id in from ? from[id] : controls[id].def;
+    if (JSON.stringify(cur[id]) !== JSON.stringify(to)) n++; cur[id] = clone(to); }
+  applyState(cur, +$('morph').value);
+  presetDirty = true; showPreset(); tabBarSync();
+  statusEl.textContent = `„${tabName(k)}“ aus „${name}“ übernommen: ${n} von ${ids.length} Einstellungen geändert, alles andere bleibt.`;
+  saveLast();
+}
+function tabUndoApply(k) {
+  const u = tabUndo[k]; if (!u) return;
+  const cur = getState(); for (const id in u) cur[id] = clone(u[id]);
+  applyState(cur, +$('morph').value); delete tabUndo[k];
+  presetDirty = true; showPreset(); tabBarSync();
+  statusEl.textContent = `„${tabName(k)}“ wieder wie vorher.`; saveLast();
+}
+function tabBarSync() {
+  const bar = $('tabPre'); if (!bar) return;
+  const show = curTab !== 'all' && curTab !== 'pre';
+  bar.classList.toggle('tabOff', !show); if (!show) return;
+  bar.querySelector('span').textContent = `„${tabName(curTab)}“ aus Preset übernehmen:`;
+  const sel = bar.querySelector('select'), keep = sel.value;
+  sel.innerHTML = '<option value="">Preset wählen …</option>' + $('presetSel').innerHTML;
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
+  bar.querySelector('[data-a=undo]').disabled = !tabUndo[curTab];
 }
 function setTab(k, quiet) {
   curTab = k; try { localStorage.setItem(LS_TAB, k); } catch (e) {}
@@ -2416,10 +2476,16 @@ function setTab(k, quiet) {
   const all = k === 'all';
   $('presetCard').classList.toggle('tabOff', !(all || k === 'pre'));
   $('legend').classList.toggle('tabOff', k === 'pre');
+  const flat = !FOLD_TABS.has(k);
+  $('groups').classList.toggle('flat', flat);
   for (const el of $('groups').children) {
-    if (el.classList.contains('section')) el.classList.toggle('tabOff', !all);
-    else el.classList.toggle('tabOff', !all && el.dataset.tab !== k);
+    if (el.classList.contains('section')) { el.classList.toggle('tabOff', !all); continue; }
+    el.classList.toggle('tabOff', !all && el.dataset.tab !== k);
+    if (el.tagName !== 'DETAILS') continue;
+    if (flat && el.dataset.tab === k && !el.open) { el._forced = true; el._quiet = true; el.open = true; }      // offen stehen lassen
+    else if (!flat && el._forced) { el._forced = false; if (el.open) { el._quiet = true; el.open = false; } }  // in „Alle“/Fluid wieder wie vorher
   }
+  tabBarSync();
   if (!quiet && booted) {                 // die erste offene Karte des Reiters zeigt ihre Ausgabe nebenher
     const d = [...$('groups').children].find(el => el.tagName === 'DETAILS' && el.open && el.pv && !el.classList.contains('tabOff') && !el.classList.contains('gone'));
     if (d) cardPreview(d);
@@ -2444,6 +2510,7 @@ function buildUI() {
     const [title, open, list, mod, modDef, follows] = g;
     const d = document.createElement('details'); d.open = open; d.className = 'card'; d.dataset.tab = tabOfCard(title, secTab);
     const s = document.createElement('summary'); s.textContent = title; d.appendChild(s);
+    s.addEventListener('click', e => { if (d.open && $('groups').classList.contains('flat')) e.preventDefault(); });
     const body = document.createElement('div'); body.className = 'grid';
     if (mod) {
       // Modul: oben als Schalter wählbar; die Karte gibt es nur, solange das Modul aktiv ist
@@ -2475,7 +2542,7 @@ function buildUI() {
         const mk = (t, how) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => setPreview(c.v(), how); return b; };
         c.bSide = mk('Nebenher', 'pip'); c.bFull = mk('Ganz', 'full'); c.bOff = mk('Aus', 'off');
         row.append(lb, c.bSide, c.bFull, c.bOff); body.appendChild(row); previews.push(c);
-        if (!d.pv) { d.pv = c; d.addEventListener('toggle', () => cardPreview(d)); }
+        if (!d.pv) { d.pv = c; d.addEventListener('toggle', () => { if (d._quiet) { d._quiet = false; return; } cardPreview(d); }); }
         continue;
       }
       if (c.type === 'hist') { row.classList.add('wide'); const lb = document.createElement('label'); lb.textContent = c.label;
@@ -2940,6 +3007,7 @@ function refreshPresetList(selected) {
     grid.appendChild(b);
   }
   markPreset();
+  if (typeof tabBarSync === 'function' && $('tabPre')) tabBarSync();
 }
 let presetDirty = false;
 function markPreset() {

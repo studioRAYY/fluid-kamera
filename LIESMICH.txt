@@ -123,6 +123,14 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Reiter überarbeitet: „Antrieb“ (wie die Bewegung aufs Fluid übertragen wird) steht jetzt im Reiter „Optical Flow“.
+  „Steuerung“ heißt jetzt „Gesamt“ und steht vorn: Skalierer für alles (Zeit, Raum, Energie, Strömung, Zähigkeit,
+  Turbulenz, Licht, Farbe, Menge, Dauer), Makros, Modulationen und MIDI. „Feuer & Wärme“ heißt kurz „Feuer“.
+- Karten stehen in den Reitern immer offen (kein Auf- und Zuklappen mehr); nur im Reiter „Fluid“ (viele Karten) und
+  unter „Alle“ lassen sie sich wie bisher zuklappen.
+- Reiter aus einem anderen Preset übernehmen: oben in jedem Reiter ein Preset wählen und „Übernehmen“ – nur die
+  Einstellungen dieses Reiters kommen aus dem Preset (mit der Überblendzeit), alles andere bleibt. ↶ macht es rückgängig.
+  Fehlt ein Wert im Preset, gilt sein Standardwert. Danach „verändert“ – mit „Speichern“ als neues Preset sichern.
 - Reiter oben im Bedienfeld: Presets, Kamera, Optical Flow, Fluid, Feuer & Wärme, Tinte, Partikel, Dauerpartikel,
   Zeit, Ausgabe, Steuerung – je Reiter nur seine Karten. „Alle“ zeigt alles untereinander wie bisher. Ein grüner Punkt
   am Reiter: dort ist etwas eingeschaltet. Der gewählte Reiter wird gemerkt. Wechselt man den Reiter, zeigt die erste
