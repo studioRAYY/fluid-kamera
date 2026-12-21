@@ -123,6 +123,21 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Neue Karte „Feuer (Brennstoff → Flamme → Rauch)“, im Mischpult als eigene Ebene „Feuer“:
+  · Brennstoff kommt von der Person (ganze Fläche oder nur der Umriss), aus der Bewegung und/oder aus der Tinte
+    (damit auch aus „Tropfen & Klang“). Er verbrennt, setzt Hitze frei, steigt auf, flackert und hinterlässt Rauch.
+  · Farbe aus der Temperatur wie bei echter Glut (schwarzer Körper, physikalisch gerechnet), als Licht über Weiß –
+    mit „Belichtung & HDR“ glühen die Flammen. Wahlweise ein eigener Verlauf (z. B. blaue Gasflamme).
+  · Flammenzungen: feines Detail, das mit der Strömung mitgetragen und dabei lang gezogen wird, und flackert.
+  · Rauch deckt ab und wird vom Feuer beleuchtet; der Feuerschein fällt warm auf Kamerabild und Fluid.
+  · Das Feuer hat ein eigenes, feineres Feld (halbe oder volle Bildauflösung), das Strömungsgitter bleibt grob.
+  · Funken: Partikel „Entstehen bei → Feuer“, Farbe „Gradient nach Temperatur“ mit dem neuen Verlauf „Glut“.
+    Die Partikel-Wärme (Karte „Partikel 8“) nimmt jetzt auch die Feuer-Temperatur an.
+  · Presets: Feuer: Person brennt · Bewegung entzündet · Flammenkörper · Rauchiges Feuer · Blaue Gasflamme ·
+    Funkenregen · Tinte brennt (für Tropfen & Klang).
+- Weichzeichnen ohne Gitter: Glühen (HDR), Glow, Relief und Glättungen hatten bei sehr hellen, feinen Lichtern ein
+  feines Gitter bzw. Streifen (Schrittweite 1,5 Punkte ließ Lücken). Jetzt höchstens 1 Punkt je Schritt, und das
+  Glühen wird beim Vergrößern bikubisch geglättet. Gleiches für das Zerfließen (Diffusion).
 - Modulation geprüft und verbessert:
   · Neu bei jeder Verbindung und jedem Platz: „Eingang von – bis“. Dieser Teil der Quelle wird auf die ganze Breite
     der Kurve gestreckt. „Bereich messen (3 s)“ beobachtet die Quelle und stellt den Eingang selbst ein.
