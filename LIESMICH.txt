@@ -123,6 +123,25 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Optical Flow „Lucas-Kanade + Silhouette“ flackert nicht mehr: Die Silhouette wurde auf einer stark verkleinerten
+  Stufe nur als „Person ja/nein“ je Zelle gemessen – bei normalem Tempo kam die Bewegung deshalb in Schüben (und zu
+  groß). Jetzt: weicher Umriss mit Abdeckung je Zelle, Bewegung des Randes jedes Bild stufenlos gemessen, dann wie bisher
+  ins Innere gefüllt. „Gedächtnis“ = wie lange eine Bewegung nachwirkt.
+  Tiefenkamera: Fehlt in einem Bildpaar das Farbbild (die Kamera hat eins verloren), wird es für den Flow übersprungen
+  (sonst wurde kurz „Stillstand“ gemessen).
+- Optical Flow als Pfeile: „Bewegung als Pfeile zeigen“ (Karte Optical Flow) – in der Flow-Ansicht oder über jedem Bild,
+  Anzahl, Länge und Farbe (Richtung / Sicherheit / weiß) einstellbar. In der Präsentation ausgeblendet.
+- Flow-Einstellungen als Presets (oben in der Karte Optical Flow): 9 fertige (z. B. „Person: Lucas-Kanade + Silhouette“,
+  „Ruhig & weich“, „Fein & direkt“, „Tiefenkamera“, „LED-Wand im Bild“) und eigene speichern/löschen. Sie betreffen nur,
+  wie die Bewegung gemessen wird (nicht die Flow-Stärke). Eigene werden auch in „Meine Presets.json“ gesichert.
+- Skalierer & Makros: Knopf „Zurücksetzen“ ganz oben (Skalierer auf 1, Makros auf 0), dazu „nur Skalierer“ / „nur Makros“.
+- Feuer und Wärme gehören zusammen: Das Feuer gibt Wärme ab („Feuer gibt Wärme ab“). Ohne Karte „Wärme“ ist die Wärme die
+  des Feuers; mit Karte heizt das Feuer, und die Wärme steigt, kühlt und zerfließt selbst. Damit sehen alle, die Wärme
+  nutzen, auch das Feuer: Partikel (Temperatur, Entstehen bei Wärme), Magnet, Modulations-Quellen, „Wärme ansehen“.
+- Funken sind jetzt Teil des Feuers (eigenes kleines System, unabhängig von den Partikeln): Menge, Größe, Lebensdauer,
+  verglühen, steigen, Streuung, mitgerissen, Schweif, Leuchtkraft. Farbe wie die Flammen. Die Feuer-Presets nutzen sie.
+- Feuer-Eingang wie bei Wärme: Form mit Tonwerten, Mitten (Gamma) und Verlauf oben/unten; Bewegung mit „ab welcher
+  Stärke – bis voll“ und Gamma. Auch „Bewegung heizt“ (Wärme) hat jetzt Tonwerte und Gamma.
 - Neue Karte „Feuer (Brennstoff → Flamme → Rauch)“, im Mischpult als eigene Ebene „Feuer“:
   · Brennstoff kommt von der Person (ganze Fläche oder nur der Umriss), aus der Bewegung und/oder aus der Tinte
     (damit auch aus „Tropfen & Klang“). Er verbrennt, setzt Hitze frei, steigt auf, flackert und hinterlässt Rauch.

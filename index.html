@@ -137,6 +137,10 @@
   .modbox .mm i { display: block; height: 100%; width: 0; background: #ffb347; }
   .modbox .mm b { position: absolute; top: 0; height: 100%; left: 0; width: 0; background: #ffb34766; }
   .modbox .inrow { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; }
+  .flowPre { grid-column: 1 / -1; display: grid; gap: 6px; margin: 2px 0 10px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #0f1218; }
+  .flowPre .fpLab { font-size: 12px; color: var(--muted, #9aa6b8); }
+  .flowPre .fpRow { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .flowPre select, .flowPre input { min-width: 0; box-sizing: border-box; background: #0d1016; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; }
   .modbox .mh button { padding: 2px 8px; }
   .modbox .mg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 4px 10px 10px; }
   .modbox .ml { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dim); }
@@ -569,6 +573,7 @@ const GROUPS = [
   ]],
   '§Steuerung (Skalierer, Makros, Modulation, MIDI)',
   ['Skalierer & Makros', false, [
+    B_('bScAll', '↺ Zurücksetzen: alle Skalierer auf 1 und alle Makros auf 0', () => { scReset(true, true); }),
     R_('timeScale', 'Zeit: Tempo von allem (Zeitlupe < 1 < Zeitraffer)', 0, 3, 0.01, 1, '×'),
     R_('scSpace', 'Raum: Größe aller Strukturen (Wirbel, Reichweiten, Partikel, Glow, Zerfließen)', 0.1, 4, 0.01, 1, '×'),
     R_('scEnergy', 'Energie: Kraft aller Anstöße (Flow, Tropfen, Wind, Auftrieb, Turbulenz)', 0, 4, 0.01, 1, '×'),
@@ -579,10 +584,11 @@ const GROUPS = [
     R_('scColor', 'Farbe: Sättigung', 0, 3, 0.01, 1, '×'),
     R_('scAmount', 'Menge: wie viel entsteht (Tinte, Partikel, Tropfen)', 0, 4, 0.01, 1, '×'),
     R_('scLife', 'Dauer: wie lange alles bleibt (Lebensdauer, Spuren, Nachhall, Verblassen)', 0.1, 4, 0.01, 1, '×'),
-    B_('bScReset', 'Alle Skalierer auf 1', () => { for (const k of ['timeScale', ...Object.keys(SCALERS)]) setControl(k, 1); onChange('scSpace'); }),
+    B_('bScReset', '↺ Nur die Skalierer auf 1', () => { scReset(true, false); }),
     L_('Makros – frei belegbar: in „Modulationen“ als Quelle mit beliebig vielen Reglern verbinden'),
     R_('mac1', 'Makro 1', 0, 1, 0.001, 0, '', 3), R_('mac2', 'Makro 2', 0, 1, 0.001, 0, '', 3),
     R_('mac3', 'Makro 3', 0, 1, 0.001, 0, '', 3), R_('mac4', 'Makro 4', 0, 1, 0.001, 0, '', 3),
+    B_('bMacReset', '↺ Nur die Makros auf 0', () => { scReset(false, true); }),
   ]],
   ['Modulationen (Quelle → Kurve → Regler) & MIDI', false, [
     M_('mods'),
@@ -714,7 +720,7 @@ const GROUPS = [
   ['Optical Flow (Bewegungserkennung)', false, [
     S_('flowMethod', 'Methode', [['0', 'Lucas-Kanade (Richtung genau, Standard)'], ['1', 'Normal-Flow (sehr schnell, nur quer zu Kanten)'],
       ['2', 'Silhouette (Bewegung der Umrisse – am besten mit Personenerkennung oder Tiefenkamera)'], ['3', 'Lucas-Kanade + Silhouette (jeweils das Sicherere)']], '0'),
-    R_('flowSilDur', 'Silhouette: Gedächtnis (so lange zählt eine Spur)', 0.05, 1.5, 0.01, 0.3, ' s', 2),
+    R_('flowSilDur', 'Silhouette: Gedächtnis (so lange wirkt eine Bewegung nach)', 0.05, 1.5, 0.01, 0.3, ' s', 2),
     R_('flowSilThr', 'Silhouette ohne Maske: Helligkeits-Schwelle', 0.02, 0.98, 0.01, 0.35),
     S_('flowIn', 'Eingang', INPUTS, 'def'),
     N_('flowLevels', 'Helligkeit für den Flow: Tonwerte', 0, 1, 0.005, 0, 1, '', 3),
@@ -738,6 +744,10 @@ const GROUPS = [
     R_('spread', 'Reichweite', 0, 10, 0.1, 0, ' %', 1),
     C_('keyDrive', 'Nur die Person bewegt (Maske)', true),
     V_('pvFlow', 'Optical Flow ansehen', () => 2),
+    S_('flowVec', 'Bewegung als Pfeile zeigen', [['off', 'aus'], ['flow', 'in der Ansicht „Optical Flow“ (auch im kleinen Vorschaubild)'], ['all', 'über jedem Bild (auch der fertigen Komposition)']], 'off'),
+    R_('flowVecN', 'Pfeile: Anzahl über die Breite', 8, 120, 1, 40, '', 0),
+    R_('flowVecK', 'Pfeile: Länge (Weg in ¼ Sekunde ×)', 0.1, 10, 0.05, 1, '×', 2),
+    S_('flowVecCol', 'Pfeile: Farbe', [['dir', 'nach Richtung (Farbkreis)'], ['conf', 'nach Sicherheit (rot unsicher – grün sicher)'], ['white', 'weiß']], 'dir'),
   ]],
   '§Fluid-Physik',
   ['Antrieb (Kamerabewegung)', false, [
@@ -818,6 +828,8 @@ const GROUPS = [
     R_('heatGam', 'Heizen: Mitten (Gamma)', 0.2, 5, 0.01, 1),
     R_('heatGrad', 'Heizen: Verlauf (+ unten heißer, − oben heißer)', -1, 1, 0.01, 0),
     R_('motionHeat', 'Bewegung heizt', 0, 5, 0.01, 0, ' /s', 2, true),
+    N_('motionLevels', 'Bewegung: ab welcher Stärke – bis voll', 0, 1, 0.005, 0, 1, '', 3),
+    R_('motionGam', 'Bewegung: Mitten (Gamma)', 0.2, 5, 0.01, 1),
     R_('cool', 'Abkühlung', 0, 5, 0.01, 0.8, ' /s'),
     R_('coolQ', 'Abkühlung quadratisch', 0, 10, 0.05, 0),
     R_('buoy', 'Auftrieb', 0, 3, 0.01, 0.6, '', 2, true),
@@ -832,8 +844,12 @@ const GROUPS = [
     S_('fireIn', 'Was brennt (Eingang)', [['def', 'Automatisch: die Person (Maske), ohne Maske die hellen Bildteile'], ...INPUTS.slice(1)], 'def'),
     R_('fireShape', 'Form gibt Brennstoff', 0, 8, 0.01, 1.5, ' /s', 2, true),
     R_('fireEdge', 'Nur am Rand der Form (0 = ganze Fläche, 1 = Umriss)', 0, 1, 0.01, 0.4),
-    R_('fireThr', 'Schwelle des Eingangs', 0, 0.95, 0.01, 0.15),
+    N_('fireLevels', 'Form: Tonwerte des Eingangs (dunkel – hell)', 0, 1, 0.005, 0.15, 1, '', 3),
+    R_('fireInGam', 'Form: Mitten (Gamma)', 0.2, 5, 0.01, 1),
+    R_('fireVGrad', 'Form: Verlauf (+ unten mehr Brennstoff, − oben mehr)', -1, 1, 0.01, 0),
     R_('fireMotion', 'Bewegung gibt Brennstoff', 0, 8, 0.01, 2, ' /s', 2, true),
+    N_('fireMotLevels', 'Bewegung: ab welcher Stärke – bis voll', 0, 1, 0.005, 0, 1, '', 3),
+    R_('fireMotGam', 'Bewegung: Mitten (Gamma)', 0.2, 5, 0.01, 1),
     R_('fireInk', 'Tinte ist Brennstoff (auch Tropfen & Klang)', 0, 8, 0.01, 0, ' /s', 2, true),
     L_('Verbrennen'),
     R_('fireBurn', 'Brenngeschwindigkeit', 0.2, 30, 0.1, 5, ' /s', 1, true),
@@ -845,6 +861,18 @@ const GROUPS = [
     R_('fireBuoy', 'Auftrieb (Richtung „oben“ wie bei Wärme)', 0, 6, 0.01, 1.6, '', 2, true),
     R_('fireTurb', 'Flackern der Strömung', 0, 4, 0.01, 1, '', 2, true),
     R_('fireTScale', 'Flackern: Größe der Wirbel', 0.01, 0.5, 0.005, 0.08, ' Bildh.', 3),
+    R_('fireWarm', 'Feuer gibt Wärme ab (für Karte „Wärme“, Partikel, Magnet, Modulation …)', 0, 3, 0.01, 1),
+    L_('Funken (eigene, unabhängig von den Partikeln)'),
+    R_('spkAmt', 'Funken: Menge (0 = aus)', 0, 6, 0.01, 1, '', 2, true),
+    R_('spkSize', 'Funken: Größe', 0.5, 10, 0.1, 2.5, ' px', 1),
+    R_('spkLife', 'Funken: Lebensdauer', 0.2, 6, 0.05, 1.3, ' s', 2),
+    R_('spkCool', 'Funken: verglühen', 0.1, 5, 0.01, 1, ' /s'),
+    R_('spkRise', 'Funken: steigen (heiße schneller)', 0, 4, 0.01, 0.8, '', 2, true),
+    R_('spkKick', 'Funken: Streuung und Flirren', 0, 3, 0.01, 0.5, '', 2, true),
+    R_('spkDrag', 'Funken: von der Strömung mitgerissen', 0, 12, 0.05, 2.5, ' /s'),
+    R_('spkStreak', 'Funken: Schweif', 0, 4, 0.01, 1),
+    R_('spkBright', 'Funken: Leuchtkraft', 0, 8, 0.01, 2, '×', 2, true),
+    S_('spkN', 'Funken: höchstens gleichzeitig', [['1024', '1 000'], ['4096', '4 000'], ['16384', '16 000']], '4096'),
     L_('Rauch'),
     R_('smokeYield', 'Rauch je Brennstoff', 0, 3, 0.01, 0.5, '', 2, true),
     R_('smokeFade', 'Rauch verzieht sich', 0, 4, 0.01, 0.35, ' /s', 2),
@@ -866,7 +894,7 @@ const GROUPS = [
     R_('fireShine', 'Feuerschein auf Bild und Fluid', 0, 4, 0.01, 0.6),
     R_('fireShineR', 'Feuerschein: Reichweite', 0.01, 0.5, 0.005, 0.12, ' Bildh.', 3),
     S_('fireRes', 'Auflösung des Feuers', [['sim', 'wie das Fluid-Gitter (schnell)'], ['half', 'halbe Bildauflösung'], ['dye', 'volle Bildauflösung (am schärfsten)']], 'half'),
-    L_('Tipp: mit „Belichtung & HDR“ leuchtet das Feuer über Weiß und glüht. Funken: Partikel „Entstehen bei → Feuer“.'),
+    L_('Tipp: mit „Belichtung & HDR“ leuchtet das Feuer über Weiß und glüht. Mehr Funken-Möglichkeiten: Partikel „Entstehen bei → Feuer“.'),
   ], 'mFire', false],
   ['Magnetismus (lila: nicht wie echtes Wasser)', false, [
     S_('magSrc', 'Der Magnet ist', [['mask', 'Die Person (Maske)'], ['bright', 'Helle Stellen des Kamerabilds'], ['motion', 'Bewegung (Optical Flow)'],
@@ -981,7 +1009,7 @@ const GROUPS = [
     S_('pSrc', 'Entstehen bei', [['0', 'Helligkeit'], ['1', 'Bewegung (je schneller, desto mehr)'], ['2', 'Helligkeit und Bewegung'],
       ['3', 'Umriss der Person (ohne Maske: Kanten im Bild)'], ['4', 'Ganze Person (ohne Maske: helle Stellen)'],
       ['5', 'Bewegung des Fluids (je schneller die Strömung, desto mehr)'], ['6', 'Wirbel im Fluid'], ['7', 'Tinte (wo Tinte ist)'], ['8', 'Rand der Tinte (Kanten, Schlieren)'],
-      ['9', 'Wärme (braucht die Karte „Wärme“)'], ['10', 'Überdruck (wo das Fluid gestaut wird)'], ['11', 'Unterdruck (wo das Fluid auseinanderläuft)'],
+      ['9', 'Wärme (Karte „Wärme“ oder Feuer)'], ['10', 'Überdruck (wo das Fluid gestaut wird)'], ['11', 'Unterdruck (wo das Fluid auseinanderläuft)'],
       ['12', 'Überall gleichmäßig'], ['13', 'Punktquelle (Fontäne an einem Ort)'], ['14', 'Linie (waagerecht, z. B. vom Boden)'], ['15', 'Bildrand ringsum'],
       ['16', 'Ton: im Takt der Musik (Mikrofon, Band wie bei „Tropfen & Klang“)'], ['17', 'Klang-Grafik (aus Balken und Wellen – Karte „Klang-Grafik“)'],
       ['18', 'Feuer: wo es heiß brennt – Funken (braucht die Karte „Feuer“)']], '1'),
@@ -1396,10 +1424,6 @@ const ORIG_BASE = { mInk: false, mOrig: true, origMode: '0', origAmt: 1, mPart: 
 // Feuer: Kamerabild gedämpft darunter, HDR mit Glühen (Flammen leuchten über Weiß)
 const FIRE_BASE = { mInk: false, mOrig: true, origMode: '0', origAmt: 0.75, mFire: true, mVort: true, vort: 4,
   mHdr: true, hdrMix: true, tmMode: 'film', tmWhite: 6, bloom: 0.55, bloomThr: 1.2, bloomKnee: 0.6, bloomSize: 0.05, bloomTint: '#ffffff' };
-// Funken: Partikel entstehen, wo es heiß brennt, steigen, kühlen ab und verglühen (Glut-Verlauf nach Temperatur)
-const SPARKS = { mPart: true, pSrc: '18', pSrcGain: 3, pThr: 0.05, pEmit: 0.25, pLife: 1.4, pStyle: '0', pSize: 3, pAlpha: 1, pTrail: 0.1,
-  pColMode: '8', pGradSrc: '1', pGrad: gradOf('Glut (Schwarzkörper)'), pTempRate: 0.4, pTempCool: 1.1, pHeatBuoy: 0.35, pTempBright: 1, pTempGain: 6,
-  pJitter: 0.35, pGlow: 0.4, pGlowSize: 2 };
 const BUILTIN = {
   'Standard': {},
   'Klassisch: Tinte': { ...CLASSIC, grad: gradOf('Tinte') },
@@ -1510,25 +1534,25 @@ const BUILTIN = {
     pFollow: 1, pJitter: 0.25, pBrDepth: '5', pBrKind: '0', pBrEnd: true, pBrProb: 0.75, pBrAt: { lo: 0.15, hi: 0.45 }, pBrAngle: { lo: 15, hi: 55 },
     pBrKick: { lo: 0.4, hi: 1.2 }, pBrKickT: 0.25, pBrLife: { lo: 0.6, hi: 1 }, pBrSize: 0.8, pBrBright: 0.85,
     pStyle: '0', pSize: 2, pAlpha: 0.9, pColMode: '0', pCol: '#cfe2ff', pImg: 0, pTrail: 0.95, pGlow: 0.8, pGlowSize: 3 },
-  'Feuer: Person brennt': { ...FIRE_BASE, ...SPARKS, fireShape: 2.2, fireEdge: 0.45, fireMotion: 2.5 },
-  'Feuer: Bewegung entzündet': { ...FIRE_BASE, ...SPARKS, origAmt: 0.55, fireShape: 0, fireMotion: 5, fireSpark: 0.9, fireBurn: 6, pEmit: 0.1 },
-  'Feuer: Flammenkörper (nur Feuer)': { ...FIRE_BASE, mOrig: false, bgCol: '#000000', fireShape: 3, fireEdge: 0, fireMotion: 1.5, fireDetail: 1.1, fireBuoy: 2 },
-  'Feuer: Rauchiges Feuer': { ...FIRE_BASE, fireShape: 1.8, fireEdge: 0.3, fireBurn: 3, fireCool: 2, smokeYield: 1.4, smokeDens: 2.2, smokeFade: 0.18, smokeLit: 1.6, smokeCol: '#6e655c' },
+  'Feuer: Person brennt': { ...FIRE_BASE, fireShape: 2.2, fireEdge: 0.45, fireMotion: 2.5, spkAmt: 1.2 },
+  'Feuer: Bewegung entzündet': { ...FIRE_BASE, origAmt: 0.55, fireShape: 0, fireMotion: 5, fireSpark: 0.9, fireBurn: 6, spkAmt: 1.5, spkKick: 0.8 },
+  'Feuer: Flammenkörper (nur Feuer)': { ...FIRE_BASE, mOrig: false, bgCol: '#000000', fireShape: 3, fireEdge: 0, fireMotion: 1.5, fireDetail: 1.1, fireBuoy: 2, spkAmt: 0.8 },
+  'Feuer: Rauchiges Feuer': { ...FIRE_BASE, fireShape: 1.8, fireEdge: 0.3, fireBurn: 3, fireCool: 2, smokeYield: 1.4, smokeDens: 2.2, smokeFade: 0.18, smokeLit: 1.6, smokeCol: '#6e655c', spkAmt: 0.5 },
   'Feuer: Blaue Gasflamme': { ...FIRE_BASE, mOrig: false, bgCol: '#000000', fireShape: 2.5, fireEdge: 0.6, fireCool: 2.6, fireCoolQ: 2, smokeYield: 0,
-    fireColMode: 'grad', fireExp: 2.4, fireDetSize: 0.035, fireStretch: 3.5,
+    fireColMode: 'grad', fireExp: 2.4, fireDetSize: 0.035, fireStretch: 3.5, spkAmt: 0,
     fireGrad: [{ p: 0, c: '#000000' }, { p: 0.2, c: '#050c3a' }, { p: 0.5, c: '#1a4dff' }, { p: 0.78, c: '#86d4ff' }, { p: 1, c: '#ffffff' }] },
-  'Feuer: Funkenregen': { ...FIRE_BASE, ...SPARKS, fireShape: 0.9, fireHeat: 0.9, pEmit: 0.45, pLife: 2.2, pSrcGain: 2.5, pHeatBuoy: 0.5 },
-  'Feuer: Inferno (groß und wild)': { ...FIRE_BASE, ...SPARKS, fireShape: 3, fireEdge: 0.2, fireMotion: 3, fireHeat: 1.8, fireBuoy: 2.8, fireTurb: 2, fireTScale: 0.12,
-    fireCool: 1.1, fireExp: 2, bloom: 0.8, smokeYield: 0.8, pEmit: 0.4 },
-  'Feuer: Lodernder Umriss': { ...FIRE_BASE, origAmt: 0.9, fireShape: 2.5, fireEdge: 1, fireThr: 0.1, fireMotion: 1.5, fireCool: 2.2, fireDetSize: 0.035, fireStretch: 3.2 },
-  'Feuer: Feuerhände (Bewegung, kurze Flammen)': { ...FIRE_BASE, ...SPARKS, origAmt: 0.6, fireShape: 0, fireMotion: 6, fireSpark: 1, fireBurn: 8, fireCool: 2.4, fireBuoy: 1,
-    pEmit: 0.35, pLife: 0.9 },
+  'Feuer: Funkenregen': { ...FIRE_BASE, fireShape: 0.9, fireHeat: 0.9, spkAmt: 5, spkLife: 2.4, spkRise: 1.2, spkKick: 0.9, spkSize: 2.2, spkCool: 0.7, spkN: '16384' },
+  'Feuer: Inferno (groß und wild)': { ...FIRE_BASE, fireShape: 3, fireEdge: 0.2, fireMotion: 3, fireHeat: 1.8, fireBuoy: 2.8, fireTurb: 2, fireTScale: 0.12,
+    fireCool: 1.1, fireExp: 2, bloom: 0.8, smokeYield: 0.8, spkAmt: 2.5, spkKick: 0.9, spkN: '16384' },
+  'Feuer: Lodernder Umriss': { ...FIRE_BASE, origAmt: 0.9, fireShape: 2.5, fireEdge: 1, fireLevels: { lo: 0.1, hi: 1 }, fireMotion: 1.5, fireCool: 2.2, fireDetSize: 0.035, fireStretch: 3.2, spkAmt: 0.6 },
+  'Feuer: Feuerhände (Bewegung, kurze Flammen)': { ...FIRE_BASE, origAmt: 0.6, fireShape: 0, fireMotion: 6, fireSpark: 1, fireBurn: 8, fireCool: 2.4, fireBuoy: 1,
+    spkAmt: 3, spkLife: 0.9, spkKick: 1.1, spkStreak: 1.5 },
   'Feuer: Sanfte Flammen (ruhig)': { ...FIRE_BASE, fireShape: 1.6, fireEdge: 0.5, fireTurb: 0.35, fireFlick: 0.6, fireDetail: 0.6, fireDetLife: 2, fireBuoy: 1.2,
-    vort: 1.5, bloom: 0.45 },
-  'Feuer: Glut & Asche': { ...FIRE_BASE, ...SPARKS, fireShape: 1.5, fireHeat: 1, fireK1: 1900, fireGam: 0.4, fireExp: 2.6, fireTurb: 0.6, smokeYield: 1, smokeCol: '#4a4440', smokeFade: 0.25,
-    pEmit: 0.3, pLife: 3.5, pTempCool: 0.5, pHeatBuoy: 0.15, pSize: 2.2 },
-  'Feuer: Weißglut (sehr heiß)': { ...FIRE_BASE, fireShape: 2.2, fireK0: 1300, fireK1: 4200, fireExp: 1.2, bloom: 0.9, smokeYield: 0.2 },
-  'Feuer: Magisches Feuer (lila, Fantasie)': { ...FIRE_BASE, fireShape: 2.2, fireEdge: 0.5, fireColMode: 'grad', fireExp: 2.2, smokeYield: 0.3, smokeCol: '#2a1d36',
+    vort: 1.5, bloom: 0.45, spkAmt: 0.3, spkKick: 0.25 },
+  'Feuer: Glut & Asche': { ...FIRE_BASE, fireShape: 1.5, fireHeat: 1, fireK1: 1900, fireGam: 0.4, fireExp: 2.6, fireTurb: 0.6, smokeYield: 1, smokeCol: '#4a4440', smokeFade: 0.25,
+    spkAmt: 2.5, spkLife: 4, spkCool: 0.35, spkRise: 0.3, spkKick: 0.4, spkSize: 2, spkStreak: 0.4 },
+  'Feuer: Weißglut (sehr heiß)': { ...FIRE_BASE, fireShape: 2.2, fireK0: 1300, fireK1: 4200, fireExp: 1.2, bloom: 0.9, smokeYield: 0.2, spkAmt: 1.5 },
+  'Feuer: Magisches Feuer (lila, Fantasie)': { ...FIRE_BASE, fireShape: 2.2, fireEdge: 0.5, fireColMode: 'grad', fireExp: 2.2, smokeYield: 0.3, smokeCol: '#2a1d36', spkAmt: 1.5,
     fireGrad: [{ p: 0, c: '#000000' }, { p: 0.25, c: '#2a0640' }, { p: 0.55, c: '#9b1fd6' }, { p: 0.8, c: '#ff6ad5' }, { p: 1, c: '#fff0ff' }] },
   'Feuer: Tinte brennt (für Tropfen & Klang)': { ...FIRE_BASE, mOrig: false, mInk: true, fluidAmt: 0.35, fireShape: 0, fireMotion: 0, fireInk: 3, fireSpark: 0.6 },
   'Partikel: Baum': { mInk: false, mPart: true, mBranch: true, pCount: '256', pSrc: '4', pThr: 0.3, pEmit: 0.1, pLife: 3, pLifeVar: 0.2,
@@ -2412,7 +2436,7 @@ function buildUI() {
   }
 }
 // Einstellungen, die zum Aufbau vor Ort gehören und nicht zu einem Look: bleiben beim Preset-Wechsel stehen
-const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'bufHi', 'advMaxB', 'advMaxF', 'diffMax', 'blurMax', 'waveMax', 'outCS', 'outP3K', 'bandLupe', 'testN', 'testSize', 'testSpeed', 'testFps', 'testTex', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView']);
+const SETUP = new Set(['view', 'viewGain', 'pvCmap', 'blurQ', 'advQ', 'dropTrig', 'dropRate', 'dropPerBeat', 'dropSize', 'dropPos', 'dropSpread', 'dropMove', 'dropDir', 'dropPush', 'dropSwirl', 'dropPour', 'dropInk', 'dropCol', 'dropCol1', 'dropCol2', 'dropCamIn', 'sndDev', 'sndBand', 'sndGain', 'sndThr', 'sndGap', 'sndSize', 'sndPush', ...[2, 3, 6, 7, 11].flatMap(v => ['pvLev' + v, 'pvGam' + v]), 'pvAuto', 'perfHud', 'perfHz', 'rsMode', 'rsTemporal', 'mMap', 'mapQ', 'srcKind', 'bufHi', 'advMaxB', 'advMaxF', 'diffMax', 'blurMax', 'waveMax', 'outCS', 'outP3K', 'bandLupe', 'testN', 'testSize', 'testSpeed', 'testFps', 'testTex', 'mRS', 'rsUrl', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsDepthG', 'rsEmitter', 'rsPreset', 'rsDbgView', 'flowVec', 'flowVecN', 'flowVecK', 'flowVecCol']);
 // Regler, die im gewählten Modus nichts bewirken, werden ausgeblendet
 const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pipView === v;                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
@@ -2422,10 +2446,14 @@ const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmod
 const EL_GRADM = ['speed', 'gbright', 'grnd', 'gcent', 'gy', 'gx'];
 const RELEVANT = {
   fireGrad: p => p.fireColMode === 'grad', fireTScale: p => p.fireTurb > 0, fireShineR: p => p.fireShine > 0 || p.smokeLit > 0,
+  spkSize: p => p.spkAmt > 0, spkLife: p => p.spkAmt > 0, spkCool: p => p.spkAmt > 0, spkRise: p => p.spkAmt > 0, spkKick: p => p.spkAmt > 0,
+  spkDrag: p => p.spkAmt > 0, spkStreak: p => p.spkAmt > 0, spkBright: p => p.spkAmt > 0, spkN: p => p.spkAmt > 0,
   fireDetSize: p => p.fireDetail > 0, fireStretch: p => p.fireDetail > 0, fireDetLife: p => p.fireDetail > 0, fireFlick: p => p.fireDetail > 0,
-  fireThr: p => p.fireShape > 0, fireEdge: p => p.fireShape > 0, fireIn: p => p.fireShape > 0,
+  fireLevels: p => p.fireShape > 0, fireInGam: p => p.fireShape > 0, fireVGrad: p => p.fireShape > 0, fireEdge: p => p.fireShape > 0, fireIn: p => p.fireShape > 0,
+  fireMotLevels: p => p.fireMotion > 0, fireMotGam: p => p.fireMotion > 0, motionLevels: p => p.motionHeat > 0, motionGam: p => p.motionHeat > 0,
   gradMir: p => p.gradRep > 1, grad2Mir: p => p.grad2Rep > 1, pGradMir: p => p.pGradRep > 1, pGrad2Mir: p => p.pGrad2Rep > 1, elGradMir: p => p.elGradRep > 1, tGradMir: p => p.tGradRep > 1,
   flowGate: p => p.flowMethod === '0' || p.flowMethod === '3', flowFill: p => p.flowMethod !== '1', flowFillOut: p => p.flowMethod === '0' || p.flowMethod === '3',
+  flowVecN: p => p.flowVec !== 'off', flowVecK: p => p.flowVec !== 'off', flowVecCol: p => p.flowVec !== 'off',
   flowSilDur: p => p.flowMethod === '2' || p.flowMethod === '3', flowSilThr: p => p.flowMethod === '2' || p.flowMethod === '3',
   flowIters: p => p.flowMethod === '0' || p.flowMethod === '3', flowWin: p => p.flowMethod === '0' || p.flowMethod === '3',
   elRot: p => /^s/.test(p.elLook), elPulse: p => p.elSizeBy === 'pulse', elSizeSpace: p => p.elSizeBy === 'rnd' && p.elRep > 0 && p.elSize.hi > p.elSize.lo, pRot: p => !['0', '1', '4', '3'].includes(p.pStyle),
@@ -2584,6 +2612,7 @@ function rsSync() {               // nach einem geladenen Stand: Quelle angleich
 }
 function onChange(id) {
   if (booted && !SETUP.has(id) && !presetDirty && controls[id] && controls[id].type !== 'button') { presetDirty = true; showPreset(); }
+  if (!flowApplying && FLOW_KEYS.includes(id) && $('flowPreSel') && $('flowPreSel').value) flowPresetList('');   // von Hand verstellt: „aktuelle Einstellung“
   morph = null;
   updateRelevance();
   if (['expoCam', 'expoFluid', 'expoPart', 'expoEl', 'expoDl', 'expoIn', 'mExpo'].includes(id)) expoClear = true;
@@ -2620,6 +2649,61 @@ let timeClear = true;       // Zeit-Raum: Schichtenstapel neu beginnen
 let expoClear = true;       // Langzeitbelichtung neu beginnen (früh angelegt: der Start lädt schon Einstellungen)
 const LS_PRESETS = 'fluidkamera.presets', LS_LAST = 'fluidkamera.last';
 let userPresets = {};
+// Optical-Flow-Presets: nur die Einstellungen, wie die Bewegung im Kamerabild gemessen wird (nicht, wie stark sie antreibt)
+const LS_FLOW = 'fluidkamera.flowPresets';
+let userFlow = (() => { try { return JSON.parse(localStorage.getItem(LS_FLOW) || '{}') || {}; } catch (e) { return {}; } })();
+const FLOW_KEYS = ['flowMethod', 'flowSilDur', 'flowSilThr', 'flowIn', 'flowLevels', 'flowInG', 'flowIters', 'flowWin', 'flowNorm', 'flowMed',
+  'flowGate', 'flowFill', 'flowFillOut', 'flowConf', 'flowMax', 'flowTime', 'flowHold', 'flowBlur', 'thr'];
+const FLOW_PRESETS = {
+  'Standard (Lucas-Kanade)': {},
+  'Ruhig & weich (große Bewegungen)': { flowWin: '3', flowBlur: 14, flowTime: 0.7, flowHold: 0.4, thr: 0.25 },
+  'Fein & direkt (schnelle Reaktion)': { flowWin: '1', flowIters: '3', flowBlur: 4, flowTime: 0.2, flowHold: 0.1, thr: 0.15, flowGate: 0.9 },
+  'Person: Lucas-Kanade + Silhouette': { flowMethod: '3', flowSilDur: 0.3, flowBlur: 8, flowTime: 0.5, flowHold: 0.25 },
+  'Person: nur Umriss (Silhouette)': { flowMethod: '2', flowSilDur: 0.4, flowBlur: 10, flowTime: 0.5 },
+  'Person, ruhig: Silhouette mit langem Gedächtnis': { flowMethod: '3', flowSilDur: 0.8, flowBlur: 12, flowTime: 0.65, flowHold: 0.5, thr: 0.25 },
+  'Tiefenkamera: Bewegung aus dem Tiefenbild': { flowIn: '3', flowMethod: '3', flowNorm: false, flowBlur: 10, flowTime: 0.5 },
+  'Unruhiges Licht / LED-Wand im Bild': { flowNorm: true, flowMed: true, flowConf: 0.2, flowTime: 0.65, flowHold: 0.3, thr: 0.3 },
+  'Wenig Rechenzeit (Normal-Flow)': { flowMethod: '1', flowBlur: 10, flowTime: 0.5 },
+};
+let flowApplying = false;
+function flowPresetApply(v) {
+  const d = v[0] === 'b' ? FLOW_PRESETS[v.slice(2)] : userFlow[v.slice(2)]; if (!d) return;
+  flowApplying = true;
+  for (const k of FLOW_KEYS) if (controls[k]) { setControl(k, k in d ? d[k] : controls[k].def); onChange(k); }
+  flowApplying = false; updateRelevance(); saveLast();
+  statusEl.textContent = `Optical Flow: „${v.slice(2)}“`;
+}
+function flowPresetList(sel) {
+  const S = $('flowPreSel'); if (!S) return;
+  const keep = sel !== undefined ? sel : S.value;
+  S.innerHTML = '<option value="">– aktuelle Einstellung –</option>'
+    + '<optgroup label="Mitgeliefert">' + Object.keys(FLOW_PRESETS).map(n => `<option value="b:${n.replace(/"/g, '&quot;')}">${n}</option>`).join('') + '</optgroup>'
+    + (Object.keys(userFlow).length ? '<optgroup label="Eigene">' + Object.keys(userFlow).sort().map(n => `<option value="u:${n.replace(/"/g, '&quot;')}">${n}</option>`).join('') + '</optgroup>' : '');
+  S.value = [...S.options].some(o => o.value === keep) ? keep : '';
+  const del = $('flowPreDel'); if (del) del.disabled = !(S.value[0] === 'u');
+}
+function flowPresetBuild() {
+  const first = controls.flowMethod && controls.flowMethod.row; if (!first || $('flowPreSel')) return;
+  const box = document.createElement('div'); box.className = 'flowPre';
+  box.innerHTML = '<div class="fpLab">Flow-Einstellung (wie die Bewegung gemessen wird)</div>'
+    + '<div class="fpRow"><select id="flowPreSel" title="Fertige oder eigene Einstellung wählen (Pfeiltasten: durchblättern)"></select>'
+    + '<button id="flowPreDel" title="Eigene Einstellung löschen">Löschen</button></div>'
+    + '<div class="fpRow"><input id="flowPreName" type="text" placeholder="Name für die aktuelle Einstellung …"><button id="flowPreSave">Speichern</button></div>';
+  first.parentElement.insertBefore(box, first);
+  flowPresetList('');
+  $('flowPreSel').onchange = e => { if (e.target.value) flowPresetApply(e.target.value); flowPresetList(e.target.value); };
+  $('flowPreSave').onclick = () => {
+    const n = $('flowPreName').value.trim(); if (!n) { $('flowPreName').focus(); return; }
+    const d = {}; for (const k of FLOW_KEYS) if (k in params) d[k] = clone(params[k]);
+    userFlow[n] = d; lsSet(LS_FLOW, userFlow); saveFolder(); $('flowPreName').value = '';
+    flowPresetList('u:' + n); statusEl.textContent = `Flow-Einstellung „${n}“ gespeichert.`;
+  };
+  $('flowPreName').onkeydown = e => { if (e.key === 'Enter') $('flowPreSave').click(); e.stopPropagation(); };
+  $('flowPreDel').onclick = () => {
+    const v = $('flowPreSel').value; if (v[0] !== 'u') return;
+    delete userFlow[v.slice(2)]; lsSet(LS_FLOW, userFlow); saveFolder(); flowPresetList(''); statusEl.textContent = `Flow-Einstellung „${v.slice(2)}“ gelöscht.`;
+  };
+}
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 let saveTimer = 0;
@@ -2632,7 +2716,7 @@ const LAST_T = +lsGet(LS_LAST + '.t') || 0;        // und von wann
 let folderOk = false, folderTimer = 0;
 function folderData() {
   let ranges = {}; try { ranges = JSON.parse(localStorage.getItem(RANGES_KEY) || '{}'); } catch (e) {}
-  return { app: 'fluid-kamera', version: 11, saved: new Date().toISOString(), presets: userPresets, ranges, current: getState(true) };
+  return { app: 'fluid-kamera', version: 11, saved: new Date().toISOString(), presets: userPresets, flowPresets: userFlow, ranges, current: getState(true) };
 }
 function saveFolder(now) {
   if (!FOLDER || !folderOk) return;
@@ -2652,6 +2736,7 @@ async function loadFolder() {
       const n = Object.keys(d.presets || {}).filter(k => !(k in userPresets)).length;
       userPresets = { ...userPresets, ...(d.presets || {}) };           // aus der Datei kommt dazu, was der Browser nicht kennt
       lsSet(LS_PRESETS, userPresets);
+      if (d.flowPresets) { userFlow = { ...userFlow, ...d.flowPresets }; lsSet(LS_FLOW, userFlow); flowPresetList(); }
       if (d.ranges) {
         let local = {}; try { local = JSON.parse(localStorage.getItem(RANGES_KEY) || '{}'); } catch (e) {}
         try { localStorage.setItem(RANGES_KEY, JSON.stringify({ ...d.ranges, ...local })); } catch (e) {}
@@ -3227,25 +3312,34 @@ void main(){
 }`,
 
   // Silhouette: Bewegungsgeschichte – je Pixel, wie lange die Person (Maske) schon weg ist (0 = jetzt da)
-  mhi: `uniform sampler2D uPrevAge, uMaskT, uGray; uniform float uKeyed, uDt, uDur, uThr;
+  // Silhouette: Abdeckung der groben Zelle (4×4 Punkte statt eines einzelnen) – der Umriss bewegt sich so stufenlos,
+  // auch wenn er langsam über eine grobe Zelle wandert (vorher: ja/nein je Zelle -> Messung nur in Schüben)
+  silMask: `uniform sampler2D uMaskT, uGray0; uniform vec2 uTexel; uniform float uKeyed, uThr;
+float msk(vec2 p){ return uKeyed > 0.5 ? texture(uMaskT, p).a : smoothstep(uThr - 0.05, uThr + 0.05, texture(uGray0, p).r); }
 void main(){
-  float m = uKeyed > 0.5 ? texture(uMaskT, vUv).a : smoothstep(uThr - 0.05, uThr + 0.05, texture(uGray, vUv).r);
-  float age = texture(uPrevAge, vUv).r;
-  age = m > 0.5 ? 0. : min(age + uDt, uDur);
-  o = vec4(age, m, 0., 1.);
+  float c = 0.;
+  for(int j = 0; j < 4; j++) for(int i = 0; i < 4; i++) c += msk(vUv + (vec2(float(i), float(j)) - 1.5)*0.25*uTexel);
+  o = vec4(c/16., 0., 0., 1.);
 }`,
-  // Bewegung aus der Geschichte: sie zeigt von alt nach neu; Tempo = 1 / Steigung des Alters (Pixel je Sekunde)
-  mhiFlow: `uniform sampler2D uAge; uniform vec2 uTexel; uniform float uDur, uDt, uEps;
-void main(){            // Sobel über 3×3 Pixel; gültig nur, wo alle 3×3 in der frischen Spur oder in der Figur liegen
-  float a[9]; float mx = 0.;      // (sonst liefert die Vorderkante die Gegenrichtung und die Seiten quer laufende Richtungen)
-  for(int j=0;j<3;j++) for(int i=0;i<3;i++){ float v = texture(uAge, vUv + vec2(float(i-1), float(j-1))*uTexel).r; a[j*3+i] = v; mx = max(mx, v); }
-  vec2 g = vec2(a[2] + 2.*a[5] + a[8] - a[0] - 2.*a[3] - a[6], a[6] + 2.*a[7] + a[8] - a[0] - 2.*a[1] - a[2])/8.;   // Sekunden je Pixel
-  float valid = (1. - smoothstep(uDur*0.6, uDur*0.95, mx))*smoothstep(0., uDt*0.5, mx);
-  vec2 v = -g/(dot(g, g) + uEps);                                     // Pixel je Sekunde, Richtung: zum Neuen hin
-  float conf = valid*smoothstep(0., 0.3, length(g)*sqrt(1./uEps));
-  o = vec4(conf > 0.02 ? v*uDt*uTexel : vec2(0.), conf, conf);       // wie Lucas-Kanade: Verschiebung je Kamerabild (Bildkoordinaten)
+  // weicher Umriss (Gauß ≈ 1 Zelle): r = weich, g = Abdeckung (für das Füllen ins Innere)
+  silSmooth: `uniform sampler2D uSrc; uniform vec2 uTexel;
+void main(){ float s = 0., ws = 0.;
+  for(int j = -2; j <= 2; j++) for(int i = -2; i <= 2; i++){ float w = exp(-0.5*float(i*i + j*j)); s += w*texture(uSrc, vUv + vec2(float(i), float(j))*uTexel).r; ws += w; }
+  o = vec4(s/ws, texture(uSrc, vUv).r, 0., 1.); }`,
+  // Bewegung des Umrisses: wie weit sich der weiche Rand verschoben hat (senkrecht zum Rand, in Bruchteilen einer Zelle),
+  // jedes Kamerabild neu. Gedächtnis: wo gerade kein Rand ist, klingt die letzte Bewegung ab.
+  silNF: `uniform sampler2D uM0, uM1, uPrevS; uniform vec2 uTexel; uniform float uKeepK, uMaxPx;
+void main(){
+  vec2 dx = vec2(uTexel.x, 0.), dy = vec2(0., uTexel.y);
+  vec2 g = 0.25*vec2(texture(uM0, vUv + dx).r - texture(uM0, vUv - dx).r + texture(uM1, vUv + dx).r - texture(uM1, vUv - dx).r,
+                     texture(uM0, vUv + dy).r - texture(uM0, vUv - dy).r + texture(uM1, vUv + dy).r - texture(uM1, vUv - dy).r);
+  float mt = texture(uM1, vUv).r - texture(uM0, vUv).r, gg = dot(g, g);
+  vec2 v = -mt*g/(gg + 1e-4);                                   // Zellen je Kamerabild
+  float l = length(v); if(l > uMaxPx) v *= uMaxPx/l;
+  float c = smoothstep(0.03, 0.12, sqrt(gg));                   // nur am Rand messbar
+  vec4 pr = texture(uPrevS, vUv);
+  o = vec4(mix(pr.xy*uKeepK, v*uTexel, c), c, max(c, pr.w*uKeepK));
 }`,
-  // Silhouette: Richtung aus der Spur ins Innere der Figur verteilen (Sprünge 1, 2, 4, 8 … Pixel), sichere Stellen sanft mitteln
   silFill: `uniform sampler2D uSrc, uAge; uniform vec2 uTexel; uniform float uStep, uDur;
 void main(){
   vec4 f = texture(uSrc, vUv); vec2 ag = texture(uAge, vUv).rg;
@@ -3404,7 +3498,7 @@ void main(){
 }`,
 
   // Wärme: Quellen (Form, Bewegung), Abkühlung linear + quadratisch, Diffusion
-  heatSrc: `uniform sampler2D uHeat, uFlow; uniform vec2 uTexel; uniform float uDt, uShapeK, uMotionK, uCool, uCoolQ, uDiffK, uKeyed, uHGam, uHGrad; uniform vec2 uHLev, uUp; uniform int uInSel;
+  heatSrc: `uniform sampler2D uHeat, uFlow; uniform vec2 uTexel; uniform float uDt, uShapeK, uMotionK, uCool, uCoolQ, uDiffK, uKeyed, uHGam, uHGrad, uMGam; uniform vec2 uHLev, uUp, uMLev; uniform int uInSel;
 void main(){
   float h = texture(uHeat,vUv).r;
   float s = texture(uHeat,vUv-vec2(uTexel.x,0.)).r + texture(uHeat,vUv+vec2(uTexel.x,0.)).r
@@ -3414,7 +3508,8 @@ void main(){
   m = pow(clamp((m - uHLev.x)/max(uHLev.y - uHLev.x, 1e-3), 0., 1.), 1./uHGam);       // Tonwerte und Mitten des Eingangs
   m *= clamp(1. + uHGrad*2.*dot(vec2(0.5) - vUv, uUp), 0., 2.);                      // Verlauf entlang „oben“
   vec3 f = texture(uFlow,vUv).xyz;
-  float motion = clamp(length(f.xy)*f.z*60., 0., 1.)*(uKeyed>0.5 ? texture(uFrame,vUv).a : 1.);
+  float motion = clamp(length(f.xy)*f.z*60., 0., 1.);
+  motion = pow(clamp((motion - uMLev.x)/max(uMLev.y - uMLev.x, 1e-3), 0., 1.), 1./uMGam)*(uKeyed>0.5 ? texture(uFrame,vUv).a : 1.);
   // Heizen bis zur vollen Temperatur 1 (wie eine Herdplatte): Form heizt = wie schnell. Kleine Werte wie
   // bisher linear, große laufen nicht mehr ins Unendliche – der Auftrieb bleibt so berechenbar.
   float rate = uShapeK*m + uMotionK*motion;                 // negativ: die Form kühlt (bis −1, kaltes Wasser sinkt)
@@ -3439,8 +3534,8 @@ void main(){
   // ---- Feuer: r = Temperatur der Flamme, g = Brennstoff, b = Rauch (eigenes Feld, feiner als das Strömungsgitter)
   // Quellen geben Brennstoff; er verbrennt mit eigener Geschwindigkeit, setzt Hitze frei und hinterlässt Rauch.
   // Abkühlung gleichmäßig plus „Strahlung“ (sehr Heißes kühlt schneller – dadurch schlanke Flammenspitzen).
-  fireSrc: `uniform sampler2D uFire, uFlow, uDyeF; uniform int uInSel; uniform vec2 uTexel;
-uniform float uDt, uShapeK, uMotionK, uInkK, uThr, uEdge, uKeyed, uBurn, uHeatRel, uCool, uCoolQ, uSoot, uSmokeFade, uFuelFade, uSpark;
+  fireSrc: `uniform sampler2D uFire, uFlow, uDyeF; uniform int uInSel; uniform vec2 uTexel, uLev, uMLev, uUp;
+uniform float uDt, uShapeK, uMotionK, uInkK, uGam, uMGam, uVGrad, uEdge, uKeyed, uBurn, uHeatRel, uCool, uCoolQ, uSoot, uSmokeFade, uFuelFade, uSpark;
 void main(){
   vec4 f = texture(uFire, vUv);
   float T = max(f.r, 0.), F = max(f.g, 0.), S = max(f.b, 0.);
@@ -3451,9 +3546,11 @@ void main(){
     float gy = shapeAt(uInSel, vUv + vec2(0., e.y)) - shapeAt(uInSel, vUv - vec2(0., e.y));
     m = mix(m, clamp(length(vec2(gx, gy))*1.5, 0., 1.), uEdge);
   }
-  m = clamp((m - uThr)/max(1. - uThr, 1e-3), 0., 1.);
+  m = pow(clamp((m - uLev.x)/max(uLev.y - uLev.x, 1e-3), 0., 1.), 1./uGam);                  // Tonwerte und Mitten des Eingangs
+  m *= clamp(1. + uVGrad*2.*dot(vec2(0.5) - vUv, uUp), 0., 2.);                                // Verlauf entlang „oben“
   vec3 fl = texture(uFlow, vUv).xyz;
-  float motion = clamp(length(fl.xy)*fl.z*60., 0., 1.)*(uKeyed > 0.5 ? texture(uFrame, vUv).a : 1.);
+  float motion = clamp(length(fl.xy)*fl.z*60., 0., 1.);
+  motion = pow(clamp((motion - uMLev.x)/max(uMLev.y - uMLev.x, 1e-3), 0., 1.), 1./uMGam)*(uKeyed > 0.5 ? texture(uFrame, vUv).a : 1.);
   float ink = uInkK > 0. ? dot(texture(uDyeF, vUv).rgb, vec3(0.299, 0.587, 0.114)) : 0.;
   float add = (uShapeK*m + uMotionK*motion + uInkK*ink)*uDt;
   F = min(F + add, 4.);
@@ -3485,6 +3582,47 @@ void main(){
     a += vec2((pC - pB)/dp.y, -(pC - pL)/dp.x)*uTurb*min(Tc(vUv), 1.5)*0.15;
   }
   o = vec4(v + a*uDt*uH, 0., 1.);
+}`,
+  // Feuer -> Wärme: ohne Karte „Wärme“ ist die Wärme die des Feuers; mit Karte heizt das Feuer wie eine Herdplatte
+  // (Steigen, Abkühlen und Zerfließen macht dann die Wärme selbst)
+  fireToHeat: `uniform sampler2D uHeat, uFire; uniform vec2 uTexel; uniform float uK, uRate, uDt, uOwn;
+float Tc(vec2 p){ vec2 d = 0.25*uTexel;
+  return 0.25*(texture(uFire, p + vec2(-d.x, -d.y)).r + texture(uFire, p + vec2(d.x, -d.y)).r + texture(uFire, p + vec2(-d.x, d.y)).r + texture(uFire, p + vec2(d.x, d.y)).r); }
+void main(){
+  float h = texture(uHeat, vUv).r, t = Tc(vUv)*uK;
+  if(uOwn < 0.5) h = t; else if(t > h) h = t - (t - h)*exp(-uRate*uDt);
+  o = vec4(h, 0., 0., 1.);
+}`,
+  // Funken: A = Ort (Bild 0…1) + Tempo (Bild/s), B = Temperatur, restliche Zeit, Zufall. Tote Funken entstehen neu,
+  // wo es heiß brennt (zufälliger Ort, angenommen mit Wahrscheinlichkeit ~ Temperatur²) – in A und B gleich entschieden.
+  spk: `uniform sampler2D uA, uB, uANew, uFire, uVel; uniform vec2 uInvSim, uUp; uniform int uPass;
+uniform float uDt, uSpawn, uRise, uKick, uDrag, uSeed, uAsp, uCool, uLife;
+float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
+void main(){
+  ivec2 ij = ivec2(gl_FragCoord.xy); vec4 a = texelFetch(uA, ij, 0), b = texelFetch(uB, ij, 0);
+  vec2 sd = vec2(ij) + vec2(uSeed*0.6180339, uSeed*0.4142136), asp = vec2(1./uAsp, 1.);
+  if(b.x <= 0.){
+    vec2 c = vec2(h1(sd*0.37 + 1.3), h1(sd*0.53 + 9.1));
+    float T = texture(uFire, c).r;
+    if(h1(sd*0.91 + 7.7) < uSpawn*T*T){
+      if(uPass == 0){ vec2 v = velLin(uVel, c, uInvSim)*uInvSim, k = (vec2(h1(sd*1.7 + 3.1), h1(sd*2.9 + 5.3)) - 0.5)*2.*uKick*asp;
+        o = vec4(c, v + k + uUp*asp*uKick*0.6); }
+      else o = vec4(clamp(T*1.3, 0.3, 2.5), uLife*(0.5 + h1(sd*5.3 + 2.2)), h1(sd*3.3), 0.);
+      return;
+    }
+    o = uPass == 0 ? a : vec4(0.); return;
+  }
+  if(uPass == 0){
+    vec2 fv = velLin(uVel, a.xy, uInvSim)*uInvSim, v = a.zw;
+    v += (fv - v)*(1. - exp(-uDrag*uDt));                                   // vom Feuer mitgerissen
+    v += uUp*asp*uRise*min(b.x, 2.)*uDt;                                    // heiß: steigt
+    v += (vec2(h1(sd*2.3 + a.xy*91.), h1(sd*4.1 + a.yx*57.)) - 0.5)*uKick*6.*uDt*asp;   // flirrt
+    o = vec4(a.xy + v*uDt, v); return;
+  }
+  vec4 an = texelFetch(uANew, ij, 0);
+  float T = b.x*exp(-uCool*uDt), life = b.y - uDt;
+  if(life <= 0. || T < 0.05 || an.x < -0.05 || an.x > 1.05 || an.y < -0.05 || an.y > 1.05) T = 0.;
+  o = vec4(T, life, b.z, 0.);
 }`,
   // Mitgeführte Koordinaten für die Flammenzungen (zwei versetzte Phasen, je Bildhöhen-Versatz zum Ursprung)
   fireUV: `uniform sampler2D uUV, uVel; uniform vec2 uInvSim; uniform float uDt; uniform int uResA, uResB;
@@ -4559,7 +4697,7 @@ void main(){
   ivec2 ij = ivec2(gl_FragCoord.xy);
   vec4 s = texelFetch(uState, ij, 0);
   if(s.w <= 0. || s.z >= s.w){ o = vec4(0.); return; }
-  float env = uHeatOn*texture(uHeat, s.xy).r + uFireOn*texture(uFireT, s.xy).r, T = texelFetch(uTemp, ij, 0).r;
+  float env = max(uHeatOn*texture(uHeat, s.xy).r, uFireOn*texture(uFireT, s.xy).r), T = texelFetch(uTemp, ij, 0).r;
   T = s.z <= 1.5*uDt ? env : mix(env, T, exp(-uRate*uDt));
   o = vec4(T*exp(-uCool*uDt), 0., 0., 1.);
 }`,
@@ -5347,6 +5485,65 @@ void main(){
   gl_Position = (to.x<0. || to.x>1. || to.y<0. || to.y>1.) ? vec4(2.,2.,2.,1.) : vec4(to*2.-1., 0., 1.);
   gl_PointSize = 2.*ceil(1.5*max(vR.x, vR.y)) + 1.;
 }`;
+// Funken: je Funke ein Streifen in Flugrichtung (Kopf hell, Schweif schwächer), Farbe aus der Temperatur wie die Flammen
+const VS_SPK = `
+precision highp float; precision highp sampler2D;
+uniform sampler2D uA, uB, uBB, uFGrad; uniform int uN, uColMode; uniform vec2 uCanvas; uniform float uSize, uStreak, uK0, uK1, uGam, uExp;
+out vec3 vCol; out vec2 vQ; out float vLen;
+void main(){
+  int id = gl_VertexID/6, k = gl_VertexID - id*6;
+  ivec2 ij = ivec2(id - (id/uN)*uN, id/uN);
+  vec4 a = texelFetch(uA, ij, 0), b = texelFetch(uB, ij, 0);
+  vCol = vec3(0.); vQ = vec2(0.); vLen = 1.;
+  if(b.x <= 0.){ gl_Position = vec4(2., 2., 2., 1.); return; }
+  vec2 p = a.xy*uCanvas, vel = a.zw*uCanvas;
+  float sz = uSize*(0.6 + 0.5*min(b.x, 1.5)), r = 0.5*sz, sp = length(vel);
+  float L = sp*uStreak*0.04;                                   // Schweif: Weg in 40 ms × Schweif
+  vec2 d = sp > 1e-3 ? vel/sp : vec2(1., 0.), n = vec2(-d.y, d.x);
+  float qx = (k == 1 || k == 2 || k == 4) ? 1. : 0., qy = (k == 2 || k == 4 || k == 5) ? 1. : -1.;
+  float along = mix(-L - r, r, qx);
+  gl_Position = vec4((p + d*along + n*qy*r)/uCanvas*2. - 1., 0., 1.);
+  vQ = vec2(along, qy*r)/r; vLen = L/r;
+  float K = uK0 + (uK1 - uK0)*b.x;
+  vec4 bb = texture(uBB, vec2(clamp((K - 500.)/6500., 0., 1.)*(255./256.) + 0.5/256., 0.5));
+  vec3 c = bb.rgb;
+  if(uColMode == 1){ vec3 g = max(texture(uFGrad, vec2(clamp(b.x, 0., 1.), 0.5)).rgb, 0.); c = mix(g/12.92, pow((g + 0.055)/1.055, vec3(2.4)), step(vec3(0.04045), g))*2.; }
+  vCol = c*exp2(bb.a*uGam)*uExp;
+}`;
+const FS_SPK = `
+precision highp float; in vec3 vCol; in vec2 vQ; in float vLen; out vec4 o;
+void main(){
+  float x = clamp(vQ.x, -vLen, 0.), dd = length(vec2(vQ.x - x, vQ.y));
+  float tail = vLen > 1e-3 ? mix(0.25, 1., (x + vLen)/vLen) : 1.;
+  o = vec4(vCol*(1. - smoothstep(0.25, 1., dd))*tail, 0.);
+}`;
+// Optical Flow als Pfeile: je Rasterzelle ein Pfeil (Schaft als Rechteck + Spitze), aus dem gemessenen Flow
+const VS_FLOWVEC = `
+precision highp float; precision highp sampler2D;
+uniform sampler2D uFlow; uniform vec2 uGrid, uCanvas; uniform float uK, uInvDt, uThick, uShadow; uniform int uCol;
+out vec4 vCol;
+vec3 hue(float h){ return clamp(abs(mod(h*6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); }
+void main(){
+  int id = gl_VertexID/9, k = gl_VertexID - id*9, gx = int(uGrid.x);
+  vec2 uv = (vec2(float(id - (id/gx)*gx), float(id/gx)) + 0.5)/uGrid;
+  vec4 f = texture(uFlow, uv);
+  vec2 a = f.xy*uInvDt*uCanvas*0.25*uK;            // Weg in ¼ Sekunde (× Länge), in Bildpunkten
+  float cell = uCanvas.x/uGrid.x, L = length(a);
+  if(L > 2.5*cell){ a *= 2.5*cell/L; L = 2.5*cell; }
+  vec2 d = L > 1e-3 ? a/L : vec2(1., 0.), n = vec2(-d.y, d.x);
+  float hw = uThick*0.5, hl = min(L*0.45, uThick*3.5), hb = uThick*1.9;
+  vec2 c = uv*uCanvas - a*0.5, s1 = c + d*max(L - hl, 0.), P;
+  if(k == 0) P = c - n*hw; else if(k == 1) P = s1 - n*hw; else if(k == 2) P = s1 + n*hw;
+  else if(k == 3) P = c - n*hw; else if(k == 4) P = s1 + n*hw; else if(k == 5) P = c + n*hw;
+  else if(k == 6) P = s1 - n*hb; else if(k == 7) P = c + a + d*(uShadow > 0.5 ? 1.2 : 0.); else P = s1 + n*hb;
+  gl_Position = vec4(P/uCanvas*2. - 1., 0., 1.);
+  float conf = clamp(f.z, 0., 1.), vis = smoothstep(1.5, 4., L);
+  vec3 col = uCol == 1 ? mix(vec3(1.), hue(atan(d.y, d.x)/6.2832 + 0.5), 0.85) : uCol == 2 ? mix(vec3(1., 0.25, 0.2), vec3(0.3, 1., 0.45), conf) : vec3(1.);
+  vCol = uShadow > 0.5 ? vec4(0., 0., 0., 0.55*vis) : vec4(col, (0.35 + 0.65*conf)*vis);
+}`;
+const FS_FLOWVEC = `
+precision highp float; in vec4 vCol; out vec4 o;
+void main(){ o = vCol; }`;
 const FS_SCATTER = `
 precision highp float;
 in vec4 vVal; in vec2 vPix; flat in vec2 vR; out vec4 o;
@@ -5611,6 +5808,8 @@ for (const k in FS) P[k] = program(FS[k]);
 P.macHi = program(FS.mac, '#define BICUBIC\n');
 P.inkSrc = program(FS.inkSrc, '#define BICUBIC\n');
 P.scatter = program(FS_SCATTER, '', VS_SCATTER);
+P.flowVec = program(FS_FLOWVEC, '', VS_FLOWVEC);
+P.spkDraw = program(FS_SPK, '', VS_SPK);
 P.advectHi = program(FS.advect, '#define BICUBIC\n');
 P.pDraw = program(FS_PARTICLE, '', VS_PARTICLE);
 P.pLines = program(FS_PARTICLE, '#define LINES\n', VS_PARTICLE);
@@ -5871,7 +6070,13 @@ function rsUpload(b) {
   const yuyv = !!(flags & 2), colBytes = cw * ch * (yuyv ? 2 : 3);
   rs.scale = dv.getFloat32(16, true);
   const ts = dv.getFloat64(20, true) / 1000;
-  if (rs.lastTs >= 0) { const d = ts - rs.lastTs; if (d > 0.004 && d < 0.25) dtCam = d; }
+  // Fehlt in einem Paar das Farbbild (die Kamera hat eins verloren), bleibt das alte Farbbild stehen: der Flow würde
+  // „Stillstand“ messen und kurz einbrechen. Solche Paare zählen für den Flow nicht; die Zeit wird zum nächsten addiert.
+  const miss = !!(rs.info && rs.info.color) && !(flags & 1);
+  rs.gapRun = miss ? (rs.gapRun || 0) + 1 : 0;
+  rs.colorGap = miss && rs.gapRun <= 4;                  // länger ganz ohne Farbe: wie gewohnt weiterrechnen
+  if (rs.lastTs >= 0) { const d = ts - rs.lastTs;
+    if (d > 0.004 && d < 0.25) { if (rs.colorGap) rs.dtAcc = (rs.dtAcc || 0) + d; else { dtCam = Math.min(0.25, d + (rs.dtAcc || 0)); rs.dtAcc = 0; } } }
   rs.lastTs = ts;
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, rsDepthTex);
@@ -6612,7 +6817,7 @@ loadFolder();
 { const last = lsGet(LS_LAST); if (last) applyState(last, 0, true); }
 if (!HAS32) { controls.mPart.el.disabled = true; controls.mPart.el.title = 'Diese Grafikkarte unterstützt keine Partikel'; }
 
-mixBuild(); expoBuild(); updateRelevance();
+mixBuild(); expoBuild(); flowPresetBuild(); updateRelevance();
 for (const c of Object.values(controls)) if (c.row) {
   const f = () => controlPreview(c.id, c.row);
   c.row.addEventListener('pointerdown', f); c.row.addEventListener('focusin', f);
@@ -6997,6 +7202,7 @@ function ingestFrame(time) {
     draw(R.frameTmp); const t = R.frame; R.frame = R.frameTmp; R.frameTmp = t;
   }
   dlCamFresh = true;
+  if (source === 'rs' && rs.colorGap && !['2', '3', '4'].includes(params.flowIn)) { rs.gaps = (rs.gaps || 0) + 1; return; }   // gleiches Farbbild: Flow behält den letzten Stand
   // 2. Helligkeitspyramide (vorheriges Bild aufheben)
   for (const g of R.gray) { const t = g.a; g.a = g.b; g.b = t; }
   use(P.gray0); bindInput('uInSel', params.flowIn); f2('uTexel', 1 / R.gray[0].a.w, 1 / R.gray[0].a.h);
@@ -7037,24 +7243,26 @@ function ingestFrame(time) {
   // Silhouette: Bewegungsgeschichte auf einer groben Stufe (Person ≈ 10–40 Pixel breit), dort füllen, dann nach oben
   if (params.flowMethod === '2' || params.flowMethod === '3') {
     const L = Math.min(3, LEVELS - 1), g = R.gray[L], W = g.a.w, H2 = g.a.h;      // grob: Umriss-Richtungen mitteln sich über die ganze Figur
-    if (!R.mhi || R.mhi.read.w !== W || R.mhi.read.h !== H2) {
-      if (R.mhi) { free(R.mhi.read); free(R.mhi.write); }
-      const mk = () => { const t = target(W, H2); bindTarget(t); gl.clearColor(params.flowSilDur, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return t; };
-      R.mhi = { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } };
+    if (!R.silM || R.silM.w !== W || R.silM.h !== H2) {
+      free(R.silM); free(R.silC); free(R.silF);
+      R.silM = double(W, H2); R.silC = target(W, H2); R.silF = target(W, H2); R.silNew = true;
     }
-    use(P.mhi); tex('uPrevAge', R.mhi.read); tex('uMaskT', R.frame); tex('uGray', g.a); f1('uKeyed', frameKeyed ? 1 : 0);
-    f1('uDt', Math.max(dtCam, 1 / 240)); f1('uDur', params.flowSilDur); f1('uThr', params.flowSilThr); draw(R.mhi.write); R.mhi.swap();
-    const vmaxPx = Math.max(0.2, params.flowMax) * H2;               // Tempolimit in Pixeln dieser Stufe je Sekunde
+    use(P.silMask); tex('uMaskT', R.frame); tex('uGray0', R.gray[0].a); f2('uTexel', 1 / W, 1 / H2); f1('uKeyed', frameKeyed ? 1 : 0); f1('uThr', params.flowSilThr);
+    draw(R.silC);
+    use(P.silSmooth); texUnit = 0; tex('uSrc', R.silC); f2('uTexel', 1 / W, 1 / H2); draw(R.silM.write);
+    if (R.silNew) { use(P.scale); texUnit = 0; tex('uSrc', R.silM.write); f1('uK', 1); draw(R.silM.read); R.silNew = false; }   // erstes Bild: keine Bewegung
     const SL = params.flowMethod === '3' ? R.flowT[L] : R.flowL[L];
-    use(P.mhiFlow); tex('uAge', R.mhi.read); f2('uTexel', 1 / W, 1 / H2); f1('uDur', params.flowSilDur); f1('uDt', Math.max(dtCam, 1 / 240));
-    f1('uEps', 1 / (vmaxPx * vmaxPx)); draw(SL);
+    use(P.silNF); tex('uM0', R.silM.read); tex('uM1', R.silM.write); tex('uPrevS', R.silF); f2('uTexel', 1 / W, 1 / H2);
+    f1('uKeepK', Math.exp(-Math.max(dtCam, 1 / 240) / Math.max(0.02, params.flowSilDur))); f1('uMaxPx', 2.5);
+    draw(SL); R.silM.swap();
     // Am Umriss zeigt jede Stelle nur quer zur Kante (wie Normal-Flow); gemittelt ergibt sich die wirkliche Richtung.
-    // Dann ins Innere der Silhouette füllen (vom Rand der Spur aus).
+    // Dann ins Innere der Silhouette füllen (vom Rand aus).
     const other = SL === R.flowT[L] ? R.flowL[L] : R.flowT[L];
     for (const st of [1, 2, 4, 8, 4, 2, 1]) {
-      use(P.silFill); texUnit = 0; tex('uSrc', SL); tex('uAge', R.mhi.read); f2('uTexel', 1 / W, 1 / H2); f1('uStep', st); f1('uDur', params.flowSilDur); draw(other);
+      use(P.silFill); texUnit = 0; tex('uSrc', SL); tex('uAge', R.silM.read); f2('uTexel', 1 / W, 1 / H2); f1('uStep', st); f1('uDur', params.flowSilDur); draw(other);
       use(P.scale); texUnit = 0; tex('uSrc', other); f1('uK', 1); draw(SL);
     }
+    use(P.scale); texUnit = 0; tex('uSrc', SL); f1('uK', 1); draw(R.silF);          // für das Gedächtnis im nächsten Bild
     const mix = params.flowMethod === '3' ? 1 : 0;   // 3: mit Lucas-Kanade mischen, je Stelle das Sicherere
     use(P.flowMix); tex('uA', R.flowL[0]); tex('uB', SL); tex('uMaskT', R.frame); tex('uGray', R.gray[0].a); f2('uBSize', W, H2);
     f1('uMix', mix); f1('uKeyed', frameKeyed ? 1 : 0); f1('uThr', params.flowSilThr); draw(R.flowT[0]);
@@ -7265,17 +7473,64 @@ function fireEnsure() {
   if (!R.fireUV || R.fireUV.w !== R.simW || R.fireUV.h !== R.simH) { free(R.fireUV); R.fireUV = double(R.simW, R.simH); FIRE.phA = FIRE.phB = null; }
   if (!R.fireL || R.fireL.w !== R.dyeW || R.fireL.h !== R.dyeH) { free(R.fireL); R.fireL = target(R.dyeW, R.dyeH); }
 }
-function fireFree() { for (const k of ['fire', 'fireHat', 'fireUV', 'fireL']) { free(R[k]); R[k] = null; } R.fireG = null; }
+function fireFree() {
+  for (const k of ['fire', 'fireHat', 'fireUV', 'fireL']) { free(R[k]); R[k] = null; } R.fireG = null;
+  if (SPK) { free(SPK.A); free(SPK.B); SPK = null; }
+  if (FIRE.heatSet && !params.mHeat) for (const t of [R.heat.read, R.heat.write]) { bindTarget(t); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }   // Feuer-Wärme nicht stehen lassen
+  FIRE.heatSet = false;
+}
+// Funken: eigenes kleines Partikelsystem des Feuers (unabhängig von den Partikel-Karten)
+var SPK = null;
+function sparkStep(dt) {
+  const p = params, n = Math.round(Math.sqrt(+p.spkN || 4096));
+  if (!(p.spkAmt > 0)) { if (SPK) { free(SPK.A); free(SPK.B); SPK = null; } return; }
+  if (!SPK || SPK.n !== n) {
+    if (SPK) { free(SPK.A); free(SPK.B); }
+    const mk = () => wrapTarget(makeTex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, new Float32Array(n * n * 4)), n, n, false);
+    SPK = { n, A: { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } },
+                B: { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } } };
+  }
+  FIRE.seed2 = ((FIRE.seed2 || 0) + 1) % 9973;
+  const set = pass => {
+    use(P.spk); tex('uA', SPK.A.read); tex('uB', SPK.B.read); tex('uANew', pass ? SPK.A.write : SPK.A.read); tex('uFire', R.fire.read); tex('uVel', R.vel.read);
+    f2('uInvSim', 1 / R.simW, 1 / R.simH); f2('uUp', Math.cos(p.buoyAngle * RAD), Math.sin(p.buoyAngle * RAD)); i1('uPass', pass);
+    f1('uDt', dt); f1('uSpawn', p.spkAmt * 0.05 * Math.min(4, dt * 60) * 4096 / (n * n)); f1('uRise', p.spkRise); f1('uKick', p.spkKick); f1('uDrag', p.spkDrag);
+    f1('uSeed', FIRE.seed2); f1('uAsp', R.aspect); f1('uCool', p.spkCool); f1('uLife', p.spkLife);
+  };
+  set(0); draw(SPK.A.write);                     // A neu (B.write bleibt frei für den zweiten Durchgang)
+  set(1); draw(SPK.B.write);                     // B liest A.write (neuer Ort) – gleiche Entscheidung beim Entstehen
+  SPK.A.swap(); SPK.B.swap();
+}
+function sparkDraw() {
+  if (!SPK || !(params.spkAmt > 0)) return;
+  const p = params;
+  bindTarget(R.fireL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.colorMask(true, true, true, false);
+  use(P.spkDraw); tex('uA', SPK.A.read); tex('uB', SPK.B.read); tex('uBB', fireBB()); tex('uFGrad', fireGradTex);
+  i1('uN', SPK.n); i1('uColMode', p.fireColMode === 'grad' ? 1 : 0); f2('uCanvas', R.fireL.w, R.fireL.h);
+  f1('uSize', p.spkSize * R.fireL.h / 720); f1('uStreak', p.spkStreak); f1('uK0', p.fireK0); f1('uK1', Math.max(p.fireK1, p.fireK0 + 10));
+  f1('uGam', p.fireGam); f1('uExp', p.fireExp * p.spkBright);
+  gl.drawArrays(gl.TRIANGLES, 0, SPK.n * SPK.n * 6);
+  gl.colorMask(true, true, true, true); gl.disable(gl.BLEND);
+}
 function fireStep(dt, adt) {
   const p = params;
   use(P.fireSrc); tex('uFire', R.fire.read); tex('uFlow', R.flow.read); tex('uDyeF', R.dye.read);
   bindInput('uInSel', maskSel(p.fireIn)); f2('uTexel', 1 / R.fire.w, 1 / R.fire.h);
   const cam = !(source === 'drops' && !p.dropCamIn);
   f1('uDt', dt); f1('uShapeK', cam ? p.fireShape : 0); f1('uMotionK', cam ? p.fireMotion : 0); f1('uInkK', p.mInk ? p.fireInk : 0);
-  f1('uThr', p.fireThr); f1('uEdge', p.fireEdge); f1('uKeyed', frameKeyed ? 1 : 0);
+  f2('uLev', p.fireLevels.lo, p.fireLevels.hi); f1('uGam', p.fireInGam); f2('uMLev', p.fireMotLevels.lo, p.fireMotLevels.hi); f1('uMGam', p.fireMotGam);
+  f1('uVGrad', p.fireVGrad); f2('uUp', Math.cos(p.buoyAngle * RAD), Math.sin(p.buoyAngle * RAD));
+  f1('uEdge', p.fireEdge); f1('uKeyed', frameKeyed ? 1 : 0);
   f1('uBurn', p.fireBurn); f1('uHeatRel', p.fireHeat); f1('uCool', p.fireCool); f1('uCoolQ', p.fireCoolQ);
   f1('uSoot', p.smokeYield); f1('uSmokeFade', p.smokeFade); f1('uFuelFade', p.fireFuelFade); f1('uSpark', p.fireSpark);
   draw(R.fire.write); R.fire.swap();
+  // Feuer gibt Wärme ab: alles, was Wärme nutzt (Karte „Wärme“, Partikel, Magnet, Modulation …), sieht das Feuer
+  if (p.fireWarm > 0 || !p.mHeat) {
+    use(P.fireToHeat); tex('uHeat', R.heat.read); tex('uFire', R.fire.read); f2('uTexel', 1 / R.simW, 1 / R.simH);
+    f1('uK', p.fireWarm); f1('uRate', 8); f1('uDt', dt); f1('uOwn', p.mHeat ? 1 : 0);
+    draw(R.heat.write); R.heat.swap(); FIRE.heatSet = true;
+  }
+  sparkStep(dt);
   // Flammenzungen: Koordinaten mittragen; jede Phase beginnt neu, wenn ihr Gewicht gerade 0 ist
   FIRE.t += dt; FIRE.z = (FIRE.z + dt * p.fireFlick) % 50000;
   const ph = FIRE.t / Math.max(0.05, p.fireDetLife), a = Math.floor(ph), b = Math.floor(ph + 0.5);
@@ -7295,8 +7550,26 @@ function fireRender() {
   f1('uWA', FIRE.wA); f1('uK0', p.fireK0); f1('uK1', Math.max(p.fireK1, p.fireK0 + 10)); f1('uExp', p.fireExp); f1('uGam', p.fireGam);
   f1('uSmokeD', p.smokeDens); f1('uGMax', 1); gl.uniform4fv(cur.u.uSeed, FIRE.seed);
   draw(R.fireL);
+  sparkDraw();
   if (p.fireShine > 0 || p.smokeLit > 0) { R.fireG = softBlur('fgl', R.fireL, p.fireShineR * R.dyeH); if (blurStats.fgl) blurStats.fgl.used = true; }
   else R.fireG = null;
+}
+function scReset(sc, mac) {                   // Steuerung zurücksetzen (Regler-Werte, die Verbindungen bleiben)
+  const ids = [...(sc ? ['timeScale', ...Object.keys(SCALERS)] : []), ...(mac ? ['mac1', 'mac2', 'mac3', 'mac4'] : [])];
+  for (const k of ids) { setControl(k, controls[k].def); onChange(k); }
+  saveLast();
+}
+function drawFlowVec(x, y, w, h) {             // Pfeile über das, was gerade auf dem Bildschirm ist
+  if (!R.flow) return;
+  const p = params, nx = Math.max(4, p.flowVecN | 0), ny = Math.max(2, Math.round(nx * h / w)), n = nx * ny * 9;
+  const th = Math.max(1.2, Math.min(w, h * R.aspect) / 700) * (w < canvas.width ? 0.8 : 1);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(x, y, w, h);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  use(P.flowVec); tex('uFlow', R.flow.read); f2('uGrid', nx, ny); f2('uCanvas', w, h); f1('uK', p.flowVecK);
+  f1('uInvDt', 1 / Math.max(dtCam, 1 / 240)); i1('uCol', { white: 0, dir: 1, conf: 2 }[p.flowVecCol] ?? 1);
+  f1('uThick', th + 2); f1('uShadow', 1); gl.drawArrays(gl.TRIANGLES, 0, n);
+  f1('uThick', th); f1('uShadow', 0); gl.drawArrays(gl.TRIANGLES, 0, n);
+  gl.disable(gl.BLEND);
 }
 function simStep(dt, first, flowFresh, rdt) {
   const p = params, tx = 1 / R.simW, ty = 1 / R.simH, H = R.simH, bound = p.bound | 0, sc = scaleFactors();
@@ -7354,6 +7627,7 @@ function simStep(dt, first, flowFresh, rdt) {
     use(P.heatSrc); tex('uHeat', R.heat.read); tex('uFlow', R.flow.read); f2('uTexel', tx, ty);
     bindInput('uInSel', maskSel(p.heatIn));
     f2('uHLev', p.heatLevels.lo, p.heatLevels.hi); f1('uHGam', p.heatGam); f1('uHGrad', p.heatGrad);
+    f2('uMLev', p.motionLevels.lo, p.motionLevels.hi); f1('uMGam', p.motionGam);
     f2('uUp', Math.cos(p.buoyAngle * RAD), Math.sin(p.buoyAngle * RAD));
     f1('uDt', dt); f1('uShapeK', p.shapeHeat); f1('uMotionK', p.motionHeat); f1('uCool', p.cool); f1('uCoolQ', p.coolQ);
     f1('uDiffK', 0); f1('uKeyed', frameKeyed ? 1 : 0);
@@ -9009,7 +9283,7 @@ function step(now) {
     // Temperatur der Partikel (nur wenn etwas sie nutzt)
     if (params.pTempBright > 0 || params.pHeatBuoy !== 0 || params.pColMode === '8') {
       use(P.pTemp); tex('uState', PT.state.read); tex('uTemp', PT.temp.read); tex('uHeat', R.heat.read);
-      tex('uFireT', params.mFire && R.fire ? R.fire.read : R.heat.read); f1('uFireOn', params.mFire && R.fire ? 1 : 0);
+      tex('uFireT', params.mFire && R.fire ? R.fire.read : R.heat.read); f1('uFireOn', params.mFire && R.fire ? params.fireWarm : 0);
       f1('uDt', dt); f1('uRate', params.pTempRate); f1('uCool', params.pTempCool); f1('uHeatOn', params.mHeat ? 1 : 0);
       draw(PT.temp.write); PT.temp.swap();
     }
@@ -9243,6 +9517,7 @@ function step(now) {
       use(P.scale); tex('uSrc', on && t ? t : R.pc); f1('uK', on && t ? 1 : 0); draw(null);
     }
   }
+  if (params.flowVec !== 'off' && !presenting && !mapEditing && (params.flowVec === 'all' || view === 2)) drawFlowVec(0, 0, canvas.width, canvas.height);
   // Vorschau nebenher (Bild im Bild, rechts unten): die Ausgabe eines Moduls neben dem ganzen Bild
   if (pipView !== null && pipView !== view && !mapEditing && !presenting && !(instView && pipView === 12)) {
     const W = canvas.width, H = canvas.height, w = Math.round(W * 0.3), h = Math.round(w * H / W), m = Math.round(Math.min(W, H) * 0.02);
@@ -9256,6 +9531,7 @@ function step(now) {
     else if (pipView === 10) { use(P.scale); tex('uSrc', dlOn && R.dl ? R.dl : R.pc); f1('uK', dlOn && R.dl ? 1 : 0); }
     else setupDisplay(pipView);
     gl.viewport(x, y, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (pipView === 2 && params.flowVec !== 'off') drawFlowVec(x, y, w, h);
     const key = pipView + '|' + w + '|' + params.viewGain;
     if (step.pvShown !== key) { step.pvShown = key; pipButtons({ x, y, w, h }); pvHistBox({ x, y, w, h }, pipView); }
     pvHistUpdate(now, pipView, setupDisplay);
