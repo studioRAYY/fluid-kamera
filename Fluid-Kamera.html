@@ -877,20 +877,24 @@ const GROUPS = [
     R_('spkSpeed', 'Start: Tempo (feste Richtung, Zufall, Rauschfeld)', 0, 3, 0.01, 0.4, ' Bildh./s', 2, true),
     R_('spkDir', 'Start: feste Richtung', 0, 360, 1, 90, '°', 0),
     R_('spkNoiseS', 'Start: Größe des Rauschfelds', 0.02, 1, 0.005, 0.2, ' Bildh.', 3),
-    R_('spkKick', 'Start: zusätzliche Streuung', 0, 3, 0.01, 0.3, '', 2, true),
+    R_('spkKick', 'Start: zusätzliche Streuung', 0, 3, 0.01, 0.15, '', 2, true),
+    R_('spkEject', 'Weggeschleudert: Anteil (der Rest steigt mit der Luft)', 0, 1, 0.01, 0.65),
+    R_('spkEjSpeed', 'Weggeschleudert: Tempo', 0, 8, 0.01, 2.2, ' Bildh./s', 2, true),
+    R_('spkEjCone', 'Weggeschleudert: Fächer um „oben“ (manche fliegen noch weiter seitlich)', 0, 180, 1, 80, '°', 0),
     R_('spkT0', 'Start: Temperatur (Farbe am Anfang)', 0.2, 2.5, 0.01, 1.2),
+    R_('spkVar', 'Unterschiede: Größe, Bremsen, Glühdauer', 0, 1, 0.01, 0.6),
     L_('Funken im Flug'),
-    R_('spkFollow', 'Folgen der Strömung (Anteil)', 0, 2, 0.01, 1, '×', 2, true),
-    R_('spkKeep', 'Eigene Startrichtung beibehalten', 0, 1.5, 0.01, 0.3, '×', 2),
-    R_('spkDrag', 'Wie schnell sie sich anpassen', 0, 20, 0.05, 6, ' /s'),
+    R_('spkFollow', 'Von der Luft mitgenommen (Anteil der Strömung)', 0, 2, 0.01, 1, '×', 2, true),
+    R_('spkKeep', 'Eigene Grundrichtung beibehalten', 0, 1.5, 0.01, 0.3, '×', 2),
+    R_('spkDrag', 'Luftwiderstand (bremst schnelle stark)', 0, 10, 0.01, 1.6, '', 2, true),
     R_('spkTurb', 'Wirbeln (geschwungene Bahnen)', 0, 4, 0.01, 1, '', 2, true),
     R_('spkTurbSize', 'Größe der Wirbel', 0.01, 0.5, 0.005, 0.07, ' Bildh.', 3),
-    R_('spkRise', 'Steigen (heiße schneller)', 0, 4, 0.01, 0.6, '', 2, true),
-    R_('spkCool', 'Verglühen', 0.1, 5, 0.01, 1, ' /s'),
-    R_('spkLife', 'Lebensdauer', 0.2, 6, 0.05, 1.3, ' s', 2),
+    R_('spkRise', 'Heiße Luft trägt nach oben', 0, 4, 0.01, 0.4, '', 2, true),
+    R_('spkGrav', 'Schwerkraft', 0, 3, 0.01, 0.25, ' Bildh./s²', 2),
+    R_('spkLife', 'Glühdauer (bis ein mittlerer Funke verglüht ist)', 0.2, 6, 0.05, 1.3, ' s', 2),
     L_('Funken: Aussehen'),
     R_('spkSize', 'Größe', 0.5, 10, 0.1, 2.5, ' px', 1),
-    R_('spkTail', 'Spur (Nachleuchten der Bahn, 0 = nur Punkte)', 0, 1.5, 0.01, 0.15, ' s', 2),
+    R_('spkTail', 'Spur: so lange leuchtet die Bahn nach (linear auslaufend, 0 = nur Punkte)', 0, 1.5, 0.01, 0.1, ' s', 2),
     R_('spkBright', 'Leuchtkraft', 0, 8, 0.01, 1.5, '×', 2, true),
     S_('spkN', 'Höchstens gleichzeitig', [['1024', '1 000'], ['4096', '4 000'], ['16384', '16 000']], '4096'),
     L_('Rauch'),
@@ -1555,22 +1559,22 @@ const BUILTIN = {
     pBrKick: { lo: 0.4, hi: 1.2 }, pBrKickT: 0.25, pBrLife: { lo: 0.6, hi: 1 }, pBrSize: 0.8, pBrBright: 0.85,
     pStyle: '0', pSize: 2, pAlpha: 0.9, pColMode: '0', pCol: '#cfe2ff', pImg: 0, pTrail: 0.95, pGlow: 0.8, pGlowSize: 3 },
   'Feuer: Person brennt': { ...FIRE_BASE, fireShape: 2.2, fireEdge: 0.45, fireMotion: 2.5, spkAmt: 1.2 },
-  'Feuer: Bewegung entzündet': { ...FIRE_BASE, origAmt: 0.55, fireShape: 0, fireMotion: 5, fireSpark: 0.9, fireBurn: 6, spkAmt: 1.5, spkKick: 0.8 },
+  'Feuer: Bewegung entzündet': { ...FIRE_BASE, origAmt: 0.55, fireShape: 0, fireMotion: 5, fireSpark: 0.9, fireBurn: 6, spkAmt: 1.5, spkEject: 0.8, spkEjSpeed: 2.6 },
   'Feuer: Flammenkörper (nur Feuer)': { ...FIRE_BASE, mOrig: false, bgCol: '#000000', fireShape: 3, fireEdge: 0, fireMotion: 1.5, fireDetail: 1.1, fireBuoy: 2, spkAmt: 0.8 },
   'Feuer: Rauchiges Feuer': { ...FIRE_BASE, fireShape: 1.8, fireEdge: 0.3, fireBurn: 3, fireCool: 2, smokeYield: 1.4, smokeDens: 2.2, smokeFade: 0.18, smokeLit: 1.6, smokeCol: '#6e655c', spkAmt: 0.5 },
   'Feuer: Blaue Gasflamme': { ...FIRE_BASE, mOrig: false, bgCol: '#000000', fireShape: 2.5, fireEdge: 0.6, fireCool: 2.6, fireCoolQ: 2, smokeYield: 0,
     fireColMode: 'grad', fireExp: 2.4, fireDetSize: 0.035, fireStretch: 3.5, spkAmt: 0,
     fireGrad: [{ p: 0, c: '#000000' }, { p: 0.2, c: '#050c3a' }, { p: 0.5, c: '#1a4dff' }, { p: 0.78, c: '#86d4ff' }, { p: 1, c: '#ffffff' }] },
-  'Feuer: Funkenregen': { ...FIRE_BASE, fireShape: 0.9, fireHeat: 0.9, spkAmt: 5, spkLife: 2.4, spkRise: 1.2, spkKick: 0.9, spkSize: 2.2, spkCool: 0.7, spkN: '16384' },
+  'Feuer: Funkenregen': { ...FIRE_BASE, fireShape: 0.9, fireHeat: 0.9, spkAmt: 5, spkLife: 2.2, spkRise: 0.8, spkEject: 0.75, spkEjSpeed: 2.8, spkSize: 2.2, spkN: '16384' },
   'Feuer: Inferno (groß und wild)': { ...FIRE_BASE, fireShape: 3, fireEdge: 0.2, fireMotion: 3, fireHeat: 1.8, fireBuoy: 2.8, fireTurb: 2, fireTScale: 0.12,
-    fireCool: 1.1, fireExp: 2, bloom: 0.8, smokeYield: 0.8, spkAmt: 2.5, spkKick: 0.9, spkN: '16384' },
+    fireCool: 1.1, fireExp: 2, bloom: 0.8, smokeYield: 0.8, spkAmt: 2.5, spkEject: 0.8, spkEjSpeed: 3, spkN: '16384' },
   'Feuer: Lodernder Umriss': { ...FIRE_BASE, origAmt: 0.9, fireShape: 2.5, fireEdge: 1, fireLevels: { lo: 0.1, hi: 1 }, fireMotion: 1.5, fireCool: 2.2, fireDetSize: 0.035, fireStretch: 3.2, spkAmt: 0.6 },
   'Feuer: Feuerhände (Bewegung, kurze Flammen)': { ...FIRE_BASE, origAmt: 0.6, fireShape: 0, fireMotion: 6, fireSpark: 1, fireBurn: 8, fireCool: 2.4, fireBuoy: 1,
-    spkAmt: 3, spkLife: 0.9, spkKick: 1.1, spkTail: 0.25 },
+    spkAmt: 3, spkLife: 0.9, spkEject: 0.85, spkEjSpeed: 3.2, spkEjCone: 120, spkTail: 0.2 },
   'Feuer: Sanfte Flammen (ruhig)': { ...FIRE_BASE, fireShape: 1.6, fireEdge: 0.5, fireTurb: 0.35, fireFlick: 0.6, fireDetail: 0.6, fireDetLife: 2, fireBuoy: 1.2,
-    vort: 1.5, bloom: 0.45, spkAmt: 0.3, spkKick: 0.25 },
+    vort: 1.5, bloom: 0.45, spkAmt: 0.3, spkEject: 0.3, spkEjSpeed: 1.2 },
   'Feuer: Glut & Asche': { ...FIRE_BASE, fireShape: 1.5, fireHeat: 1, fireK1: 1900, fireGam: 0.4, fireExp: 2.6, fireTurb: 0.6, smokeYield: 1, smokeCol: '#4a4440', smokeFade: 0.25,
-    spkAmt: 2.5, spkLife: 4, spkCool: 0.35, spkRise: 0.3, spkKick: 0.4, spkSize: 2, spkTail: 0.08 },
+    spkAmt: 2.5, spkLife: 4, spkRise: 0.5, spkEject: 0.2, spkEjSpeed: 1, spkGrav: 0.1, spkSize: 2, spkTail: 0.08 },
   'Feuer: Weißglut (sehr heiß)': { ...FIRE_BASE, fireShape: 2.2, fireK0: 1300, fireK1: 4200, fireExp: 1.2, bloom: 0.9, smokeYield: 0.2, spkAmt: 1.5 },
   'Feuer: Magisches Feuer (lila, Fantasie)': { ...FIRE_BASE, fireShape: 2.2, fireEdge: 0.5, fireColMode: 'grad', fireExp: 2.2, smokeYield: 0.3, smokeCol: '#2a1d36', spkAmt: 1.5,
     fireGrad: [{ p: 0, c: '#000000' }, { p: 0.25, c: '#2a0640' }, { p: 0.55, c: '#9b1fd6' }, { p: 0.8, c: '#ff6ad5' }, { p: 1, c: '#fff0ff' }] },
@@ -2466,8 +2470,9 @@ const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmod
 const EL_GRADM = ['speed', 'gbright', 'grnd', 'gcent', 'gy', 'gx'];
 const RELEVANT = {
   fireGrad: p => p.fireColMode === 'grad', fireTScale: p => p.fireTurb > 0, fireShineR: p => p.fireShine > 0 || p.smokeLit > 0,
-  ...Object.fromEntries(['spkSrc', 'spkGain', 'spkVel', 'spkKick', 'spkT0', 'spkFollow', 'spkKeep', 'spkDrag', 'spkTurb', 'spkRise', 'spkCool', 'spkLife',
+  ...Object.fromEntries(['spkSrc', 'spkGain', 'spkVel', 'spkKick', 'spkT0', 'spkVar', 'spkEject', 'spkFollow', 'spkKeep', 'spkDrag', 'spkTurb', 'spkRise', 'spkGrav', 'spkLife',
     'spkSize', 'spkTail', 'spkBright', 'spkN'].map(k => [k, p => p.spkAmt > 0])),
+  spkEjSpeed: p => p.spkAmt > 0 && p.spkEject > 0, spkEjCone: p => p.spkAmt > 0 && p.spkEject > 0,
   spkVelK: p => p.spkAmt > 0 && +p.spkVel <= 1, spkSpeed: p => p.spkAmt > 0 && +p.spkVel >= 2, spkDir: p => p.spkAmt > 0 && p.spkVel === '2',
   spkNoiseS: p => p.spkAmt > 0 && p.spkVel === '4', spkTurbSize: p => p.spkAmt > 0 && p.spkTurb > 0,
   fireDetSize: p => p.fireDetail > 0, fireStretch: p => p.fireDetail > 0, fireDetLife: p => p.fireDetail > 0, fireFlick: p => p.fireDetail > 0,
@@ -3663,11 +3668,14 @@ void main(){
 }`,
   // Funken: A = Ort (Bild 0…1) + Tempo (Bild/s), B = Temperatur, restliche Zeit, Zufall. Tote Funken entstehen neu,
   // wo es heiß brennt (zufälliger Ort, angenommen mit Wahrscheinlichkeit ~ Temperatur²) – in A und B gleich entschieden.
-  // Funken: A = Ort (Bild 0…1) + Tempo (Bild/s), B = Temperatur, restliche Zeit, eigene Startrichtung (Bild/s).
-  // Tote Funken entstehen neu an einem zufälligen Ort, angenommen mit einer Wahrscheinlichkeit nach dem gewählten
-  // Auslöser (Hitze, Flammenrand, Brennstoff, Bewegung, Person, Umriss, Tinte, Wärme, überall) – in A und B gleich.
+  // Funken wie echte: A = Ort (Bild 0…1) + Tempo (Bild/s), B = Temperatur, Größe (Masse), eigene Grundrichtung (Bild/s).
+  // Entstehen: zufälliger Ort, angenommen nach dem gewählten Auslöser (in A und B gleich entschieden). Ein Teil wird
+  // weggeschleudert (schnell, im Fächer um „oben“, manche seitlich), die anderen steigen langsam mit der heißen Luft.
+  // Flug: Luftwiderstand ~ Tempo² (schnelle werden stark gebremst), kleine bremsen und kühlen schneller.
+  // Verglühen: Temperatur sinkt (heiß schneller – Strahlung); Farbe und Helligkeit folgen der Temperatur (Planck).
   spk: `uniform sampler2D uA, uB, uANew, uFire, uVel, uFlowS, uDyeS, uHeatS; uniform vec2 uInvSim, uUp, uDir; uniform int uPass, uSrc, uVMode, uInSel;
-uniform float uDt, uSpawn, uRise, uKick, uDrag, uSeed, uAsp, uCool, uLife, uTurb, uTS, uTime, uFollow, uKeep, uSpeed, uVelK, uInvDtCam, uT0, uNoiseS;
+uniform float uDt, uSpawn, uRise, uKick, uDrag, uSeed, uAsp, uCool, uTurb, uTS, uTime, uFollow, uKeep, uSpeed, uVelK, uInvDtCam, uT0, uNoiseS;
+uniform float uEject, uEjSpeed, uEjCone, uGrav, uVar;
 float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
 // weiches Wirbelfeld (Rotation eines Rauschens): Bahnen werden geschwungen statt zittrig
 vec2 swirl(vec2 p){
@@ -3691,7 +3699,7 @@ float emitW(vec2 c){                       // Gewicht des Auslösers an der Stel
   if(uSrc == 7) return clamp(texture(uHeatS, c).r, 0., 1.)*0.25;     // Wärme
   return 0.02;                                                          // überall
 }
-vec2 startVel(vec2 c, vec2 sd){            // eigene Startrichtung (Bild/s)
+vec2 startVel(vec2 c, vec2 sd){            // Grundrichtung (Bild/s)
   vec2 asp = vec2(1./uAsp, 1.);
   if(uVMode == 0) return velLin(uVel, c, uInvSim)*uInvSim*uVelK;                                  // Strömung an der Stelle
   if(uVMode == 1){ vec3 m = texture(uFlowS, c).xyz; return m.xy*uInvDtCam*uVelK; }               // Bewegung (Optical Flow) an der Stelle
@@ -3706,25 +3714,42 @@ void main(){
   if(b.x <= 0.){
     vec2 c = vec2(h1(sd*0.37 + 1.3), h1(sd*0.53 + 9.1));
     if(h1(sd*0.91 + 7.7) < uSpawn*emitW(c)){
+      float m = clamp(1. + uVar*(h1(sd*4.7 + 0.3)*2. - 1.)*0.7, 0.25, 2.);           // Größe/Masse
       vec2 own = startVel(c, sd) + (vec2(h1(sd*1.7 + 3.1), h1(sd*2.9 + 5.3)) - 0.5)*2.*uKick*asp;
-      if(uPass == 0) o = vec4(c, own);
-      else { float T = texture(uFire, c).r; o = vec4(uT0*(uSrc <= 2 ? clamp(T/0.6, 0.5, 1.6) : 1.), uLife*(0.5 + h1(sd*5.3 + 2.2)), own); }
+      if(uPass == 0){
+        vec2 v = own;
+        if(h1(sd*8.3 + 4.4) < uEject){                                                  // weggeschleudert: schnell, im Fächer um „oben“
+          float r = h1(sd*9.7 + 2.6)*2. - 1., wide = h1(sd*3.9 + 8.8) < 0.15 ? 1.7 : 1.;
+          float ang = r*abs(r)*0.5*uEjCone*0.017453*wide;                               // meist nahe „oben“, manche weit seitlich
+          vec2 dir = vec2(uUp.x*cos(ang) - uUp.y*sin(ang), uUp.x*sin(ang) + uUp.y*cos(ang));
+          v += dir*asp*uEjSpeed*(0.35 + 0.65*h1(sd*5.9 + 7.1))/sqrt(m);
+        }
+        o = vec4(c, v);
+      } else { float T = texture(uFire, c).r;
+        o = vec4(uT0*(uSrc <= 2 ? clamp(T/0.6, 0.5, 1.6) : 1.)*(0.85 + 0.3*h1(sd*2.1 + 6.6)), m, own); }
       return;
     }
     o = uPass == 0 ? a : vec4(0.); return;
   }
+  float m = max(b.y, 0.25);
   if(uPass == 0){
-    vec2 fv = velLin(uVel, a.xy, uInvSim)*uInvSim, v = a.zw;
-    vec2 tgt = fv*uFollow + b.zw*uKeep + (uTurb > 0. ? swirl(a.xy)*uTurb : vec2(0.));   // Strömung + eigene Richtung + Wirbel
-    v += (tgt - v)*(1. - exp(-uDrag*uDt));                                  // passt sich an
-    v += uUp*asp*uRise*min(b.x, 2.)*uDt;                                    // heiß: steigt
+    vec2 air = velLin(uVel, a.xy, uInvSim)*uInvSim*uFollow + b.zw*uKeep + (uTurb > 0. ? swirl(a.xy)*uTurb : vec2(0.));
+    vec2 vr = (a.zw - air)*vec2(uAsp, 1.);                                    // relativ zur Luft, in Bildhöhen/s
+    float sp = length(vr);
+    vr /= 1. + uDt*uDrag*(1.5 + sp)/m;                                        // Luftwiderstand: linear + quadratisch (stabil gerechnet)
+    vec2 v = air + vr*asp;
+    v += uUp*asp*(uRise*min(b.x, 2.) - uGrav)*uDt;                            // heiße Luft trägt, Schwerkraft zieht
     o = vec4(a.xy + v*uDt, v); return;
   }
   vec4 an = texelFetch(uANew, ij, 0);
-  float T = b.x*exp(-uCool*uDt), life = b.y - uDt;
-  if(life <= 0. || T < 0.05 || an.x < -0.05 || an.x > 1.05 || an.y < -0.05 || an.y > 1.05) T = 0.;
-  o = vec4(T, life, b.zw);
+  float T = b.x*exp(-(uCool/m)*(0.45 + 0.382*b.x*b.x)*uDt);                  // heiß kühlt schneller (Strahlung)
+  if(T < 0.06 || an.x < -0.05 || an.x > 1.05 || an.y < -0.05 || an.y > 1.05) T = 0.;
+  o = vec4(T, b.y, b.zw);
 }`,
+  // Spur der Funken: rgb = sichtbares Licht (vormultipliziert), a = wie frisch (1 = gerade gezeichnet).
+  // Verblasst linear in der Zeit (Helligkeit ∝ restliche Frische) und endet sauber, statt lang auszulaufen.
+  spkFade: `uniform sampler2D uSrc; uniform float uD;
+void main(){ vec4 c = texture(uSrc, vUv); float a = c.a - uD; o = a > 0. ? vec4(c.rgb*(a/max(c.a, 1e-4)), a) : vec4(0.); }`,
   // Mitgeführte Koordinaten für die Flammenzungen (zwei versetzte Phasen, je Bildhöhen-Versatz zum Ursprung)
   fireUV: `uniform sampler2D uUV, uVel; uniform vec2 uInvSim; uniform float uDt; uniform int uResA, uResB;
 void main(){
@@ -5601,7 +5626,7 @@ void main(){
   vec2 p1 = a.xy*uCanvas, p0 = (uHead == 1 || bo.x <= 0.) ? p1 : ao.xy*uCanvas;      // gerade entstanden: keine Linie vom alten Ort
   vec2 dv = p1 - p0; float L = length(dv);
   if(L > 0.25*uCanvas.y){ p0 = p1; dv = vec2(0.); L = 0.; }
-  float sz = uSize*(0.6 + 0.5*min(b.x, 1.5))*(uHead == 1 ? 1.15 : 0.8), r = 0.5*sz;
+  float sz = uSize*sqrt(max(b.y, 0.25))*(0.75 + 0.3*min(b.x, 1.5))*(uHead == 1 ? 1.1 : 0.8), r = 0.5*sz;
   vec2 d = L > 1e-3 ? dv/L : vec2(1., 0.), n = vec2(-d.y, d.x);
   float qx = (k == 1 || k == 2 || k == 4) ? 1. : 0., qy = (k == 2 || k == 4 || k == 5) ? 1. : -1.;
   float along = mix(-L - r, r, qx);
@@ -5617,7 +5642,8 @@ const FS_SPK = `
 precision highp float; in vec3 vCol; in vec2 vQ; in float vLen; out vec4 o;
 void main(){
   float x = clamp(vQ.x, -vLen, 0.), dd = length(vec2(vQ.x - x, vQ.y));
-  o = vec4(vCol*(1. - smoothstep(0.3, 1., dd)), 0.);
+  float c = 1. - smoothstep(0.3, 1., dd);
+  o = vec4(vCol*c, c);
 }`;
 // Optical Flow als Pfeile: je Rasterzelle ein Pfeil (Schaft als Rechteck + Spitze), aus dem gemessenen Flow
 const VS_FLOWVEC = `
@@ -7600,8 +7626,10 @@ function sparkStep(dt) {
     f2('uDir', Math.cos(p.spkDir * RAD), Math.sin(p.spkDir * RAD)); f1('uInvDtCam', 1 / Math.max(dtCam, 1 / 240)); f1('uT0', p.spkT0); f1('uNoiseS', p.spkNoiseS);
     f2('uInvSim', 1 / R.simW, 1 / R.simH); f2('uUp', Math.cos(p.buoyAngle * RAD), Math.sin(p.buoyAngle * RAD)); i1('uPass', pass);
     f1('uDt', dt); f1('uSpawn', p.spkAmt * p.spkGain * 0.05 * Math.min(4, dt * 60) * 4096 / (n * n)); f1('uRise', p.spkRise); f1('uKick', p.spkKick); f1('uDrag', p.spkDrag);
-    f1('uSeed', FIRE.seed2); f1('uAsp', R.aspect); f1('uCool', p.spkCool); f1('uLife', p.spkLife);
+    f1('uSeed', FIRE.seed2); f1('uAsp', R.aspect);
     f1('uTurb', p.spkTurb); f1('uTS', p.spkTurbSize); f1('uTime', FIRE.t % 1000);
+    f1('uEject', p.spkEject); f1('uEjSpeed', p.spkEjSpeed); f1('uEjCone', p.spkEjCone); f1('uGrav', p.spkGrav); f1('uVar', p.spkVar);
+    f1('uCool', 5.77 / Math.max(0.05, p.spkLife));          // so, dass ein mittlerer Funke nach der Glühdauer verglüht ist
   };
   set(0); draw(SPK.A.write);                     // A neu (B.write bleibt frei für den zweiten Durchgang)
   set(1); draw(SPK.B.write);                     // B liest A.write (neuer Ort) – gleiche Entscheidung beim Entstehen
@@ -7618,14 +7646,15 @@ function sparkDraw(rdt) {
     f1('uSize', p.spkSize * H / 720); f1('uK0', p.fireK0); f1('uK1', Math.max(p.fireK1, p.fireK0 + 10)); f1('uGam', p.fireGam);
     f1('uExp', p.fireExp * p.spkBright * (head ? 1 : 0.7));
   };
-  // 1. Spur: verblassen lassen, dann das neue Stück der Bahn einzeichnen (Maximum: ein ruhender Funke brennt nicht aus)
-  const k = p.spkTail > 0 ? Math.exp(-Math.max(rdt, 1e-3) / p.spkTail) : 0;
-  use(P.scale); texUnit = 0; tex('uSrc', R.spkL.read); f1('uK', k); draw(R.spkL.write); R.spkL.swap();
+  // 1. Spur: linear verblassen (in der Zeit, im linearen Licht), dann das neue Stück der Bahn einzeichnen
+  //    (Maximum: ein ruhender Funke brennt nicht aus)
+  use(P.spkFade); texUnit = 0; tex('uSrc', R.spkL.read); f1('uD', p.spkTail > 0 ? Math.max(rdt, 1e-3) / p.spkTail : 2); draw(R.spkL.write); R.spkL.swap();
   bindTarget(R.spkL.read); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE);
   setDraw(false); gl.drawArrays(gl.TRIANGLES, 0, SPK.n * SPK.n * 6);
   gl.blendEquation(gl.FUNC_ADD);
   // 2. Spur und Köpfe ins Feuer (addiert, nur Farbe – die Deckung des Rauchs bleibt)
   gl.colorMask(true, true, true, false);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   use(P.scale); texUnit = 0; tex('uSrc', R.spkL.read); f1('uK', lvl); draw(R.fireL);
   bindTarget(R.fireL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   setDraw(true); f1('uExp', p.fireExp * p.spkBright * lvl); gl.drawArrays(gl.TRIANGLES, 0, SPK.n * SPK.n * 6);

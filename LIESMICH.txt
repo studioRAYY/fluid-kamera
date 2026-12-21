@@ -123,6 +123,12 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Funken wie echte: Ein Teil wird weggeschleudert (schnell, im Fächer um „oben“, manche weit seitlich – Anteil, Tempo
+  und Fächer einstellbar), der Rest steigt langsam mit der heißen Luft. Luftwiderstand wächst mit dem Tempo² (schnelle
+  werden stark gebremst, dann trägt die Luft sie), Schwerkraft zieht abgekühlte nach unten. Jeder Funke hat eine eigene
+  Größe: kleine bremsen und kühlen schneller („Unterschiede“). Sie verglühen nur durch Abkühlen (heiß schneller –
+  Strahlung); Farbe und Helligkeit folgen der Temperatur im linearen Licht – kein plötzliches Verschwinden mehr.
+  Die Spur verblasst linear in der Zeit und endet sauber.
 - Feuer-Mischer (oben in der Feuer-Karte): Flammen, Funken, Rauch und Feuerschein einzeln abmischen – Fader und An/Aus.
 - Funken folgen der Strömung und fliegen geschwungen: eigenes weiches Wirbelfeld statt Zufallszittern, die Spur ist das
   Nachleuchten der wirklichen Bahn (dadurch sichtbar gebogen).
