@@ -1518,6 +1518,18 @@ const BUILTIN = {
     fireColMode: 'grad', fireExp: 2.4, fireDetSize: 0.035, fireStretch: 3.5,
     fireGrad: [{ p: 0, c: '#000000' }, { p: 0.2, c: '#050c3a' }, { p: 0.5, c: '#1a4dff' }, { p: 0.78, c: '#86d4ff' }, { p: 1, c: '#ffffff' }] },
   'Feuer: Funkenregen': { ...FIRE_BASE, ...SPARKS, fireShape: 0.9, fireHeat: 0.9, pEmit: 0.45, pLife: 2.2, pSrcGain: 2.5, pHeatBuoy: 0.5 },
+  'Feuer: Inferno (groß und wild)': { ...FIRE_BASE, ...SPARKS, fireShape: 3, fireEdge: 0.2, fireMotion: 3, fireHeat: 1.8, fireBuoy: 2.8, fireTurb: 2, fireTScale: 0.12,
+    fireCool: 1.1, fireExp: 2, bloom: 0.8, smokeYield: 0.8, pEmit: 0.4 },
+  'Feuer: Lodernder Umriss': { ...FIRE_BASE, origAmt: 0.9, fireShape: 2.5, fireEdge: 1, fireThr: 0.1, fireMotion: 1.5, fireCool: 2.2, fireDetSize: 0.035, fireStretch: 3.2 },
+  'Feuer: Feuerhände (Bewegung, kurze Flammen)': { ...FIRE_BASE, ...SPARKS, origAmt: 0.6, fireShape: 0, fireMotion: 6, fireSpark: 1, fireBurn: 8, fireCool: 2.4, fireBuoy: 1,
+    pEmit: 0.35, pLife: 0.9 },
+  'Feuer: Sanfte Flammen (ruhig)': { ...FIRE_BASE, fireShape: 1.6, fireEdge: 0.5, fireTurb: 0.35, fireFlick: 0.6, fireDetail: 0.6, fireDetLife: 2, fireBuoy: 1.2,
+    vort: 1.5, bloom: 0.45 },
+  'Feuer: Glut & Asche': { ...FIRE_BASE, ...SPARKS, fireShape: 1.5, fireHeat: 1, fireK1: 1900, fireGam: 0.4, fireExp: 2.6, fireTurb: 0.6, smokeYield: 1, smokeCol: '#4a4440', smokeFade: 0.25,
+    pEmit: 0.3, pLife: 3.5, pTempCool: 0.5, pHeatBuoy: 0.15, pSize: 2.2 },
+  'Feuer: Weißglut (sehr heiß)': { ...FIRE_BASE, fireShape: 2.2, fireK0: 1300, fireK1: 4200, fireExp: 1.2, bloom: 0.9, smokeYield: 0.2 },
+  'Feuer: Magisches Feuer (lila, Fantasie)': { ...FIRE_BASE, fireShape: 2.2, fireEdge: 0.5, fireColMode: 'grad', fireExp: 2.2, smokeYield: 0.3, smokeCol: '#2a1d36',
+    fireGrad: [{ p: 0, c: '#000000' }, { p: 0.25, c: '#2a0640' }, { p: 0.55, c: '#9b1fd6' }, { p: 0.8, c: '#ff6ad5' }, { p: 1, c: '#fff0ff' }] },
   'Feuer: Tinte brennt (für Tropfen & Klang)': { ...FIRE_BASE, mOrig: false, mInk: true, fluidAmt: 0.35, fireShape: 0, fireMotion: 0, fireInk: 3, fireSpark: 0.6 },
   'Partikel: Baum': { mInk: false, mPart: true, mBranch: true, pCount: '256', pSrc: '4', pThr: 0.3, pEmit: 0.1, pLife: 3, pLifeVar: 0.2,
     pFollow: 1, pDrift: 0.15, pDir: { x: 0, y: 1 }, pBrDepth: '4', pBrKind: '1', pBrEnd: false, pBrProb: 0.85, pBrAt: { lo: 0.15, hi: 0.6 },
@@ -2664,7 +2676,9 @@ function refreshPresetList(selected) {
     sel.appendChild(g);
   };
   add('Eigene', Object.keys(userPresets).sort(), 'u:');
-  add('Mitgeliefert', Object.keys(BUILTIN), 'b:');
+  const fire = Object.keys(BUILTIN).filter(n => /^Feuer/.test(n));          // Feuer-Vorlagen als eigene Gruppe vorn
+  add('Feuer', fire, 'b:');
+  add('Mitgeliefert', Object.keys(BUILTIN).filter(n => !fire.includes(n)), 'b:');
   if (selected) sel.value = selected;
   const grid = $('presetGrid'); grid.textContent = '';
   for (const o of sel.options) {

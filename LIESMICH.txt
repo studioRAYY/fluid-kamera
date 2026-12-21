@@ -133,8 +133,9 @@ Neu in dieser Version
   · Das Feuer hat ein eigenes, feineres Feld (halbe oder volle Bildauflösung), das Strömungsgitter bleibt grob.
   · Funken: Partikel „Entstehen bei → Feuer“, Farbe „Gradient nach Temperatur“ mit dem neuen Verlauf „Glut“.
     Die Partikel-Wärme (Karte „Partikel 8“) nimmt jetzt auch die Feuer-Temperatur an.
-  · Presets: Feuer: Person brennt · Bewegung entzündet · Flammenkörper · Rauchiges Feuer · Blaue Gasflamme ·
-    Funkenregen · Tinte brennt (für Tropfen & Klang).
+  · 14 Presets in der eigenen Gruppe „Feuer“ (ganz oben in der Preset-Liste): Person brennt · Bewegung entzündet ·
+    Flammenkörper · Rauchiges Feuer · Blaue Gasflamme · Funkenregen · Inferno · Lodernder Umriss · Feuerhände ·
+    Sanfte Flammen · Glut & Asche · Weißglut · Magisches Feuer (lila) · Tinte brennt (für Tropfen & Klang).
 - Weichzeichnen ohne Gitter: Glühen (HDR), Glow, Relief und Glättungen hatten bei sehr hellen, feinen Lichtern ein
   feines Gitter bzw. Streifen (Schrittweite 1,5 Punkte ließ Lücken). Jetzt höchstens 1 Punkt je Schritt, und das
   Glühen wird beim Vergrößern bikubisch geglättet. Gleiches für das Zerfließen (Diffusion).
