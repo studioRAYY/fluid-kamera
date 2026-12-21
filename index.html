@@ -83,7 +83,7 @@
   #tabs button { padding: 2px 6px; font-size: 11.5px; letter-spacing: -0.01em; border-radius: 13px; background: transparent; border: 1px solid var(--line); color: var(--dim); position: relative; }
   #tabs button:hover { color: var(--text); border-color: #3a4456; background: #1a1f28; }
   #tabs button.on { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; }
-  #tabs button.live::after { content: ''; position: absolute; top: 2px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #5fe08a; }
+  #tabs button.live::after { content: ''; position: absolute; top: -2px; right: -2px; width: 6px; height: 6px; border-radius: 50%; background: #5fe08a; border: 1.5px solid var(--bg, #0d0f13); }
   #tabs button.on.live::after { background: #0b3d1e; }
   .tabOff { display: none !important; }
   #groups.flat summary { cursor: default; }
@@ -111,8 +111,18 @@
   .dual::before { content: ''; position: absolute; left: 7px; right: 7px; top: 9px; height: 8px; border-radius: 4px; pointer-events: none;
     background: linear-gradient(90deg, #2b303a 0 var(--a), var(--fill) var(--a) var(--b), #2b303a var(--b)); }
   .dual input[type=range] { position: absolute; left: 0; top: 0; margin: 6px 0 0; height: 14px; background: transparent; pointer-events: none; }
-  .dual input[type=range]::-webkit-slider-thumb { pointer-events: auto; width: 18px; height: 18px; cursor: ew-resize; }
-  .dual input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; cursor: ew-resize; }
+  .dual input[type=range]::-webkit-slider-thumb { pointer-events: none; width: 18px; height: 18px; transition: opacity .12s; }
+  .dual input[type=range]::-moz-range-thumb { pointer-events: none; width: 14px; height: 14px; transition: opacity .12s; }
+  /* Normal: ein Griff in der Mitte verschiebt den ganzen Bereich. Mit Shift: die beiden Enden einzeln. */
+  .dual:not(.ends) input[type=range]::-webkit-slider-thumb { opacity: 0; }
+  .dual:not(.ends) input[type=range]::-moz-range-thumb { opacity: 0; }
+  .dual .ctr { position: absolute; top: 4px; left: calc(7px + (100% - 14px) * var(--m)); width: 18px; height: 18px; margin-left: -9px; box-sizing: border-box;
+    border-radius: 50%; background: #f1f3f6; border: 2px solid var(--fill); pointer-events: none; transition: opacity .12s, transform .12s; }
+  .dual .tk { position: absolute; top: 6px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: #dfe5ee; opacity: .8; pointer-events: none; }
+  .dual .tk.a { left: calc(7px + (100% - 14px) * var(--a0)); } .dual .tk.b { left: calc(7px + (100% - 14px) * var(--b0)); }
+  .dual.ends .ctr { opacity: .3; transform: scale(.55); }
+  .dual.ends .tk { opacity: 0; }
+  .dual.ends { cursor: ew-resize; }
   .subhead { grid-column: 1 / -1; margin: 12px 0 2px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8fb8ff; }
   #perfHud { position: fixed; z-index: 6; display: none; pointer-events: none; padding: 8px 10px; border-radius: 6px;
     background: rgba(10,12,16,0.78); color: #dfe6f0; font: 11px/1.45 ui-monospace, Menlo, monospace; white-space: pre; }
@@ -195,12 +205,8 @@
   .stop input[type=range] { margin: 0; flex: 1; }
   .stop input[type=color] { width: 30px; height: 20px; }
   .stop button { padding: 0 6px; line-height: 18px; }
-  .env { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; align-items: center; margin-top: 4px; }
-  .env canvas { width: 130px; height: 62px; grid-row: 1 / span 3; border-radius: 6px; background: #10131a; border: 1px solid var(--line); }
-  .env .mini { display: flex; align-items: center; gap: 8px; }
-  .env .mini span { width: 40px; color: var(--dim); font-size: 12px; flex: none; }
-  .env .mini input { margin: 6px 0; }
-  .env select { grid-column: 1 / -1; }
+  .env { margin-top: 4px; }
+  .env canvas.envcv { width: 100%; aspect-ratio: 520 / 150; display: block; border-radius: 6px; border: 1px solid var(--line); cursor: grab; touch-action: none; }
   .padbtn { display: block; margin: 6px auto 0; font-size: 12px; padding: 3px 8px; }
   .padbtn.back { background: #4a3413; border-color: #e0a04d; }
   canvas.quadprev { width: 100%; aspect-ratio: 16 / 9; display: block; margin-top: 6px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; }
@@ -209,7 +215,10 @@
   #mapBar { position: fixed; display: none; z-index: 3; top: 12px; transform: translateX(-50%); background: rgba(13,15,19,0.92); border: 1px solid var(--line);
     border-radius: 10px; padding: 8px 10px; gap: 8px; align-items: center; font-size: 12px; line-height: 1.4; color: var(--txt); white-space: nowrap; }
   #mapBar span { color: #9aa3b0; margin-right: 4px; }
-  canvas.pad { width: 100%; max-width: 150px; aspect-ratio: 1; display: block; margin: 6px auto 0; cursor: crosshair; touch-action: none; }
+  canvas.pad { width: 54px; aspect-ratio: 1; display: block; margin: 0; flex: none; cursor: crosshair; touch-action: none; }
+  .row.padrow, .row.padrow:not(.wide):not(.pv) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 10px; }
+  .row.padrow > label { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .row.padrow .padbtn { flex-basis: 100%; margin: 2px 0 0; }
   #show { position: fixed; top: 12px; left: 12px; display: none; z-index: 3; }
   #panel.hidden ~ #show { display: block; }
   /* Handy und Tablet: Bild ganz, Regler als Blatt darüber, unten eine Leiste mit den wichtigsten Knöpfen */
@@ -1246,6 +1255,13 @@ const GROUPS = [
     R_('elMask', 'Person schiebt weg (− zieht an)', -2, 2, 0.01, 0),
     R_('elJit', 'Unruhe', 0, 1, 0.01, 0.03),
     R_('elCalm', 'Ruhe: Kräfte mit Trägheit glätten (gegen Flimmern)', 0, 0.5, 0.005, 0.08, ' s', 3),
+    L_('Auf der Oberfläche des Fluids: ein Feld wird zur Höhe – die Elemente reiten darauf, kippen mit dem Hang und glitzern danach'),
+    S_('elHSrc', 'Höhe des Fluids aus', [['none', 'Aus (flach)'], ['pres', 'Druck (wie eine Wasseroberfläche)'], ['ink', 'Tinte (viel Tinte = Hügel)'],
+      ['heat', 'Wärme'], ['fire', 'Feuer (Glut)'], ['speed', 'Tempo der Strömung'], ['bright', 'Helligkeit des Videos'], ['depth', 'Tiefe der Kamera (nah = hoch)']], 'none'),
+    R_('elHGain', 'Höhe: Stärke', 0.1, 10, 0.01, 1, '×'),
+    R_('elHSoft', 'Oberfläche: Weichheit', 0, 10, 0.1, 2, ' %', 1),
+    R_('elHSlide', 'Hangabtrieb (+ rutschen bergab, − bergauf)', -2, 2, 0.01, 0),
+    R_('elHLift', 'Höhe hebt an (oben größer, leichte Perspektive)', 0, 1, 0.01, 0.5),
   ], null, false, 'mEl'],
   ['Dauerpartikel 4 · Farbe', false, [
     S_('elCol', 'Farbe', [['film', 'Schillernd wie ein Ölfilm'], ['pal', 'Harmonie-Farben (je Element)'], ['one', 'Eine Farbe'],
@@ -1261,18 +1277,21 @@ const GROUPS = [
     R_('elColGain', 'Farbe: Helligkeit', 0, 4, 0.01, 1),
     R_('elFilm', 'Schillern: Farbringe', 0.2, 8, 0.05, 2),
     R_('elBright', 'Helligkeit', 0, 3, 0.01, 1),
-    L_('Glitzern (Sonne spiegelt sich in den Elementen)'),
+    L_('Lage im Raum und Glitzern (die Sonne spiegelt sich in den geneigten Elementen)'),
     R_('elGlint', 'Glitzern: Stärke (0 = aus)', 0, 6, 0.01, 0),
-    S_('elGlSrc', 'Neigung der Elemente im Raum nach', [['rnd', 'Zufall (jedes Element liegt anders)'], ['speed', 'Tempo der Strömung'], ['dir', 'Strömung (kippen in Flussrichtung)'],
+    S_('elGlSrc', 'Neigung im Raum nach (ohne Oberfläche)', [['rnd', 'Zufall (jedes Element liegt anders)'], ['speed', 'Tempo der Strömung'], ['dir', 'Strömung (kippen in Flussrichtung)'],
       ['pres', 'Druck (Über- und Unterdruck kippen gegensinnig)'], ['heat', 'Wärme'], ['curl', 'Wirbel (Drehsinn)'], ['bright', 'Helligkeit des Videos'], ['ink', 'Oberfläche der Tinte (wie ein Hang)']], 'rnd'),
     R_('elGlGain', 'Neigung: Empfindlichkeit', 0.1, 10, 0.01, 1, '×'),
     R_('elGlTilt', 'Neigung: größter Winkel', 0, 90, 0.5, 35, '°', 1),
+    R_('elTiltVis', 'Neigung sichtbar (Form perspektivisch verkürzt)', 0, 1, 0.01, 1),
+    R_('elShade', 'Licht und Schatten auf der Neigung', 0, 1, 0.01, 0.5),
     R_('elGlSpin', 'Taumeln (jedes im eigenen Takt)', 0, 3, 0.01, 0.4, ' Hz', 2),
     R_('elGlSharp', 'Schärfe des Reflexes (höher = seltener, kürzer, heller)', 0, 1, 0.01, 0.55),
-    D_('elGlSun', 'Sonne: Richtung (Mitte = genau von vorn)', { x: -0.35, y: 0.45 }, v => Math.round(Math.atan2(v.x, v.y) * 180 / Math.PI) + '° · Höhe ' + Math.round(Math.acos(Math.min(1, Math.hypot(v.x, v.y))) * 180 / Math.PI) + '°'),
+    R_('elGlGlow', 'Glitzern: Glow (je heller der Reflex, desto weiter der Schein)', 0, 3, 0.01, 1),
+    D_('elGlSun', 'Sonne: Richtung (Mitte = von vorn)', { x: -0.35, y: 0.45 }, v => Math.round(Math.atan2(v.x, v.y) * 180 / Math.PI) + '° · Höhe ' + Math.round(Math.acos(Math.min(1, Math.hypot(v.x, v.y))) * 180 / Math.PI) + '°'),
     K_('elGlCol', 'Farbe des Sonnenlichts', '#fff3dc'),
     C_('elGlStar', 'Reflex als Lichtstern (Kreuz)', true),
-    R_('elGlSize', 'Lichtstern: Größe (× Element)', 1, 8, 0.01, 3, '×'),
+    R_('elGlSize', 'Lichtstern und Glow: Größe (× Element)', 1, 8, 0.01, 3, '×'),
   ], null, false, 'mEl'],
   ['Dauerpartikel 5 · Echo', false, [
     S_('elEchoMode', 'Art', [['0', 'Nachleuchten (fließend)'], ['1', 'Standbilder (Stroboskop)']], '0'),
@@ -1636,7 +1655,11 @@ function adv(p, f) {
   if (p.advSep) return { mode: p[ADV_KEYS[f][0]] | 0, k: p[ADV_KEYS[f][1]] };
   return { mode: p.advMode | 0, k: p.advK };
 }
-function migrateSmall(st) { return migrateFlowCut(migrateAdv(migrateSmall0(st))); }
+function migrateSmall(st) { return migrateTilt(migrateFlowCut(migrateAdv(migrateSmall0(st)))); }
+function migrateTilt(st) {
+  if (!('elTiltVis' in st) && +st.elGlint > 0) st = { ...st, elTiltVis: 0, elShade: 0, elGlGlow: 0 };
+  return st;
+}
 function migrateFlowCut(st) {
   if ('thr' in st && !('flowCut' in st)) { const t = +st.thr || 0; st = { ...st, flowCut: +(t * 0.24).toFixed(3), flowCutSoft: +(t * 0.48).toFixed(3) }; }
   return st;
@@ -2038,7 +2061,8 @@ function setControl0(id, v) {
     params[id] = c.value; c.render(); return;
   }
   if (c.type === 'env') {
-    c.value = v && typeof v.a === 'number' ? { a: v.a, b: v.b, g: v.g || 1, m: v.m || 0, i: v.i ?? 0.5, o: v.o ?? 0.5 } : clone(c.def);
+    c.value = v && typeof v.a === 'number' ? ((v.m || 0) === 5 ? { m: 5, a: v.a, b: v.b, g: 1, t: v.t ?? 0.5, c: v.c ?? (v.a + v.b) / 2, k1: v.k1 || 0, k2: v.k2 || 0 }
+      : { a: v.a, b: v.b, g: v.g || 1, m: v.m || 0, i: v.i ?? 0.5, o: v.o ?? 0.5 }) : clone(c.def);
     params[id] = c.value; c.render(true); return;
   }
   if (c.type === 'span') {
@@ -2218,23 +2242,24 @@ function buildPad(c, row) {
     backBtn = document.createElement('button'); backBtn.className = 'padbtn'; backBtn.title = 'Richtung zur Kamera hin oder von ihr weg';
     backBtn.onclick = () => { c.value.back = !c.value.back; params[c.id] = c.value; c.render(); saveLast(); };
   }
+  row.classList.add('padrow');               // klein neben der Beschriftung (Kompass zum Ziehen)
   c.render = () => {
-    const R0 = 100, m = 110, v = c.value;
+    const R0 = 96, m = 110, v = c.value;
     cx.clearRect(0, 0, 220, 220);
-    cx.fillStyle = '#10131a'; cx.beginPath(); cx.arc(m, m, R0, 0, 7); cx.fill();
-    cx.strokeStyle = '#323846'; cx.lineWidth = 2;
-    for (const r of [R0, R0 * 0.5]) { cx.beginPath(); cx.arc(m, m, r, 0, 7); cx.stroke(); }
-    cx.beginPath(); cx.moveTo(m - R0, m); cx.lineTo(m + R0, m); cx.moveTo(m, m - R0); cx.lineTo(m, m + R0); cx.stroke();
-    const px = m + v.x * R0, py = m - v.y * R0;
-    cx.strokeStyle = '#5fb3ff'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(m, m); cx.lineTo(px, py); cx.stroke();
-    cx.fillStyle = v.back ? '#10131a' : '#f1f3f6'; cx.beginPath(); cx.arc(px, py, 10, 0, 7); cx.fill();
-    cx.strokeStyle = v.back ? '#e0a04d' : '#5fb3ff'; cx.beginPath(); cx.arc(px, py, 10, 0, 7); cx.stroke();
+    cx.fillStyle = '#10131a'; cx.beginPath(); cx.arc(m, m, R0 + 8, 0, 7); cx.fill();
+    cx.strokeStyle = '#3a4150'; cx.lineWidth = 7;
+    cx.beginPath(); cx.arc(m, m, R0 + 4, 0, 7); cx.stroke();
+    cx.lineWidth = 5; cx.beginPath(); cx.moveTo(m - R0, m); cx.lineTo(m + R0, m); cx.moveTo(m, m - R0); cx.lineTo(m, m + R0); cx.stroke();
+    const px = m + v.x * R0 * 0.82, py = m - v.y * R0 * 0.82;
+    cx.strokeStyle = '#5fb3ff'; cx.lineWidth = 14; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(m, m); cx.lineTo(px, py); cx.stroke();
+    cx.fillStyle = v.back ? '#10131a' : '#f1f3f6'; cx.beginPath(); cx.arc(px, py, 30, 0, 7); cx.fill();
+    cx.lineWidth = 10; cx.strokeStyle = v.back ? '#e0a04d' : '#5fb3ff'; cx.beginPath(); cx.arc(px, py, 30, 0, 7); cx.stroke();
     out.textContent = c.fmt(v);
     if (backBtn) { backBtn.textContent = v.back ? 'fliegt nach hinten' : 'fliegt nach vorn'; backBtn.classList.toggle('back', !!v.back); }
   };
   const setFrom = e => {
     const r = cv.getBoundingClientRect();
-    let x = ((e.clientX - r.left) / r.width - 0.5) * 2.2, y = -((e.clientY - r.top) / r.height - 0.5) * 2.2;
+    let x = ((e.clientX - r.left) / r.width - 0.5) * 2.5, y = -((e.clientY - r.top) / r.height - 0.5) * 2.5;
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; } else if (l < 0.07) { x = 0; y = 0; }
     c.value = { x: +x.toFixed(3), y: +y.toFixed(3), back: !!c.value.back }; params[c.id] = c.value; c.render(); saveLast();
@@ -2247,6 +2272,10 @@ function buildPad(c, row) {
 }
 
 // Verlauf über die Lebenszeit: Startwert, Endwert und Kurve (Gamma 1 = linear, > 1 = Änderung erst spät, < 1 = früh)
+// Shift gedrückt: bei allen Bereichs-Reglern die beiden Enden zeigen (dann einzeln ziehen)
+addEventListener('keydown', e => { if (e.key === 'Shift') { document.body.classList.add('shiftDown'); document.querySelectorAll('.dual').forEach(d => d.classList.add('ends')); } });
+addEventListener('keyup', e => { if (e.key === 'Shift') { document.body.classList.remove('shiftDown'); document.querySelectorAll('.dual').forEach(d => d.classList.remove('ends')); } });
+addEventListener('blur', () => { document.body.classList.remove('shiftDown'); document.querySelectorAll('.dual').forEach(d => d.classList.remove('ends')); });
 function buildSpan(c, row) {
   c.value = clone(c.def); params[c.id] = c.value; c.row = row;
   const label = document.createElement('label'); const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = c.label;
@@ -2256,46 +2285,53 @@ function buildSpan(c, row) {
   const box = document.createElement('div'); box.className = 'dual';
   const mk = () => { const el = document.createElement('input'); el.type = 'range'; el.min = c.min; el.max = c.max; el.step = c.step; box.appendChild(el); return el; };
   const a = mk(), b = mk();
+  for (const k of ['tk a', 'tk b', 'ctr']) { const d = document.createElement('i'); d.className = k; box.appendChild(d); }
   c.els = [a, b];
+  box.title = 'Ziehen: den ganzen Bereich verschieben (Griff = Mitte). Shift + Ziehen: ein Ende einzeln. Alt: feiner. Doppelklick: Standard.';
   out.addEventListener('click', () => editSpan(c));
   for (const el of [label, box, a, b]) el.addEventListener('contextmenu', ev => { ev.preventDefault(); spanMenu(c, ev.clientX, ev.clientY); });
-  // Shift + Ziehen am Griff: zehnmal feiner
-  for (const el of [a, b]) el.addEventListener('pointerdown', e => {
-    if (!e.shiftKey) return;
-    e.preventDefault(); el.setPointerCapture(e.pointerId);
-    const x0 = e.clientX, v0 = +el.value, w = box.getBoundingClientRect().width;
-    const move = ev => { el.value = Math.min(c.max, Math.max(c.min, v0 + (ev.clientX - x0) / w * (c.max - c.min) / 10)); onIn(); };
-    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
-    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up);
-  });
   c.render = fromValue => {
     const v = c.value;
     if (fromValue) { a.value = v.lo; b.value = v.hi; }
-    const p = x => ((x - c.min) / (c.max - c.min) * 100) + '%';
+    const f = x => Math.min(1, Math.max(0, (x - c.min) / (c.max - c.min))), p = x => (f(x) * 100) + '%';
     box.style.setProperty('--a', p(Math.min(v.lo, v.hi))); box.style.setProperty('--b', p(Math.max(v.lo, v.hi)));
+    box.style.setProperty('--a0', f(Math.min(v.lo, v.hi))); box.style.setProperty('--b0', f(Math.max(v.lo, v.hi))); box.style.setProperty('--m', f((v.lo + v.hi) / 2));
     out.textContent = (Math.abs(v.hi - v.lo) < 1e-9 ? (+v.lo).toFixed(c.digits) : `${(+Math.min(v.lo, v.hi)).toFixed(c.digits)} – ${(+Math.max(v.lo, v.hi)).toFixed(c.digits)}`) + c.unit;
   };
   const onIn = () => { c.value = { lo: Math.min(+a.value, +b.value), hi: Math.max(+a.value, +b.value) }; params[c.id] = c.value; c.render(false); morph = null; saveLast(); };
-  [a, b].forEach(el => { el.addEventListener('input', onIn); el.addEventListener('dblclick', () => { setControl(c.id, c.def); saveLast(); }); });
-  // in den Bereich greifen: beide Griffe zusammen verschieben; außerhalb klicken: nächster Griff springt hin
+  box.addEventListener('dblclick', () => { setControl(c.id, c.def); saveLast(); });
+  // Normal: Griff = Mitte, verschiebt den ganzen Bereich (Breite bleibt). Klick daneben: Mitte springt hin.
+  // Shift: das nähere Ende wird gegriffen und einzeln gezogen. Alt: zehnmal feiner.
   let drag = null;
   const valAt = e => { const r = box.getBoundingClientRect(); return c.min + Math.min(1, Math.max(0, (e.clientX - r.left - 7) / (r.width - 14))) * (c.max - c.min); };
   const snap = v => Math.round(v / c.step) * c.step;
+  const setLH = (lo, hi) => { a.value = snap(lo); b.value = snap(hi); onIn(); };
   box.addEventListener('pointerdown', e => {
-    if (e.target !== box) return;
-    const v = valAt(e), { lo, hi } = c.value;
-    if (v >= lo && v <= hi && hi > lo) drag = { v0: v, lo, hi, fine: e.shiftKey };
-    else { if (Math.abs(v - lo) < Math.abs(v - hi)) a.value = v; else b.value = v; onIn(); drag = { v0: v, lo: c.value.lo, hi: c.value.hi, one: true }; }
+    if (e.button === 2) return;
+    const v = valAt(e), { lo, hi } = c.value, mid = (lo + hi) / 2, half = (hi - lo) / 2;
+    if (e.shiftKey) {
+      box.classList.add('ends');
+      const end = Math.abs(v - lo) === Math.abs(v - hi) ? (v >= mid ? 'hi' : 'lo') : Math.abs(v - lo) < Math.abs(v - hi) ? 'lo' : 'hi';
+      drag = { end, v0: v, e0: c.value[end], fine: e.altKey };
+      if (!e.altKey) { if (end === 'lo') setLH(Math.min(v, hi), hi); else setLH(lo, Math.max(v, lo)); drag.e0 = c.value[end]; }
+    } else {
+      const r = box.getBoundingClientRect(), px = (c.max - c.min) / Math.max(1, r.width - 14), onKnob = Math.abs(v - mid) <= 11 * px || (v >= lo && v <= hi);
+      let m0 = mid;
+      if (!onKnob && !e.altKey) { m0 = Math.max(c.min + half, Math.min(c.max - half, v)); setLH(m0 - half, m0 + half); }
+      drag = { v0: v, m0, half, fine: e.altKey };
+    }
     box.setPointerCapture(e.pointerId); e.preventDefault();
   });
   box.addEventListener('pointermove', e => {
     if (!drag) return;
-    const v = valAt(e);
-    if (drag.one) { if (Math.abs(v - c.value.lo) < Math.abs(v - c.value.hi)) a.value = v; else b.value = v; onIn(); return; }
-    let d = (v - drag.v0)*(drag.fine ? 0.1 : 1); d = Math.max(c.min - drag.lo, Math.min(c.max - drag.hi, d));
-    a.value = snap(drag.lo + d); b.value = snap(drag.hi + d); onIn();
+    const d = (valAt(e) - drag.v0) * (drag.fine ? 0.1 : 1);
+    if (drag.end) { const x = Math.min(c.max, Math.max(c.min, drag.e0 + d));
+      if (drag.end === 'lo') setLH(Math.min(x, c.value.hi), c.value.hi); else setLH(c.value.lo, Math.max(x, c.value.lo)); return; }
+    const m = Math.max(c.min + drag.half, Math.min(c.max - drag.half, drag.m0 + d));
+    setLH(m - drag.half, m + drag.half);
   });
-  box.addEventListener('pointerup', () => { drag = null; });
+  const end = () => { drag = null; if (!document.body.classList.contains('shiftDown')) box.classList.remove('ends'); };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
   row.append(label, box); c.render(true);
 }
 // Form einer Hüllkurve (0..1): dieselbe Rechnung wie im Shader (ENV_GLSL)
@@ -2307,47 +2343,79 @@ function envShape(t, g, m) {
   if (m === 4) { const ki = Math.floor(g / 100 + 0.001) / 99, ko = (g % 100) / 99, A = t ** (1 + 5 * ki), B = 1 - (1 - t) ** (1 + 5 * ko), w = t * t * (3 - 2 * t); return A + (B - A) * w; }
   return Math.pow(t, g);
 }
-const envZ = e => (e.m || 0) === 4 ? Math.round((e.i ?? 0.5) * 99) * 100 + Math.round((e.o ?? 0.5) * 99) : e.g;   // Ein-/Auslauf als eine Zahl
+const envZ = e => (e.m || 0) === 5 ? Math.round(Math.min(1, Math.max(0, e.t)) * 1023) + Math.round((Math.max(-1, Math.min(1, e.k1)) + 1) * 63) * 1024 + Math.round((Math.max(-1, Math.min(1, e.k2)) + 1) * 63) * 131072
+  : (e.m || 0) === 4 ? Math.round((e.i ?? 0.5) * 99) * 100 + Math.round((e.o ?? 0.5) * 99) : e.g;   // mehrere Werte als eine (ganze) Zahl
+const envBend = (u, k) => Math.pow(Math.min(1, Math.max(0, u)), 2 ** (-k * 2.5));
+function envVal(t, v) {                     // Wert des Verlaufs zur Zeit t (0 … 1) – für alle Arten
+  if ((v.m || 0) === 5) { const tm = Math.min(0.999, Math.max(0.001, v.t));
+    return t < tm ? v.a + (v.c - v.a) * envBend(t / tm, v.k1) : v.c + (v.b - v.c) * envBend((t - tm) / (1 - tm), v.k2); }
+  return v.a + (v.b - v.a) * envShape(t, envZ(v), v.m || 0);
+}
+// ältere Verläufe (Kurve, S-Kurve, Glocke …) als drei Punkte mit Biegung annähern
+function envToPts(v) {
+  if ((v.m || 0) === 5) return v;
+  const m = v.m || 0, lg = Math.log(v.g || 1) / Math.log(8);
+  const t = m === 2 ? 0.5 + 0.45 * lg : m === 3 ? 0.04 + 0.2 * (lg + 1) : 0.5, c = envVal(t, v);
+  const fit = (y0, y1, ym) => { if (Math.abs(y1 - y0) < 1e-4) return 0; const r = Math.min(0.999, Math.max(0.001, (ym - y0) / (y1 - y0)));
+    return Math.max(-1, Math.min(1, -Math.log2(Math.log(r) / Math.log(0.5)) / 2.5)); };
+  const a = envVal(0, v), b = envVal(1, v);          // Glocke und „zulaufend“ enden wieder beim Startwert
+  return { m: 5, a: +a.toFixed(3), b: +b.toFixed(3), g: 1, t: +t.toFixed(3), c: +c.toFixed(3), k1: +fit(a, c, envVal(t / 2, v)).toFixed(3), k2: +fit(c, b, envVal(t + (1 - t) / 2, v)).toFixed(3) };
+}
+function envMix(a, b, k) {
+  if ((a.m || 0) !== 5 && (b.m || 0) !== 5) return { a: lerp(a.a, b.a, k), b: lerp(a.b, b.b, k), g: lerp(a.g, b.g, k), m: k < 0.5 ? a.m || 0 : b.m || 0, i: lerp(a.i ?? 0.5, b.i ?? 0.5, k), o: lerp(a.o ?? 0.5, b.o ?? 0.5, k) };
+  const A = envToPts(a), B = envToPts(b);
+  return { m: 5, g: 1, ...Object.fromEntries(['a', 'b', 't', 'c', 'k1', 'k2'].map(q => [q, lerp(A[q], B[q], k)])) };
+}
+// Verlauf über die Lebenszeit: drei Punkte – Start, Mitte (wann und wie hoch), Ende – und je Strecke eine Biegung.
+// Punkte ziehen; auf einer Strecke hoch/runter ziehen biegt sie; Doppelklick = Standard.
 function buildEnv(c, row) {
   c.value = clone(c.def); params[c.id] = c.value;
   const label = document.createElement('label'); const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = c.label;
   const out = document.createElement('output'); label.append(nm, out);
   const box = document.createElement('div'); box.className = 'env';
-  const cv = document.createElement('canvas'); cv.width = 260; cv.height = 124; box.appendChild(cv);
+  const W = 520, H = 150, L = 14, Rr = W - 14, T = 12, B = H - 14;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'envcv'; box.appendChild(cv);
+  cv.title = 'Punkte ziehen: Start, Mitte (wann und wie hoch), Ende. Auf einer Strecke hoch/runter ziehen: biegen. Doppelklick: Standard.';
   const cx = cv.getContext('2d');
-  const mk = (name, min, max, step) => {
-    const m = document.createElement('div'); m.className = 'mini';
-    const sp = document.createElement('span'); sp.textContent = name;
-    const el = document.createElement('input'); el.type = 'range'; el.min = min; el.max = max; el.step = step;
-    m.append(sp, el); box.appendChild(m); return el;
-  };
-  const sa = mk('Start', 0, c.max, 0.01), sb = mk('Ende', 0, c.max, 0.01), sg = mk('Kurve', -1, 1, 0.02);
-  const si = mk('Einlauf', 0, 1, 0.01), so = mk('Auslauf', 0, 1, 0.01);
-  const sm = document.createElement('select');
-  sm.innerHTML = '<option value="0">Kurve (früh ↔ spät)</option><option value="1">S-Kurve (weich an beiden Enden)</option>'
-    + '<option value="4">S-Kurve mit Ein- und Auslauf getrennt (Tapering)</option>'
-    + '<option value="2">Glocke (Start → Höhepunkt → zurück)</option><option value="3">Zulaufend (schnell hoch, lang auslaufen)</option>';
-  box.appendChild(sm);
-  const fill = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
-  c.render = fromValue => {
-    const v = c.value;
-    if (fromValue) { sa.value = v.a; sb.value = v.b; sg.value = Math.log(v.g) / Math.log(8); sm.value = String(v.m || 0); si.value = v.i ?? 0.5; so.value = v.o ?? 0.5; }
-    const m4 = (v.m || 0) === 4; sg.parentElement.style.display = m4 ? 'none' : ''; si.parentElement.style.display = so.parentElement.style.display = m4 ? '' : 'none';
-    [sa, sb, sg, si, so].forEach(fill);
-    cx.clearRect(0, 0, 260, 124);
-    cx.strokeStyle = '#262b35'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(8, 116); cx.lineTo(252, 116); cx.stroke();
-    cx.strokeStyle = '#5fb3ff'; cx.lineWidth = 4; cx.beginPath();
-    for (let i = 0; i <= 60; i++) {
-      const t = i / 60, y = v.a + (v.b - v.a) * envShape(t, envZ(v), v.m || 0);
-      cx[i ? 'lineTo' : 'moveTo'](8 + t * 244, 116 - Math.min(1, y / c.max) * 106);
-    }
+  const X = t => L + t * (Rr - L), Y = v => B - Math.min(1, Math.max(0, v / c.max)) * (B - T);
+  const fmt = v => v >= 10 ? v.toFixed(0) : v.toFixed(2);
+  c.render = () => {
+    const v = c.value, P = envToPts(v);
+    cx.clearRect(0, 0, W, H);
+    cx.fillStyle = '#0d1016'; cx.fillRect(0, 0, W, H);
+    cx.strokeStyle = '#232833'; cx.lineWidth = 1;
+    for (const q of [0.25, 0.5, 0.75]) { cx.beginPath(); cx.moveTo(X(q), T); cx.lineTo(X(q), B); cx.stroke(); }
+    for (const q of [0, 0.5, 1]) { const y = Y(q * c.max); cx.beginPath(); cx.moveTo(L, y); cx.lineTo(Rr, y); cx.stroke(); }
+    if (c.max > 1) { cx.strokeStyle = '#2f3644'; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(L, Y(1)); cx.lineTo(Rr, Y(1)); cx.stroke(); cx.setLineDash([]); }
+    cx.strokeStyle = '#5fb3ff'; cx.lineWidth = 3.5; cx.beginPath();
+    for (let i = 0; i <= 120; i++) { const t = i / 120; cx[i ? 'lineTo' : 'moveTo'](X(t), Y(envVal(t, v))); }
     cx.stroke();
-    out.textContent = `${v.a.toFixed(2)} → ${v.b.toFixed(2)}` + ((v.m || 0) === 0 ? ` · γ ${v.g.toFixed(2)}` : (v.m === 4 ? ` · ein ${(+(v.i ?? 0.5)).toFixed(2)} · aus ${(+(v.o ?? 0.5)).toFixed(2)}` : ''));
+    const dot = (t, y, r, fill) => { cx.beginPath(); cx.arc(X(t), Y(y), r, 0, 7); cx.fillStyle = fill; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = '#5fb3ff'; cx.stroke(); };
+    dot(0, P.a, 8, '#f1f3f6'); dot(1, P.b, 8, '#f1f3f6'); dot(P.t, P.c, 9, '#ffd36b');
+    for (const [t0, t1] of [[0, P.t], [P.t, 1]]) { const tm = (t0 + t1) / 2; cx.beginPath(); cx.arc(X(tm), Y(envVal(tm, v)), 4, 0, 7); cx.fillStyle = '#5fb3ff'; cx.fill(); }
+    out.textContent = `${fmt(P.a)} → ${fmt(P.c)} bei ${Math.round(P.t * 100)} % → ${fmt(P.b)}`;
   };
-  const onIn = () => { c.value = { a: +sa.value, b: +sb.value, g: +Math.pow(8, +sg.value).toFixed(3), m: +sm.value, i: +si.value, o: +so.value }; params[c.id] = c.value; c.render(false); morph = null; saveLast(); };
-  sm.addEventListener('change', onIn);
-  [sa, sb, sg, si, so].forEach(el => { el.addEventListener('input', onIn); el.addEventListener('dblclick', () => setControl(c.id, c.def)); });
-  row.append(label, box); c.render(true);
+  let drag = null;
+  const at = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  cv.addEventListener('pointerdown', e => {
+    const q = at(e), P = envToPts(c.value), d = (t, y) => Math.hypot(q.x - X(t), q.y - Y(y));
+    const cand = [['a', d(0, P.a)], ['b', d(1, P.b)], ['m', d(P.t, P.c)]].sort((u, w) => u[1] - w[1])[0];
+    drag = cand[1] < 22 ? { k: cand[0] } : { k: q.x < X(P.t) ? 'k1' : 'k2', y0: q.y, k0: q.x < X(P.t) ? P.k1 : P.k2,
+      dir: q.x < X(P.t) ? Math.sign(P.c - P.a) : Math.sign(P.b - P.c) };
+    c.value = { ...P }; cv.setPointerCapture(e.pointerId); move(e);
+  });
+  const move = e => {
+    if (!drag) return; const q = at(e), v = c.value;
+    const val = +Math.min(c.max, Math.max(0, (B - q.y) / (B - T) * c.max)).toFixed(3);
+    if (drag.k === 'a') v.a = val; else if (drag.k === 'b') v.b = val;
+    else if (drag.k === 'm') { v.c = val; v.t = +Math.min(0.97, Math.max(0.03, (q.x - L) / (Rr - L))).toFixed(3); }
+    else v[drag.k] = +Math.max(-1, Math.min(1, drag.k0 + (drag.y0 - q.y) / 70 * (drag.dir || 1))).toFixed(3);
+    params[c.id] = c.value; c.render(); morph = null;
+  };
+  cv.addEventListener('pointermove', move);
+  cv.addEventListener('pointerup', () => { if (drag) saveLast(); drag = null; });
+  cv.addEventListener('dblclick', () => { setControl(c.id, c.def); saveLast(); });
+  row.append(label, box); c.render();
 }
 
 // Mapping-Vorschau: wo die vier Ecken im Kamerabild liegen
@@ -2690,8 +2758,11 @@ const RELEVANT = {
   svNote: p => p.svCol === 'note' || p.svCol === 'notegrad', svColor: p => p.svCol === 'one', svGrad: p => ['band', 'level', 'notegrad'].includes(p.svCol) || p.dropCol === 'grad', pSrcGain: p => +p.pSrc >= 5 && +p.pSrc <= 11, pEmPos: p => p.pSrc === '13' || p.pSrc === '14', pEmRad: p => p.pSrc === '13' || p.pSrc === '14', inkDens: p => p.inkModel !== 'light', inkSat: p => p.inkModel !== 'light', inkPaper: p => p.inkModel === 'paper',
   outP3K: p => p.outCS === 'p3', elEchoCol: p => p.elEchoTint === 'own', elEchoEvery: p => p.elEchoMode === '1',
   elMix: p => p.elLook !== 'drop', elOpac: p => p.elLook !== 'drop', elGlint: p => p.elLook !== 'drop',
-  ...Object.fromEntries(['elGlSrc', 'elGlGain', 'elGlTilt', 'elGlSpin', 'elGlSharp', 'elGlSun', 'elGlCol', 'elGlStar'].map(k => [k, p => p.elLook !== 'drop' && p.elGlint > 0])),
-  elGlSize: p => p.elLook !== 'drop' && p.elGlint > 0 && p.elGlStar,
+  ...Object.fromEntries(['elGlSharp', 'elGlSun', 'elGlCol', 'elGlStar', 'elGlGlow'].map(k => [k, p => p.elLook !== 'drop' && p.elGlint > 0])),
+  ...Object.fromEntries(['elGlSrc', 'elGlGain'].map(k => [k, p => p.elLook !== 'drop' && p.elGlint > 0 && p.elHSrc === 'none'])),
+  ...Object.fromEntries(['elGlTilt', 'elGlSpin', 'elTiltVis', 'elShade'].map(k => [k, p => p.elLook !== 'drop' && (p.elGlint > 0 || p.elHSrc !== 'none')])),
+  ...Object.fromEntries(['elHGain', 'elHSoft', 'elHSlide', 'elHLift'].map(k => [k, p => p.elHSrc !== 'none'])),
+  elGlSize: p => p.elLook !== 'drop' && p.elGlint > 0 && (p.elGlStar || p.elGlGlow > 0),
   bgCol: p => p.bgSrc === 'own',
   origIn: p => p.mOrig, camOrder: p => p.mOrig, origAmt: p => p.mOrig, origMode: p => p.mOrig, origDisp: p => p.mOrig,
   fluidAmt: p => p.mInk, fluidBlend: p => p.mInk, fluidClear: p => p.mInk,
@@ -3184,7 +3255,13 @@ float snoise(vec3 v){
 // Ein totes Kind prüft seine Eltern: alt genug, noch nicht für diese Geburt geprüft, Zufall passt -> entsteht dort.
 const ENV_GLSL = `
 float envAt(vec4 e, float t){
-  t = clamp(t, 0., 1.); float v = log(e.z)/log(8.), s; int m = int(e.w + 0.5);
+  t = clamp(t, 0., 1.);
+  if(e.w > 500.){                                   // drei Punkte: Start → Mitte (wann, wie hoch) → Ende, jede Strecke gebogen
+    int zi = int(e.z + 0.5);
+    float tm = clamp(float(zi & 1023)/1023., 0.001, 0.999), k1 = float((zi >> 10) & 127)/63. - 1., k2 = float((zi >> 17) & 127)/63. - 1., c = e.w - 1000.;
+    return t < tm ? mix(e.x, c, pow(t/tm, exp2(-k1*2.5))) : mix(c, e.y, pow((t - tm)/(1. - tm), exp2(-k2*2.5)));
+  }
+  float v = log(e.z)/log(8.), s; int m = int(e.w + 0.5);
   if(m == 1){ float k = pow(8., -v)*2., a = pow(t, k); s = a/(a + pow(1.-t, k)); }
   else if(m == 2){ float pk = 0.5 + 0.45*v; s = t < pk ? pow(sin(1.5707963*t/pk), 2.) : pow(cos(1.5707963*(t-pk)/(1.-pk)), 2.); }
   else if(m == 3){ float pk = 0.04 + 0.2*(v + 1.); s = t < pk ? t/pk : pow(1. - (t-pk)/(1.-pk), 1.5); }
@@ -4743,7 +4820,20 @@ void main(){
   o = vec4(p, p);
 }`,
   // Elemente bewegen: Strömung + Abstoßen (Druck aus der Dichte, ~n²) + Zusammenhalt (weite Dichte) + Platz + Person
-  elUpdate: `uniform sampler2D uState, uVel, uRepF, uCohF, uVs; uniform vec2 uVelTexel, uRepT, uCohT;
+  // Höhe des Fluids für die Dauerpartikel: ein Feld als Landschaft (−1 … 1, weich begrenzt)
+  elHeight: `uniform sampler2D uPres, uDye, uHeatT, uFireT, uVel; uniform int uSrc; uniform float uGain, uPresK; uniform vec2 uVelTexel;
+void main(){
+  float h = 0.;
+  if(uSrc==1) h = texture(uPres, vUv).r*uPresK;
+  else if(uSrc==2) h = dot(min(texture(uDye, vUv).rgb, vec3(4.)), vec3(0.299,0.587,0.114))*1.5;
+  else if(uSrc==3) h = texture(uHeatT, vUv).r;
+  else if(uSrc==4) h = texture(uFireT, vUv).r;
+  else if(uSrc==5) h = length(velLin(uVel, vUv, uVelTexel))*uVelTexel.y*2.5;
+  else if(uSrc==6) h = dot(texture(uFrame, vUv).rgb, vec3(0.299,0.587,0.114))*2. - 1.;
+  else if(uSrc==7) h = uHasDepth==1 ? texture(uFrameD, vUv).r*2. - 1. : dot(texture(uFrame, vUv).rgb, vec3(0.299,0.587,0.114))*2. - 1.;   // nah = hell = hoch
+  o = vec4(tanh(h*uGain), 0., 0., 1.);
+}`,
+  elUpdate: `uniform sampler2D uState, uVel, uRepF, uCohF, uVs, uHt; uniform vec2 uVelTexel, uRepT, uCohT, uHT; uniform float uHSlide;
 uniform float uDt, uAsp, uFollow, uKRep, uRRep, uKCoh, uRCoh, uTear, uHome, uMaskK, uJit, uF0Rep, uF0Coh, uSeed, uTJ, uCalm, uLim; uniform int uBound, uMaskSel, uPass;
 ${PMA_GLSL}
 vec2 gradF(sampler2D t, vec2 p, vec2 tx){      // Steigung in Bildhöhen-Einheiten
@@ -4785,6 +4875,7 @@ void main(){
   if(uPass == 0){ o = vec4(v, 0., 1.); return; }                        // 1. Durchgang: nur die geglättete Eigenbewegung
   v = vp;
   pmRun(ivec2(gl_FragCoord.xy));                        // Plätze: Folgen und Unruhe je Element
+  if(uHSlide != 0.) v -= uHSlide*0.03*gradF(uHt, p, uHT);               // Hangabtrieb auf der Oberfläche des Fluids
   p += (v + fl*uFollow*pmA(8, 1.))*uDt/vec2(uAsp, 1.);
   { float u = pmA(9, 0.); if(u > 0.){ vec2 h = fract(sin(vec2(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)), dot(gl_FragCoord.xy, vec2(39.35, 11.13))) + uSeed*1.37)*43758.5453) - 0.5;
     p += h*u*0.04*sqrt(uDt*60.)/vec2(uAsp, 1.); } }
@@ -5909,8 +6000,10 @@ precision highp float; precision highp sampler2D;
 uniform sampler2D uState, uFrame, uFrameD, uVel, uGrad; uniform int uN, uColMode, uHasDepth, uAlive; uniform vec3 uInCol, uCol, uPal[4];
 uniform float uPS, uSpdK, uBright, uPSK, uImgK, uColGain, uAsp, uTimeEl, uPulse, uSzSpace; uniform vec2 uTgt, uVelTexel, uPSR, uSzR, uOpacR; uniform sampler2D uDye; uniform int uRotM, uSizeBy;
 // Glitzern: jedes Element liegt schräg im Raum (Neigung aus einem Feld), eine Sonne spiegelt sich darin
-uniform int uGlSrc; uniform float uGlint, uGlTilt, uGlSpin, uGlShin, uGlGain, uGlStar, uGlSize, uPresK; uniform vec3 uSun; uniform sampler2D uPres, uHeatT, uCurlT;
-out vec2 vC; out vec4 vCol; out float vSig, vRot, vGl, vSc;
+uniform int uGlSrc; uniform float uGlint, uGlTilt, uGlSpin, uGlShin, uGlGain, uGlStar, uGlSize, uPresK, uGlGlow; uniform vec3 uSun; uniform sampler2D uPres, uHeatT, uCurlT;
+// Oberfläche des Fluids: Höhe (−1 … 1) hebt an und neigt; sichtbare Neigung und Schattierung
+uniform int uSurf; uniform sampler2D uHt; uniform vec2 uHTx; uniform float uHLift, uShade;
+out vec2 vC; out vec4 vCol; out float vSig, vRot, vGl, vSc; out vec3 vTn;
 ${PMA_GLSL}
 float hh(float n){ return fract(sin(n*12.9898)*43758.5453); }
 vec3 hsv2rgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(0., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
@@ -5921,7 +6014,16 @@ void main(){
   gl_Position = vec4(uv*2.-1., 0., 1.);
   if(uAlive == 1 && (st.w <= 0. || st.z >= st.w)) gl_Position = vec4(3., 3., 0., 1.);   // tote Partikel nicht mitzählen
   gl_PointSize = uPS;
-  vC = uv*uTgt;
+  float shd = 1., hgt = 0.; vec2 hg = vec2(0.); vTn = vec3(0., 0., 1.);
+#ifndef SPLAT
+  if(uSurf == 1){                                           // Höhe und Hang an der Stelle (Hang in Höhe je Bildhöhe)
+    hgt = texture(uHt, uv).r;
+    hg = vec2(texture(uHt, uv + vec2(uHTx.x, 0.)).r - texture(uHt, uv - vec2(uHTx.x, 0.)).r,
+              texture(uHt, uv + vec2(0., uHTx.y)).r - texture(uHt, uv - vec2(0., uHTx.y)).r)/(2.*vec2(uHTx.x*uAsp, uHTx.y));
+    gl_Position.xy += (uv - 0.5)*2.*hgt*uHLift*0.06;        // was höher liegt, rückt leicht nach außen (Perspektive)
+  }
+#endif
+  vC = (gl_Position.xy*0.5 + 0.5)*uTgt;
   float k = float(id);
 #ifndef SPLAT
   pmRun(ivec2(id % uN, id / uN));
@@ -5938,21 +6040,24 @@ void main(){
   }
 #endif
   float sz = mix(uPSR.x, uPSR.y, sT);                        // Größe im Bereich von – bis
+  float lift = max(0.25, 1. + uHLift*0.8*hgt);               // oben größer, unten kleiner
 #if defined(FIELD)
-  vSig = max(0.6, sz*0.2*max(pmA(0, 1.), 0.)); gl_PointSize = min(128., ceil(vSig*6.) + 1.);   // Platz „Größe“ auch im Tropfen-Look
+  vSig = max(0.6, sz*0.2*max(pmA(0, 1.), 0.)*lift); gl_PointSize = min(128., ceil(vSig*6.) + 1.);   // Platz „Größe“ auch im Tropfen-Look
 #elif !defined(SPLAT)
-  if(uPSR.y > 0.) gl_PointSize = max(1., sz*uPSK*max(pmA(0, 1.), 0.));
+  if(uPSR.y > 0.) gl_PointSize = max(1., sz*uPSK*max(pmA(0, 1.), 0.)*lift);
 #endif
   float aMin = 1.;
 #if !defined(SPLAT) && !defined(FIELD)
   if(gl_PointSize < 3.){ aMin = gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }   // kleine Punkte flackern sonst am Pixelraster
   aMin *= mix(uOpacR.x, uOpacR.y, hh(k*7.7 + 2.3))*max(pmA(1, 1.), 0.);   // Transparenz je Element (von – bis) und Platz „Deckkraft“
   vGl = 0.; vSc = 1.;
-  if(uGlint > 0.){
+  if(uGlint > 0. || uSurf == 1){
     vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y)*uVelTexel.y;
     float r1 = hh(k*4.11 + 0.7), r2 = hh(k*6.37 + 3.3);
     float phi = r1*6.2831853, s = 0.;                    // Richtung der Neigung (je Element) und Stärke der Neigung (−1 … 1)
-    if(uGlSrc==0) s = 0.6;                                                            // nur Zufall
+    if(uSurf == 1){                                                                   // Oberfläche: kippt mit dem Hang
+      float m = length(hg); s = uGlTilt > 0. ? min(atan(m*0.12)/uGlTilt, 1.) : 0.; if(m > 1e-6) phi = atan(-hg.y, -hg.x); }
+    else if(uGlSrc==0) s = 0.6;                                                       // nur Zufall
     else if(uGlSrc==1) s = clamp(length(v)*uSpdK*uGlGain, 0., 1.);                    // Tempo
     else if(uGlSrc==2){ s = clamp(length(v)*uSpdK*uGlGain, 0., 1.); if(length(v) > 1e-6) phi = atan(v.y, v.x); }   // Strömung: kippt in Flussrichtung
     else if(uGlSrc==3) s = tanh(textureLod(uPres, uv, 0.).r*uPresK*uGlGain);          // Druck (Über- und Unterdruck kippen gegensinnig)
@@ -5968,11 +6073,13 @@ void main(){
     // Taumeln: jedes Element wackelt in seinem eigenen Takt – so blitzen immer wieder andere auf
     float wob = uGlSpin > 0. ? sin(6.2831853*(uTimeEl*uGlSpin*(0.6 + 0.8*r2) + r1)) : 0.;
     phi += wob*0.6;
-    float th = uGlTilt*(s + 0.35*wob*(uGlSrc==0 ? 1. : 0.5));
+    float th = uGlTilt*(s + 0.35*wob*(uGlSrc==0 && uSurf==0 ? 1. : 0.5));
     vec3 n = vec3(sin(th)*cos(phi), sin(th)*sin(phi), cos(th));
+    vTn = n;
     vec3 H = normalize(uSun + vec3(0., 0., 1.));         // Blick von vorn auf das Bild
+    if(uShade > 0.){ float l0 = max(dot(vec3(0., 0., 1.), uSun), 0.25); shd = mix(1., clamp(max(dot(n, uSun), 0.)/l0, 0.12, 1.8), uShade); }
     vGl = uGlint*pow(max(dot(n, H), 0.), uGlShin)*max(pmA(12, 1.), 0.);
-    if(uGlStar > 0.5 && vGl > 0.02){ vSc = mix(1., uGlSize, smoothstep(0.02, 0.4, vGl)); gl_PointSize = min(gl_PointSize*vSc, 256.); }
+    if((uGlStar > 0.5 || uGlGlow > 0.) && vGl > 0.02){ vSc = mix(1., uGlSize, smoothstep(0.02, 0.4, vGl)); gl_PointSize = min(gl_PointSize*vSc, 256.); }
   }
   { vec2 v = vec2(textureLod(uVel, uv - vec2(0.5*uVelTexel.x,0.), 0.).x, textureLod(uVel, uv - vec2(0.,0.5*uVelTexel.y), 0.).y);
     vRot = (uRotM==0 ? hh(k*3.17 + 1.3)*6.2831853 : uRotM==2 && length(v) > 1e-6 ? atan(v.y, v.x) : 0.) + pmA(6, 0.)*6.2831853; }
@@ -6011,16 +6118,26 @@ void main(){
   if(pmSet[7] > -1e8 || pmMul[7] != 1. || pmAdd[7] != 0.) c = textureLod(uGrad, vec2(clamp(pmA(7, 0.5), 0., 1.)*(255./256.)+0.5/256., 0.5), 0.).rgb*uColGain;
   c = pmColor(c*uBright);
 #endif
-  vCol = vec4(c, aMin);
+  vCol = vec4(c*shd, aMin);
 }`;
 const FS_EL = `
 precision highp float;
-uniform float uSig, uGlStar; uniform int uLook; uniform vec3 uSunCol;
-in vec2 vC; in vec4 vCol; in float vSig, vRot, vGl, vSc; out vec4 o;
+uniform float uSig, uGlStar, uGlGlow, uTiltVis; uniform int uLook; uniform vec3 uSunCol;
+in vec2 vC; in vec4 vCol; in float vSig, vRot, vGl, vSc; in vec3 vTn; out vec4 o;
+// geneigtes Element von vorn gesehen: quer zur Neigung bleibt es, entlang der Neigung wird es kürzer
+vec2 tiltQ(vec2 q){
+  float l = length(vTn.xy); if(uTiltVis <= 0. || l < 1e-4) return q;
+  vec2 u = vec2(vTn.x, -vTn.y)/l;                            // Punkt-Koordinaten laufen nach unten
+  return q + u*dot(q, u)*(mix(1., 1./max(vTn.z, 0.18), uTiltVis) - 1.);
+}
 // Glanzpunkt und (wahlweise) Lichtstern um das Element; p = Lage im (vergrößerten) Punkt, -0.5 … 0.5
 vec3 glintAt(vec2 p, float inside){
   if(vGl <= 0.) return vec3(0.);
   vec3 g = uSunCol*vGl*inside;
+  if(uGlGlow > 0.){                                       // Glow: weicher Schein um den Reflex, wächst mit der Helligkeit
+    float r2 = dot(p, p);
+    g += uSunCol*vGl*uGlGlow*(0.55*exp(-r2*110.) + 0.45*exp(-r2*22.))*(1. - smoothstep(0.1, 0.25, r2))*smoothstep(0.02, 0.3, vGl);
+  }
   if(uGlStar > 0.5){
     vec2 a = abs(p)*2.;                                   // Kreuz und schwächeres Diagonalkreuz, laufen zum Rand aus
     float cr = exp(-a.y*40.)*(1. - a.x) + exp(-a.x*40.)*(1. - a.y);
@@ -6043,14 +6160,15 @@ void main(){
   vec2 P0 = gl_PointCoord - 0.5, pc = P0*vSc + 0.5;      // vSc > 1: Punkt für den Lichtstern vergrößert, Element bleibt gleich groß
   float inb = step(abs(pc.x - 0.5), 0.5)*step(abs(pc.y - 0.5), 0.5);
   if(uLook >= 10){                              // Formen wie bei den Partikeln
-    vec2 q = pc - 0.5; if(vRot != 0.){ vec2 dir = vec2(cos(vRot), -sin(vRot)); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); }
+    vec2 q = tiltQ(pc - 0.5); if(vRot != 0.){ vec2 dir = vec2(cos(vRot), -sin(vRot)); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); }
     vec3 sh = inb > 0. ? shapeA(q, uLook - 10) : vec3(0.); float a2 = sh.x*vCol.a;
     o = vec4((vCol.rgb*sh.y + sh.z)*a2 + glintAt(P0, sh.x), a2); return;
   }
-  float d = length(pc - 0.5)*2.;
+  vec2 qt = tiltQ(pc - 0.5);
+  float d = length(qt)*2.;
   float a = uLook==2 ? exp(-d*d*4.)*(1.-d) : smoothstep(1., 0.6, d);
   if(uLook==3){                 // Blase: dünner Ring mit Lichtpunkt, innen fast durchsichtig
-    vec2 q = pc - 0.5;
+    vec2 q = qt;
     a = exp(-pow((d - 0.82)/0.09, 2.))*0.9 + 0.06*step(d, 0.8) + 0.8*exp(-dot(q - vec2(-0.17, -0.17), q - vec2(-0.17, -0.17))*260.);
     a *= step(d, 1.);
   }
@@ -6182,7 +6300,7 @@ function tex(name, t) {
 const f1 = (n, a) => gl.uniform1f(cur.u[n], a);
 const f2 = (n, a, b) => gl.uniform2f(cur.u[n], a, b);
 const i1 = (n, a) => gl.uniform1i(cur.u[n], a);
-const env = (n, e) => gl.uniform4f(cur.u[n], e.a, e.b, envZ(e), e.m || 0);
+const env = (n, e) => gl.uniform4f(cur.u[n], e.a, e.b, envZ(e), (e.m || 0) === 5 ? 1000 + e.c : e.m || 0);
 function col(n, hex) {
   const v = parseInt(hex.slice(1), 16);
   gl.uniform3f(cur.u[n], (v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255);
@@ -6421,7 +6539,8 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow', 'flowS', 'flowH']) free(R[k]);
+    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow', 'flowS', 'flowH', 'elH', 'elHbL', 'elHbT', 'elHbM']) free(R[k]);
+    R.elHt = null;
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
     for (const k in TPARK) TPARK[k].forEach(free); TPARK = {};
@@ -8633,6 +8752,23 @@ function blurField(dst) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, dst.w, dst.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
   use(P.elCrop); texUnit = 0; tex('uSrc', t); f2('uScale', dst.w / t.w, dst.h / t.h); f2('uDir', 0, 1 / t.h); draw(dst);
 }
+// Höhe des Fluids für die Dauerpartikel: Feld -> Landschaft (Gitter des Fluids), weichgezeichnet
+const EL_HSRC = ['none', 'pres', 'ink', 'heat', 'fire', 'speed', 'bright', 'depth'];
+function elSurface() {
+  const src = EL_HSRC.indexOf(params.elHSrc);
+  if (src <= 0) { R.elHt = null; return; }
+  const w = R.simW, h = R.simH;
+  if (!R.elH || R.elH.w !== w || R.elH.h !== h) { free(R.elH); R.elH = target(w, h); }
+  const pw = params.mPress && params.pressMode !== '0';
+  use(P.elHeight); i1('uSrc', src); f1('uGain', params.elHGain);
+  tex('uPres', pw ? R.wave.read : R.pres.read); f1('uPresK', pw ? 1.5 / (R.simH * R.simH) : 1.5 / R.simH);
+  tex('uDye', R.dye.read); tex('uHeatT', R.heat.read); tex('uFireT', R.fire ? R.fire.read : R.heat.read); tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH);
+  bindInput('uInSel', '0');
+  draw(R.elH);
+  const sig = params.elHSoft / 100 * h;
+  R.elHt = sig >= 0.6 ? softBlur('elHb', R.elH, sig) : R.elH;
+  if (blurStats.elHb) blurStats.elHb.used = sig >= 0.6;
+}
 function elStep(dt, now) {
   const n = EL.n, N = n * n;
   if (!R.el || R.el.w !== R.dyeW || R.el.h !== R.dyeH) { free(R.el); R.el = target(R.dyeW, R.dyeH); }
@@ -8647,6 +8783,7 @@ function elStep(dt, now) {
   const fRep = elField('elRep', 3 / rRep), fCoh = params.elCoh > 0 ? elField('elCohF', 3 / rCoh) : null;
   const space = params.elSizeBy === 'rnd' && params.elSize.hi > params.elSize.lo ? params.elSizeSpace : 0;
   if (params.elRep > 0 || params.elCoh > 0) { elSplat(fRep, EL.state.read, EL.n, false, space); if (fCoh) elSplat(fCoh, EL.state.read, EL.n, false, space); }
+  elSurface();
   if (!EL.v || EL.v.read.w !== n) {
     const mk = () => { const t = target(n, n); bindTarget(t); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return t; };
     EL.v = { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } };
@@ -8654,6 +8791,7 @@ function elStep(dt, now) {
   for (const pass of [0, 1]) {               // 0: Kräfte → geglättete Eigenbewegung, 1: Position
     use(P.elUpdate); tex('uState', EL.state.read); tex('uVel', R.vel.read); tex('uRepF', fRep); tex('uCohF', fCoh || fRep);
     tex('uVs', pass ? EL.v.read : EL.v.read); i1('uPass', pass);
+    tex('uHt', R.elHt || R.pres.read); f2('uHT', R.elHt ? 1 / R.elHt.w : 1, R.elHt ? 1 / R.elHt.h : 1); f1('uHSlide', R.elHt ? params.elHSlide : 0);
     bindInput('uMaskSel', maskSel('def'));
     f2('uVelTexel', 1 / R.simW, 1 / R.simH); f2('uRepT', 1 / fRep.w, 1 / fRep.h); f2('uCohT', fCoh ? 1 / fCoh.w : 1, fCoh ? 1 / fCoh.h : 1);
     f1('uDt', Math.min(dt, 1 / 20)); f1('uAsp', R.aspect); f1('uFollow', params.elFollow);
@@ -8679,7 +8817,9 @@ function elStep(dt, now) {
       f1('uGlint', p.elLook === 'drop' ? 0 : p.elGlint); i1('uGlSrc', ['rnd', 'speed', 'dir', 'pres', 'heat', 'curl', 'bright', 'ink'].indexOf(p.elGlSrc));
       f1('uGlTilt', p.elGlTilt * RAD); f1('uGlSpin', p.elGlSpin); f1('uGlShin', 2 ** (3 + p.elGlSharp * 8)); f1('uGlGain', p.elGlGain);
       f1('uGlStar', p.elGlStar ? 1 : 0); f1('uGlSize', p.elGlSize); gl.uniform3f(cur.u.uSun, sun.x, sun.y, sz); col('uSunCol', p.elGlCol);
-      tex('uPres', R.pres.read); tex('uHeatT', R.heat.read); tex('uCurlT', R.curl || R.pres.read); f1('uPresK', 1.5 / R.simH); }
+      tex('uPres', R.pres.read); tex('uHeatT', R.heat.read); tex('uCurlT', R.curl || R.pres.read); f1('uPresK', 1.5 / R.simH);
+      i1('uSurf', R.elHt ? 1 : 0); tex('uHt', R.elHt || R.pres.read); f2('uHTx', R.elHt ? 1 / R.elHt.w : 1, R.elHt ? 1 / R.elHt.h : 1);
+      f1('uHLift', R.elHt ? p.elHLift : 0); f1('uShade', p.elShade); f1('uTiltVis', p.elTiltVis); f1('uGlGlow', p.elGlint > 0 ? p.elGlGlow : 0); }
     i1('uSizeBy', ['rnd', 'pulse', 'speed', 'slow', 'bright', 'mask', 'center', 'y'].indexOf(params.elSizeBy)); f1('uPulse', params.elPulse); f1('uTimeEl', now % 1000);
   };
   if (look === 'drop') {
@@ -9619,7 +9759,7 @@ function step(now) {
     const k0 = Math.min(1, (now - morph.t0) / morph.T), k = k0 * k0 * (3 - 2 * k0);
     for (const [id, a, b] of morph.items) {
       setControl(id, typeof a === 'number' ? lerp(a, b, k)
-        : 'g' in a ? { a: lerp(a.a, b.a, k), b: lerp(a.b, b.b, k), g: lerp(a.g, b.g, k), m: k < 0.5 ? a.m || 0 : b.m || 0, i: lerp(a.i ?? 0.5, b.i ?? 0.5, k), o: lerp(a.o ?? 0.5, b.o ?? 0.5, k) }
+        : 'g' in a ? envMix(a, b, k)
         : 'lo' in a ? { lo: lerp(a.lo, b.lo, k), hi: lerp(a.hi, b.hi, k) }
         : { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), back: k < 0.5 ? a.back : b.back });
     }

@@ -123,6 +123,18 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Dauerpartikel auf der Oberfläche des Fluids (Karte „Dauerpartikel 3 · Verhalten“): „Höhe des Fluids aus“ macht ein
+  Feld zur Landschaft – Druck (wie eine Wasseroberfläche), Tinte, Wärme, Feuer, Tempo, Helligkeit des Videos oder Tiefe
+  der Kamera. Die Elemente reiten darauf: sie kippen mit dem Hang (sichtbar perspektivisch verkürzt, mit Licht und
+  Schatten), glitzern danach, werden oben etwas größer (leichte Perspektive) und rutschen auf Wunsch bergab oder bergauf
+  (Hangabtrieb). Stärke und Weichheit der Oberfläche einstellbar.
+- Glitzern mit Glow: je heller der Reflex, desto weiter der weiche Schein (HDR – wirkt auch mit dem Glühen der Ausgabe).
+- Richtungs-Felder (Sonne, Echo-Richtung, Startrichtung …) sind jetzt ein kleiner Kompass neben der Beschriftung.
+- Verläufe über die Lebenszeit: kein Vorwählen der Art mehr. Drei Punkte direkt im Bild ziehen – Start, Mitte (wann
+  und wie hoch) und Ende –; auf einer Strecke hoch/runter ziehen biegt sie (früh oder spät). Doppelklick = Standard.
+  Ältere Presets sehen genauso aus wie vorher; ein alter Verlauf wird erst beim Anfassen in Punkte umgewandelt.
+- Bereichs-Regler (von – bis): ein Griff in der Mitte verschiebt den ganzen Bereich; mit gedrückter Shift-Taste
+  erscheinen die beiden Enden und lassen sich einzeln ziehen. Alt = zehnmal feiner, Doppelklick = Standard.
 - Reiter überarbeitet: „Antrieb“ (wie die Bewegung aufs Fluid übertragen wird) steht jetzt im Reiter „Optical Flow“.
   „Steuerung“ heißt jetzt „Gesamt“ und steht vorn: Skalierer für alles (Zeit, Raum, Energie, Strömung, Zähigkeit,
   Turbulenz, Licht, Farbe, Menge, Dauer), Makros, Modulationen und MIDI. „Feuer & Wärme“ heißt kurz „Feuer“.
