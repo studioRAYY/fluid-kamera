@@ -45,7 +45,8 @@
   .row.wide { grid-column: 1 / -1; }
   .row label { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; color: #c3c8d0; }
   /* lange Bezeichnungen umbrechen statt abschneiden; Regler einer Zeile stehen trotzdem auf gleicher Höhe (unten bündig) */
-  .row label > span:first-child, .row label > .name { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; hyphens: auto; line-height: 1.25; }
+  .row label > span:first-child, .row label > .name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+  .row label.check { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
   .row:not(.wide):not(.pv) { display: flex; flex-direction: column; justify-content: flex-end; }
   .row select { max-width: 100%; text-overflow: ellipsis; }
   .row output { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -78,6 +79,7 @@
   button.primary:hover { background: #276099; }
   button.sign { padding: 0; width: 22px; line-height: 18px; font-weight: 700; }
   button.sign.on { background: #4a2f78; border-color: var(--crazy); color: #fff; }
+  button.sign.bip.on { background: #1f3a5c; border-color: var(--accent); color: #fff; }
   h2 .sub { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--dim); margin-left: 6px; }
   #tabs { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 2px; }
   #tabs button { padding: 2px 6px; font-size: 11.5px; letter-spacing: -0.01em; border-radius: 13px; background: transparent; border: 1px solid var(--line); color: var(--dim); position: relative; }
@@ -86,6 +88,17 @@
   #tabs button.live::after { content: ''; position: absolute; top: -2px; right: -2px; width: 6px; height: 6px; border-radius: 50%; background: #5fe08a; border: 1.5px solid var(--bg, #0d0f13); }
   #tabs button.on.live::after { background: #0b3d1e; }
   .tabOff { display: none !important; }
+  #sysBar { margin: 10px 0 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #12161d; display: flex; flex-direction: column; gap: 7px; }
+  #sysBar .sysChips { display: flex; flex-wrap: wrap; gap: 5px; }
+  #sysBar .sysChips button { padding: 4px 10px; border-radius: 14px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
+  #sysBar .sysChips button.on { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; }
+  #sysBar .sysChips button i { width: 7px; height: 7px; border-radius: 50%; background: #4a5263; flex: none; }
+  #sysBar .sysChips button i.live { background: #5fe08a; }
+  #sysBar .sysAct { display: flex; gap: 5px; align-items: center; }
+  #sysBar .sysAct select { flex: 1; min-width: 0; margin: 0; }
+  #sysBar .sysAct button { padding: 3px 8px; }
+  #sysBar .sysAct button.arm { background: #6b1f1f; border-color: #a33; color: #fff; }
+  #sysBar input.sysName { width: 150px; padding: 3px 8px; font-size: 12.5px; }
   #groups.flat summary { cursor: default; }
   #groups.flat summary::before { display: none; }
   #tabPre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 8px; font-size: 12px; color: var(--dim); }
@@ -206,7 +219,7 @@
   .stop input[type=color] { width: 30px; height: 20px; }
   .stop button { padding: 0 6px; line-height: 18px; }
   .env { margin-top: 4px; }
-  .env canvas.envcv { width: 100%; aspect-ratio: 520 / 150; display: block; border-radius: 6px; border: 1px solid var(--line); cursor: grab; touch-action: none; }
+  .env canvas.envcv { width: 100%; aspect-ratio: 520 / 104; display: block; border-radius: 6px; border: 1px solid var(--line); cursor: grab; touch-action: none; }
   .padbtn { display: block; margin: 6px auto 0; font-size: 12px; padding: 3px 8px; }
   .padbtn.back { background: #4a3413; border-color: #e0a04d; }
   canvas.quadprev { width: 100%; aspect-ratio: 16 / 9; display: block; margin-top: 6px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; }
@@ -391,7 +404,7 @@ const scaleName = L => (L < 1 ? Math.round(L * 100) + ' cm' : (L < 10 ? L.toFixe
 const INPUTS = [['def', 'wie bei der Kamera eingestellt'], ['0', 'Kamerabild komplett'], ['1', 'Maske × Kamerabild'], ['2', 'Nur die Maske'], ['3', 'Tiefenbild (nah = hell)'], ['4', 'Tiefenbild × Maske'], ['5', 'Kamerabild × Maske × Tiefe']];
 // Mischarten der Ebenen (Werte = Code im Shader). „Nur in ruhigen Bereichen“ gibt es nur für das Kamerabild.
 const BLENDS = [['0', 'Normal (deckend)'], ['1', 'Addieren (Licht)'], ['2', 'Aufhellen (Screen)'], ['3', 'Multiplizieren'], ['6', 'Ineinanderkopieren (Overlay)'],
-  ['7', 'Weiches Licht'], ['8', 'Nur Helleres (Maximum)'], ['9', 'Nur Dunkleres (Minimum)'], ['4', 'Differenz'], ['10', 'Schatten (dunkelt ab)']];
+  ['7', 'Weiches Licht'], ['8', 'Nur Helleres (Maximum)'], ['9', 'Nur Dunkleres (Minimum)'], ['4', 'Differenz'], ['11', 'Subtrahieren (zieht Licht ab)'], ['10', 'Schatten (dunkelt ab)']];
 // Mischpult: Kanäle (siehe „Mischpult“ weiter unten)
 const EXPO_SRC = [['Cam', 'Kamera', ''], ['Fluid', 'Fluid', 'mInk'], ['Part', 'Partikel', 'mPart'], ['El', 'Dauerpartikel', 'mEl'], ['Dl', 'Zeitversatz', 'mDelay']];
 var expoEl;     // ohne Startwert: wird beim Aufbau gesetzt
@@ -1070,7 +1083,9 @@ const GROUPS = [
   ], 'mRelief', false],
   '§Partikel (entstehen und vergehen)',
   ['Partikel 1 · Entstehung', false, [
-    S_('pCount', 'Anzahl', [['128', '16 000'], ['256', '65 000'], ['512', '262 000'], ['1024', '1 Million'], ['2048', '4 Millionen']], '256'),
+    R_('pSysAmt', 'Anteil dieses Systems', 0, 2, 0.01, 1),
+    S_('pSysBlend', 'Über die Systeme davor legen', [['add', 'Addieren (Licht)'], ['screen', 'Aufhellen (Screen)'], ['over', 'Überdecken (deckend)'], ['max', 'Hellstes bleibt'], ['sub', 'Subtrahieren (zieht Licht ab)']], 'add'),
+    { ...R_('pNum', 'Anzahl', 8, 22, 0.05, 16), show: v => fmtCount(Math.round(2 ** v)) },
     S_('pIn', 'Eingang (Helligkeit, Videofarbe)', INPUTS, 'def'),
     S_('pSrc', 'Entstehen bei', [['0', 'Helligkeit'], ['1', 'Bewegung (je schneller, desto mehr)'], ['2', 'Helligkeit und Bewegung'],
       ['3', 'Umriss der Person (ohne Maske: Kanten im Bild)'], ['4', 'Ganze Person (ohne Maske: helle Stellen)'],
@@ -1115,6 +1130,12 @@ const GROUPS = [
   ['Partikel 3 · Spuren', false, [
     R_('pTrail', 'Spuren (Länge)', 0, 6, 0.05, 0, ' s'),
     S_('pTrailMode', 'Art der Spur', [['0', 'Nachziehen (bleibt liegen, wo es war)'], ['1', 'Wandernd (Spur aus Partikeln, die weiterfließen)']], '0'),
+    R_('pTrailIn', 'Eingang: Stärke (wie viel jedes Bild in die Spur gibt)', 0, 4, 0.01, 1, '×'),
+    N_('pTrailLv', 'Eingang: Tonwerte (Schwarz – Weiß)', 0, 1, 0.005, 0, 1, '', 3),
+    R_('pTrailGam', 'Eingang: Gamma (über 1 = nur Helles zieht nach)', 0.2, 5, 0.01, 1),
+    S_('pTrailBl', 'Wie Neues auf die Spur kommt', [['auto', 'Wie die Partikel untereinander'], ['add', 'Addieren (Licht summiert sich)'], ['screen', 'Aufhellen (Screen)'],
+      ['max', 'Hellstes bleibt (keine Summe)'], ['over', 'Überdecken (Neues deckt Altes)'], ['sub', 'Subtrahieren (Neues löscht die Spur)']], 'auto'),
+    R_('pTrailHead', 'Partikel selbst zusätzlich voll zeigen (Kopf der Spur)', 0, 1, 0.01, 0),
     S_('pTrailDens', 'Dichte der wandernden Spur', [['4', '4 je Partikel'], ['8', '8'], ['16', '16'], ['32', '32']], '8'),
     R_('pTrailFollow', 'Spur folgt dem Fluid', 0, 3, 0.01, 1, '×', 2, true),
     R_('pTrailJit', 'Spur zerstreut sich', 0, 1, 0.01, 0.1),
@@ -1134,6 +1155,18 @@ const GROUPS = [
     R_('pZSpread', 'Tiefenstreuung', 0, 2, 0.01, 0),
     D_('pDir', 'Richtung', { x: 0, y: 0, back: false },
       v => (v.back ? 'nach hinten ' : 'nach vorn ') + Math.round(Math.sqrt(Math.max(0, 1 - v.x * v.x - v.y * v.y)) * 100) + ' %', true),
+    L_('Gewicht und Schwung: 0 = vom Fluid getragen wie ein Korken; mit Gewicht hat jedes Partikel eigenen Schwung, fliegt nach und bremst langsam'),
+    N_('pMass', 'Gewicht (Trägheit): wie lange der eigene Schwung hält', 0, 3, 0.01, 0, 0, ' s', 2),
+    R_('pPush', 'Kamerabewegung schiebt direkt an (ohne Umweg über das Fluid)', 0, 3, 0.01, 0, '×'),
+    S_('pStartV', 'Startschwung bei der Geburt', [['none', 'Keiner (startet mit der Umgebung)'], ['fluid', 'Strömung an der Stelle'],
+      ['cam', 'Bewegung des Emitters (Optical Flow an der Stelle)'], ['dir', 'Feste Richtung'], ['rnd', 'Zufällige Richtung'],
+      ['noise', 'Rauschfeld (Nachbarn fliegen ähnlich)'], ['out', 'Vom Emitter weg (Punkt/Linie, sonst von der Bildmitte)']], 'none'),
+    R_('pStartK', 'Startschwung: Anteil des übernommenen Tempos', 0, 6, 0.01, 1.5, '×'),
+    N_('pStartSpd', 'Startschwung: Tempo (von – bis)', 0, 4, 0.01, 0.3, 0.8, ' Bildh./s', 2),
+    D_('pStartDir', 'Startschwung: Richtung', { x: 0, y: 1 }, v => Math.round(Math.atan2(v.x, v.y) * 180 / Math.PI) + '°'),
+    R_('pStartSpread', 'Startschwung: Streuung (Winkel)', 0, 360, 1, 30, '°', 0),
+    R_('pGrav', 'Schwerkraft (+ fällt, − steigt)', -3, 3, 0.01, 0, ' Bildh./s²', 2),
+    R_('pDragQ', 'Luftwiderstand bei hohem Tempo (schnelle bremsen stärker)', 0, 5, 0.01, 0),
     E_('pEnvV', 'Flug-Tempo über die Lebenszeit', { a: 1, b: 1, g: 1 }),
     E_('pEnvF', 'Fluid-Folgen über die Lebenszeit', { a: 1, b: 1, g: 1 }),
     E_('pEnvJ', 'Unruhe über die Lebenszeit', { a: 1, b: 1, g: 1 }),
@@ -1173,6 +1206,7 @@ const GROUPS = [
   ], null, false, 'mPart'],
   ['Partikel 6 · Echo', false, [
     S_('echoMode', 'Art', [['0', 'Nachleuchten (fließend)'], ['1', 'Standbilder (Stroboskop)']], '0'),
+    R_('echoExp', 'Belichtung der Spuren (wie Licht: Abstufungen addieren sich, Dichtes läuft nach Weiß)', 0.05, 4, 0.01, 1, '×'),
     R_('echoDecay', 'Nachhall', 0.05, 10, 0.05, 1.5, ' s'),
     R_('echoEvery', 'Abstand der Standbilder', 0.03, 2, 0.01, 0.25, ' s'),
     S_('echoLine', 'Partikel zeichnen als', [['pts', 'Punkte (wie bisher, bei schneller Bewegung mit Lücken)'], ['line', 'Linien – gerade vom letzten zum neuen Punkt'],
@@ -1376,8 +1410,12 @@ const GROUPS = [
   ], 'mTime', false],
   ['Ebenen mischen', true, [
     C_('linMix', 'Licht linear mischen (Ebenen und Partikel überlagern sich wie echtes Licht – weicher, ohne harte Säume)', true),
-    S_('bgSrc', 'Hintergrund', [['own', 'Eigene Farbe'], ['harm', 'Harmonie: dunkle Grundfarbe']], 'own'),
+    S_('bgSrc', 'Hintergrund', [['own', 'Eigene Farbe'], ['harm', 'Harmonie: dunkle Grundfarbe'], ['grad', 'Farbverlauf, der langsam organisch wandert']], 'own'),
     K_('bgCol', 'Hintergrundfarbe', '#000000'),
+    G_('bgGrad', 'Hintergrund-Verlauf', [{ p: 0, c: '#04050b' }, { p: 0.35, c: '#120d2a' }, { p: 0.65, c: '#0a2230' }, { p: 1, c: '#2a0f22' }]),
+    R_('bgSpeed', 'Verlauf: Tempo des Wanderns (0 = still)', 0, 2, 0.01, 0.15),
+    R_('bgScale', 'Verlauf: Größe der Flächen', 0.2, 4, 0.01, 1, '×'),
+    R_('bgBright', 'Verlauf: Helligkeit', 0, 3, 0.01, 1, '×'),
     C_('mOrig', 'Kamerabild als Ebene', false),
     S_('origIn', 'Kamerabild: Eingang', INPUTS, 'def'),
     S_('camOrder', 'Kamerabild liegt', [['0', 'unter dem Fluid'], ['1', 'über dem Fluid'], ['2', 'ganz oben (über den Partikeln)']], '1'),
@@ -1655,7 +1693,11 @@ function adv(p, f) {
   if (p.advSep) return { mode: p[ADV_KEYS[f][0]] | 0, k: p[ADV_KEYS[f][1]] };
   return { mode: p.advMode | 0, k: p.advK };
 }
-function migrateSmall(st) { return migrateTilt(migrateFlowCut(migrateAdv(migrateSmall0(st)))); }
+function migrateSmall(st) { return migrateCount(migrateTilt(migrateFlowCut(migrateAdv(migrateSmall0(st))))); }
+function migrateCount(st) {
+  if ('pCount' in st && !('pNum' in st)) { const n = +st.pCount || 256; st = { ...st, pNum: 2 * Math.log2(n) }; delete st.pCount; }
+  return st;
+}
 function migrateTilt(st) {
   if (!('elTiltVis' in st) && +st.elGlint > 0) st = { ...st, elTiltVis: 0, elShade: 0, elGlGlow: 0 };
   return st;
@@ -1924,6 +1966,7 @@ function repStops(stops, n, mir) {
   return out;
 }
 function rebuildGradTex() {           // beide Gradienten: Tinte und Partikel (eigener Verlauf oder aus der Farbharmonie)
+  if (typeof SYS !== 'undefined' && !SYS.inRun) SYS.gradGen++;
   const R2 = (st, id) => repStops(st, params[id + 'Rep'], params[id + 'Mir']);
   const ink = R2(params.gradPal && params.gradPal !== 'own' ? harmStops(params.gradPal) : params.grad, 'grad');
   const part = params.pGradSrc && params.pGradSrc[0] === 'h' ? R2(harmStops(params.pGradSrc), 'pGrad') : params.pGradSrc === '0' ? ink : R2(params.pGrad, 'pGrad');
@@ -1934,10 +1977,10 @@ function rebuildGradTex() {           // beide Gradienten: Tinte und Partikel (e
   const tg = R2(params.tPal && params.tPal !== 'own' ? harmStops(params.tPal) : params.tGrad, 'tGrad');
   const elg = R2(params.elGradSrc && params.elGradSrc[0] === 'h' ? harmStops(params.elGradSrc) : params.elGrad, 'elGrad');
   const svg = R2(params.svGrad, 'svGrad'), fg = params.fireGrad;
-  for (const id of ['grad', 'grad2', 'pGrad', 'pGrad2', 'elGrad', 'tGrad', 'svGrad', 'fireGrad']) {      // Balken zeigen den fertigen Verlauf
+  for (const id of ['grad', 'grad2', 'pGrad', 'pGrad2', 'elGrad', 'tGrad', 'svGrad', 'fireGrad', 'bgGrad']) {      // Balken zeigen den fertigen Verlauf
     const c = controls[id]; if (c && c.bar && params[id]) c.bar.style.background = gradCSS(R2(params[id], id));
   }
-  for (const [stops, t] of [[ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex], [elg, typeof elGradTex === 'undefined' ? null : elGradTex], [svg, typeof svGradTex === 'undefined' ? null : svGradTex],
+  for (const [stops, t] of [[params.bgGrad, bgGradTex], [ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex], [elg, typeof elGradTex === 'undefined' ? null : elGradTex], [svg, typeof svGradTex === 'undefined' ? null : svGradTex],
     [fg, typeof fireGradTex === 'undefined' ? null : fireGradTex]]) {
     if (!stops || !t) continue;
     // 1024 Farben (fein genug für viele Wiederholungen), in OKLab gemischt, als 16-Bit-Gleitkomma (keine 8-Bit-Stufen)
@@ -2030,7 +2073,7 @@ function readControl0(c) {
   c.out.textContent = c.show ? c.show(params[c.id]) : params[c.id].toFixed(c.digits) + c.unit;
   const span = c.max - c.min, v = +el.value;
   el.style.setProperty('--p', ((v - c.min) / span * 100) + '%');
-  c.row.classList.toggle('crazy', c.sign < 0 || (c.crazy !== undefined && v > c.crazy));
+  c.row.classList.toggle('crazy', (c.sign < 0 && !c.bip) || (c.crazy !== undefined && v > c.crazy));
   if (c.signBtn) { c.signBtn.textContent = c.sign < 0 ? '−' : '+'; c.signBtn.classList.toggle('on', c.sign < 0); }
 }
 function setControl(id, v) { setControl0(id, v); if (typeof MOD !== 'undefined' && id in MOD.base) MOD.base[id] = clone(params[id]); }
@@ -2272,6 +2315,19 @@ function buildPad(c, row) {
 }
 
 // Verlauf über die Lebenszeit: Startwert, Endwert und Kurve (Gamma 1 = linear, > 1 = Änderung erst spät, < 1 = früh)
+const SHORT_LABEL = {"pvAuto": "Vorschau beim Öffnen", "bandLupe": "Stufen-Lupe (dunkel ×16)", "scSpace": "Raum (Größe)", "scEnergy": "Energie (Anstöße)", "scFlow": "Strömung (Mittragen)", "scVisc": "Zähigkeit", "scTurb": "Turbulenz", "scLight": "Licht", "scLife": "Dauer", "testTex": "Testbild: Struktur", "rsPreset": "Tiefe: Voreinstellung", "dropLvlSat": "Lautstärke färbt mit", "dropCamIn": "Tropfen als Kamerabild", "sndGap": "Abstand der Schläge", "sndSize": "Laut → größere Tropfen", "sndPush": "Laut → stärkerer Stoß", "flowSilThr": "Silhouette: Schwelle", "flowLevels": "Flow-Eingang: Tonwerte", "flowInG": "Flow-Eingang: Mitten", "flowNorm": "Helligkeit ausgleichen", "flowGate": "Feine Stufen nur sicher", "flowFill": "Lücken füllen", "flowFillOut": "Grobe Stufen nutzen", "flowHold": "Nachhalten", "flowHist": "Verteilung des Tempos", "flowVecN": "Pfeile: Anzahl", "forceMode": "Übertragung aufs Feld", "velCap": "Tempo-Grenze", "advSep": "Felder einzeln", "velAdvMode": "Art (Geschwindigkeit)", "viscLaw": "Zähigkeit nach Tempo", "heatLevels": "Heizen: Tonwerte", "motionLevels": "Bewegung: Schwelle", "fireLevels": "Form: Tonwerte", "fireMotLevels": "Bewegung: Schwelle", "fireSpark": "Zünden", "fireFuelFade": "Brennstoff verfliegt", "spkGain": "Funken: Empfindlichkeit", "spkVel": "Startrichtung aus", "spkVelK": "Start: Anteil Tempo", "spkNoiseS": "Start: Rauschgröße", "spkKick": "Start: Streuung", "spkEjCone": "Wurf: Fächer", "spkVar": "Unterschiede", "spkKeep": "Grundrichtung halten", "spkTail": "Spur: Nachleuchten", "fireK1": "Temperatur der Flamme", "fireStretch": "Zungen: Länge", "fireDetLife": "Zungen: erneuern alle", "fireShine": "Feuerschein", "magFlOrbit": "Fluid: umströmen", "magFlCurl": "Fluid: ablenken", "magPAttr": "Partikel: anziehen", "magPCurl": "Partikel: Bahnen krümmen", "magPMut": "Untereinander: anziehen", "magPCharge": "Umgekehrte Ladung", "magPDamp": "Reibung", "magPEnv": "Wirkung · Lebenszeit", "compCap": "Verdichten: Lichter weich", "inkSat": "Sättigung nach Dichte", "grad2Src": "2. Verlauf nach", "grad2Gain": "2. Richtung: Stärke", "grad3Gain": "3. Richtung: Stärke", "pSysBlend": "Mischen mit davor", "pSrcGain": "Empfindlichkeit", "pOpac": "Deckkraft je Partikel", "pMix": "Überlagerung untereinander", "pEnvA": "Helligkeit · Lebenszeit", "pSpdStretch": "Streckung nach Tempo", "pEnvSt": "Streckung · Lebenszeit", "pTrailBl": "Überlagerung der Spur", "pTrailHead": "Kopf der Spur", "pSpace": "Partikel im Raum", "pMass": "Gewicht (Trägheit)", "pPush": "Kamera schiebt an", "pStartV": "Startschwung", "pStartK": "Startschwung: Anteil", "pDragQ": "Luftwiderstand", "pEnvV": "Flug-Tempo · Lebenszeit", "pEnvF": "Fluid-Folgen · Lebenszeit", "pEnvAt": "Sog · Lebenszeit", "pEnvHold": "Startfarbe → Ortsfarbe · Lebenszeit", "pEnvH": "Farbton · Lebenszeit", "pEnvSat": "Sättigung · Lebenszeit", "pEnvS": "Größe · Lebenszeit", "pGrad2Src": "2. Verlauf nach", "pGrad2Gain": "2. Richtung: Stärke", "pGrad2": "2. Partikel-Gradient", "echoLineQ": "Linien: Zwischenpunkte", "pBrEnd": "Ast endet bei Teilung", "pBrProb": "Ast-Wahrscheinlichkeit", "pBrAngle": "Winkel", "pTempRate": "Wärme aufnehmen", "pTempGain": "Leuchtkraft (Wärme)", "elSizeSpace": "Größere: mehr Platz", "elMix": "Überlagerung untereinander", "elOpac": "Deckkraft je Element", "elCohR": "Zusammenhalt: Reichweite", "elTear": "Strömung reißt", "elHome": "Zurück an den Platz", "elCalm": "Ruhe (gegen Flimmern)", "elShade": "Licht und Schatten", "expoIn": "Eingang", "dlIn": "Eingang", "expoTone": "Lichter weich", "dlStep": "Abstand der Kopien", "dlNow": "Aktuelles Bild zeigen", "dlRes": "Auflösung", "tFade": "Alte Schichten verblassen", "bgSpeed": "Verlauf: Tempo", "origDisp": "Kamerabild verzerren", "fluidClear": "Dunkles durchsichtig", "instMap": "Bild verteilen", "instPitch": "LED-Wand: Pixel", "outP3K": "P3: Farben dehnen", "outPix": "LED-Raster", "outPixN": "LED-Raster: Pixel", "hdrMix": "HDR-Mischung", "lutGrad": "Verlaufs-Map: Gradient", "lutGradKeep": "Originalfarben", "blurQ": "Weichzeichnen: Qualität", "bufHi": "16 Bit speichern", "advMaxB": "Mittragen: max. Schritte", "advMaxF": "Vorwärts: max. Durchgänge", "diffMax": "Zerfließen: max. Durchgänge", "blurMax": "Weichzeichnen: max.", "waveMax": "Wellen: max. Schritte", "pTrailIn": "Spur-Eingang: Stärke", "pTrailLv": "Spur-Eingang: Tonwerte", "pTrailGam": "Spur-Eingang: Gamma", "elGlGlow": "Glitzern: Glow", "elTiltVis": "Neigung sichtbar", "elHSlide": "Hangabtrieb", "elHLift": "Höhe hebt an", "elGlSrc": "Neigung nach", "elGlSize": "Stern/Glow: Größe", "elGlSharp": "Reflex: Schärfe", "pSysAmt": "Anteil des Systems", "pEnvJ": "Unruhe · Lebenszeit", "elGlTilt": "Neigung: max. Winkel", "elGlSpin": "Taumeln"};
+// Bezeichnungen kompakt: eine Zeile; Erklärungen in Klammern (und lange Namen) wandern in den Tooltip
+function compactLabels() {
+  const strip = t => { let x = t.replace(/\s*\([^()]*\)/g, '').trim(); const y = x.replace(/\s+–\s+[^–]*$/, ''); return y.length >= 8 ? y : x; };
+  for (const id in controls) {
+    const c = controls[id]; if (!c.row || typeof c.label !== 'string') continue;
+    const short = SHORT_LABEL[id] || strip(c.label); if (short === c.label) continue;
+    const nm = c.row.querySelector('label .name') || c.row.querySelector('label > span:first-child');
+    if (nm && nm.textContent === c.label) { nm.textContent = short; nm.title = c.label; continue; }
+    const lab = c.row.querySelector('label.check');
+    if (lab) for (const n of lab.childNodes) if (n.nodeType === 3 && n.textContent === c.label) { n.textContent = short; lab.title = c.label; }
+  }
+}
 // Shift gedrückt: bei allen Bereichs-Reglern die beiden Enden zeigen (dann einzeln ziehen)
 addEventListener('keydown', e => { if (e.key === 'Shift') { document.body.classList.add('shiftDown'); document.querySelectorAll('.dual').forEach(d => d.classList.add('ends')); } });
 addEventListener('keyup', e => { if (e.key === 'Shift') { document.body.classList.remove('shiftDown'); document.querySelectorAll('.dual').forEach(d => d.classList.remove('ends')); } });
@@ -2373,7 +2429,7 @@ function buildEnv(c, row) {
   const label = document.createElement('label'); const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = c.label;
   const out = document.createElement('output'); label.append(nm, out);
   const box = document.createElement('div'); box.className = 'env';
-  const W = 520, H = 150, L = 14, Rr = W - 14, T = 12, B = H - 14;
+  const W = 520, H = 104, L = 14, Rr = W - 14, T = 10, B = H - 11;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'envcv'; box.appendChild(cv);
   cv.title = 'Punkte ziehen: Start, Mitte (wann und wie hoch), Ende. Auf einer Strecke hoch/runter ziehen: biegen. Doppelklick: Standard.';
   const cx = cv.getContext('2d');
@@ -2512,6 +2568,12 @@ function tabFromPreset(k, v) {
   const name = v.slice(2), src = v[0] === 'u' ? userPresets[name] : BUILTIN[name];
   if (!src) return;
   const from = migrateSmall(migrate(clone(src))), cur = getState(), ids = tabIds(k);
+  if (k === 'part' && SYS.cur > 0) {               // gewähltes System (nicht System 1): direkt über die Regler
+    const live = sysSnap(); tabUndo[k] = live;
+    const v = {}; for (const id of sysKeys()) v[id] = id in from ? from[id] : controls[id].def;
+    sysApplyVals(v); presetDirty = true; showPreset(); tabBarSync(); saveLast();
+    statusEl.textContent = `„${sysName(SYS.cur)}“: Partikel-Einstellungen aus „${name}“ übernommen.`; return;
+  }
   tabUndo[k] = Object.fromEntries(ids.map(id => [id, clone(cur[id])]));
   let n = 0;
   for (const id of ids) { const to = id in from ? from[id] : controls[id].def;
@@ -2523,6 +2585,7 @@ function tabFromPreset(k, v) {
 }
 function tabUndoApply(k) {
   const u = tabUndo[k]; if (!u) return;
+  if (k === 'part' && SYS.cur > 0) { sysApplyVals(u); delete tabUndo[k]; presetDirty = true; showPreset(); tabBarSync(); saveLast(); return; }
   const cur = getState(); for (const id in u) cur[id] = clone(u[id]);
   applyState(cur, +$('morph').value); delete tabUndo[k];
   presetDirty = true; showPreset(); tabBarSync();
@@ -2644,13 +2707,14 @@ function buildUI() {
       if (c.type === 'quad') { row.classList.add('wide'); buildQuad(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'surf') { row.classList.add('wide'); buildSurf(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'range') {
+        if (c.min < 0 && c.max > 0 && !c.neg) { c.bip = true; c.neg = true; c.max = Math.max(-c.min, c.max); c.min = 0; }   // − … +: Betrag + Vorzeichen-Knopf
         el = document.createElement('input'); el.type = 'range'; el.min = c.min; el.max = c.max; el.step = c.step; el.value = Math.abs(c.def);
         c.sign = c.def < 0 ? -1 : 1; c.crazy = CRAZY[c.id];
         if (c.crazy !== undefined) el.style.setProperty('--c', ((c.crazy - c.min) / (c.max - c.min) * 100) + '%');
         c.out = document.createElement('output');
         const right = document.createElement('span'); right.className = 'right'; right.append(c.out);
         if (c.neg) {
-          c.signBtn = document.createElement('button'); c.signBtn.className = 'sign'; c.signBtn.title = 'Vorzeichen umkehren (lila = unphysikalisch)';
+          c.signBtn = document.createElement('button'); c.signBtn.className = 'sign' + (c.bip ? ' bip' : ''); c.signBtn.title = c.bip ? 'Vorzeichen umkehren (− / +)' : 'Vorzeichen umkehren (lila = unphysikalisch)';
           c.signBtn.onclick = () => { c.sign = -c.sign; readControl(c); onChange(c.id); };
           right.append(c.signBtn);
         }
@@ -2762,8 +2826,14 @@ const RELEVANT = {
   ...Object.fromEntries(['elGlSrc', 'elGlGain'].map(k => [k, p => p.elLook !== 'drop' && p.elGlint > 0 && p.elHSrc === 'none'])),
   ...Object.fromEntries(['elGlTilt', 'elGlSpin', 'elTiltVis', 'elShade'].map(k => [k, p => p.elLook !== 'drop' && (p.elGlint > 0 || p.elHSrc !== 'none')])),
   ...Object.fromEntries(['elHGain', 'elHSoft', 'elHSlide', 'elHLift'].map(k => [k, p => p.elHSrc !== 'none'])),
+  pSysBlend: () => typeof SYS !== 'undefined' && SYS.cur > 0,
+  pStartV: p => p.pMass.hi > 0, pGrav: p => p.pMass.hi > 0, pDragQ: p => p.pMass.hi > 0,
+  pStartK: p => p.pMass.hi > 0 && (p.pStartV === 'fluid' || p.pStartV === 'cam'),
+  pStartSpd: p => p.pMass.hi > 0 && ['dir', 'rnd', 'noise', 'out'].includes(p.pStartV),
+  pStartDir: p => p.pMass.hi > 0 && p.pStartV === 'dir', pStartSpread: p => p.pMass.hi > 0 && p.pStartV !== 'none',
   elGlSize: p => p.elLook !== 'drop' && p.elGlint > 0 && (p.elGlStar || p.elGlGlow > 0),
   bgCol: p => p.bgSrc === 'own',
+  ...Object.fromEntries(['bgGrad', 'bgSpeed', 'bgScale', 'bgBright'].map(k => [k, p => p.bgSrc === 'grad'])),
   origIn: p => p.mOrig, camOrder: p => p.mOrig, origAmt: p => p.mOrig, origMode: p => p.mOrig, origDisp: p => p.mOrig,
   fluidAmt: p => p.mInk, fluidBlend: p => p.mInk, fluidClear: p => p.mInk,
   expoAmt: p => p.mExpo,
@@ -2790,6 +2860,7 @@ const RELEVANT = {
   pTrailDens: p => p.pTrail > 0 && p.pTrailMode === '1', pTrailFollow: p => p.pTrail > 0 && p.pTrailMode === '1',
   pTrailJit: p => p.pTrail > 0 && p.pTrailMode === '1', pTrailSize: p => p.pTrail > 0 && p.pTrailMode === '1',
   pTrailAlpha: p => p.pTrail > 0 && p.pTrailMode === '1',
+  ...Object.fromEntries(['pTrailIn', 'pTrailLv', 'pTrailGam', 'pTrailBl', 'pTrailHead'].map(k => [k, p => p.pTrail > 0 && p.pTrailMode !== '1'])),
   pSpaceSpd: p => p.pSpace, pFog: p => p.pSpace,
   pSpdRef: p => p.pSpdSize !== 0 || p.pSpdBright !== 0 || p.pSpdStretch > 0,
   viscN: p => p.viscLaw !== '0',
@@ -2818,13 +2889,14 @@ function getState(withSetup = false) {
   const o = {};
   for (const id in controls) if (withSetup ? id !== 'view' : !SETUP.has(id)) o[id] = clone(typeof MOD !== 'undefined' && id in MOD.base ? MOD.base[id] : params[id]);
   for (const k of ['mods', 'pmods', 'emods']) if (o[k]) o[k] = o[k].map(m => { const x = { ...m }; delete x._meter; delete x._cv; delete x._draw; delete x.open; return x; });
-  return o;
+  return sysToState(o);
 }
 let morph = null;      // laufende Überblendung zwischen zwei Einstellungen
 const lerp = (a, b, k) => a + (b - a) * k;
 function applyState(state, seconds = 0, withSetup = false) {
   state = migrateSmall(migrate(state));
-  const before = { simRes: params.simRes, dyeRes: params.dyeRes, flowRes: params.flowRes, pCount: params.pCount, mPart: params.mPart };
+  sysFromStateBefore();
+  const before = { simRes: params.simRes, dyeRes: params.dyeRes, flowRes: params.flowRes, pCount: ptSide(), mPart: params.mPart };
   morph = null;
   expoClear = true;          // neues Preset: Belichtung beginnt neu
   const items = [];
@@ -2839,8 +2911,9 @@ function applyState(state, seconds = 0, withSetup = false) {
   if (items.length) morph = { t0: performance.now() / 1000, T: seconds, items };
   updateRelevance();
   if (R && (before.simRes !== params.simRes || before.dyeRes !== params.dyeRes || before.flowRes !== params.flowRes)) alloc();
-  if (R && (before.pCount !== params.pCount || before.mPart !== params.mPart)) allocParticles();
+  if (R && (before.pCount !== ptSide() || before.mPart !== params.mPart)) allocParticles();
   if (R && (before.elCount !== params.elCount || before.mEl !== params.mEl)) allocEl();
+  sysFromStateAfter(state);
   onKeyMode();
   rsSync();
   if (R) { updatePalette(); rebuildGradTex(); }
@@ -2874,6 +2947,7 @@ function onChange(id) {
   if (booted && !SETUP.has(id) && !presetDirty && controls[id] && controls[id].type !== 'button') { presetDirty = true; showPreset(); }
   if (!flowApplying && FLOW_KEYS.includes(id) && $('flowPreSel') && $('flowPreSel').value) flowPresetList('');   // von Hand verstellt: „aktuelle Einstellung“
   morph = null;
+  if (id === 'mPart' && typeof sysBar === 'function' && $('sysBar')) sysBar();
   updateRelevance();
   if (['expoCam', 'expoFluid', 'expoPart', 'expoEl', 'expoDl', 'expoIn', 'mExpo'].includes(id)) expoClear = true;
   if (['dlSrc', 'dlIn', 'dlMode', 'dlRes', 'mDelay'].includes(id)) dlClear = true;   // neue Quelle: neu belichten
@@ -2886,7 +2960,7 @@ function onChange(id) {
   if (id === 'mSndViz' && params.mSndViz && !AU.on) { AU.tried = true; startAudio(true); }
   if (['mTime', 'tLayers', 'tRes', 'tSrc', 'tIn', 'tDir'].includes(id)) timeClear = true;
   if (id === 'simRes' || id === 'dyeRes' || id === 'flowRes') alloc();
-  if (id === 'pCount' || id === 'mPart') allocParticles();
+  if (id === 'mPart' || (id === 'pNum' && (!PT || PT.n !== ptSide()))) allocParticles();
   if (id === 'elCount' || id === 'mEl') allocEl();
   if (id === 'elInit') elInitPending = true;
   if (id === 'elKind') elApplyKind(params.elKind);
@@ -3158,7 +3232,12 @@ void main(){ vUv = aPos*0.5+0.5; gl_Position = vec4(aPos,0.,1.); }`;
 
 const HEAD = `#version 300 es
 precision highp float; precision highp sampler2D;
-in vec2 vUv; out vec4 o;
+in vec2 vUv;
+#ifdef MRT2
+layout(location = 0) out vec4 o; layout(location = 1) out vec4 o1;
+#else
+out vec4 o;
+#endif
 // Letzter Schritt vor dem Bildschirm (nur wo uFinal = 1): Farbraum (sRGB oder Display P3), feines Rauschen gegen
 // 8-Bit-Stufen, wahlweise die Stufen-Lupe (zeigt, was im Dunkeln wirklich ankommt, 16-fach verstärkt)
 uniform int uFinal, uOutP3, uLupe; uniform float uP3K;
@@ -4934,6 +5013,9 @@ uniform float uBrKickT;
 ${BR_GLSL}
 uniform float uDt, uThr, uEmit, uEmitG, uAspect, uAttract, uOrbit, uAttR, uMagOn; uniform vec2 uLifeR, uFollowR, uJitterR, uDriftR, uDirV; uniform vec4 uEnvV, uEnvF, uEnvJ, uEnvAt;
 uniform sampler2D uMV; uniform float uKeyedP;
+// Bewegungsmodell: Trägheit (Zeit, bis der eigene Schwung an die Umgebung angeglichen ist), Anschieben durch die Kamera,
+// Startschwung bei der Geburt, Schwerkraft, Luftwiderstand bei hohem Tempo
+uniform sampler2D uVelS; uniform vec2 uMassR, uStartR, uStartDir, uGravV, uEmC; uniform float uPush, uInvDtCam, uStartK, uSpread, uDragQ, uTimeP; uniform int uStartM, uCount;
 ${ENV_GLSL}
 ${PMA_GLSL}
 const vec3 LUM = vec3(0.299,0.587,0.114);
@@ -4953,9 +5035,13 @@ vec3 hash3(vec3 p){
 }
 void main(){
   vec4 s = texelFetch(uState, ivec2(gl_FragCoord.xy), 0);
+#ifdef MRT2
+  o1 = vec4(0.);
+#endif
   vec2 pos = s.xy; float age = s.z + uDt, life = s.w;
   bool dead = age>=life || pos.x<0. || pos.x>1. || pos.y<0. || pos.y>1.;
   int W = textureSize(uState, 0).x, idx = slotOf(ivec2(gl_FragCoord.xy), W), node = uBranch==1 ? idx % uT : 0;
+  if(uCount > 0 && idx >= uCount){ o = vec4(-1., -1., 1., 0.); return; }      // Anzahl frei: übrige Plätze bleiben leer
   vec4 ax = uBranch==1 ? texelFetch(uAux, ivec2(gl_FragCoord.xy), 0) : vec4(0.);
   // Blitz: ein Ast, der Kinder hat, endet dort, wo er sich teilt
   if(!dead && uBranch==1 && uBrEnd==1 && 2*node + 1 < uT && ax.z > 0. && s.z + uDt >= splitAt(ax.z, idx)*life) dead = true;
@@ -4972,16 +5058,33 @@ void main(){
     float tl = clamp(age/max(life,1e-3), 0., 1.);
     float id = floor(gl_FragCoord.x) + floor(gl_FragCoord.y)*float(textureSize(uState,0).x);
     pmRun(ivec2(gl_FragCoord.xy));                  // Plätze: Folgen, Unruhe, Steigen, Seitwärts
-    pos += velCub(uVel, pos, uInvSim)*uInvSim*uDt*spanP(uFollowR, id, 1.)*envAt(uEnvF, tl)*pmA(8, 1.);
-    pos += uDirV*spanP(uDriftR, id, 2.)*vec2(1./uAspect,1.)*uDt*envAt(uEnvV, tl);      // Flug in der Bildebene; die Tiefe kommt beim Zeichnen dazu
-    pos += (r.xy-0.5)*vec2(1./uAspect,1.)*max(pmA(9, spanP(uJitterR, id, 3.)*envAt(uEnvJ, tl)), 0.)*0.04*sqrt(uDt*60.);
-    pos += vec2(pmA(11, 0.)/uAspect, pmA(10, 0.))*uDt;
-    pos += uTBuoy*vec2(1./uAspect,1.)*texelFetch(uTemp, ivec2(gl_FragCoord.xy), 0).r*uDt;   // warm steigt, kalt sinkt
-    if(uMagOn > 0.5) pos += texelFetch(uMV, ivec2(gl_FragCoord.xy), 0).xy*vec2(1./uAspect,1.)*uDt;  // Magnetismus: eigene Bewegung
+    // u: wohin die Umgebung das Partikel gerade trägt (Bild-Koordinaten je Sekunde)
+    vec2 u = velCub(uVel, pos, uInvSim)*uInvSim*spanP(uFollowR, id, 1.)*envAt(uEnvF, tl)*pmA(8, 1.);
+    u += uDirV*spanP(uDriftR, id, 2.)*vec2(1./uAspect,1.)*envAt(uEnvV, tl);      // Flug in der Bildebene; die Tiefe kommt beim Zeichnen dazu
+    u += vec2(pmA(11, 0.)/uAspect, pmA(10, 0.));
+    u += uTBuoy*vec2(1./uAspect,1.)*texelFetch(uTemp, ivec2(gl_FragCoord.xy), 0).r;   // warm steigt, kalt sinkt
+    if(uMagOn > 0.5) u += texelFetch(uMV, ivec2(gl_FragCoord.xy), 0).xy*vec2(1./uAspect,1.);  // Magnetismus: eigene Bewegung
     if(uAttract != 0. || uOrbit != 0.){            // Sog zur Person und Kreisen um sie herum (Bildhöhen pro Sekunde)
       vec2 g = towardBody(pos);
-      pos += (g*uAttract + vec2(-g.y, g.x)*uOrbit)*vec2(1./uAspect,1.)*uDt*0.35*envAt(uEnvAt, tl);
+      u += (g*uAttract + vec2(-g.y, g.x)*uOrbit)*vec2(1./uAspect,1.)*0.35*envAt(uEnvAt, tl);
     }
+    if(uPush != 0.) u += texture(uFlow, pos).xy*uInvDtCam*uPush;                   // die Kamerabewegung schiebt direkt an
+    vec2 jit = (r.xy-0.5)*vec2(1./uAspect,1.)*max(pmA(9, spanP(uJitterR, id, 3.)*envAt(uEnvJ, tl)), 0.)*0.04*sqrt(uDt*60.);
+#ifdef MRT2
+    // Gewicht: der eigene Schwung gleicht sich in tau Sekunden an u an (schwere fliegen nach, schießen über Kurven hinaus)
+    float tau = spanP(uMassR, id, 5.);
+    vec2 v = texelFetch(uVelS, ivec2(gl_FragCoord.xy), 0).xy;
+    if(tau > 1e-3){
+      float e = exp(-uDt/tau);
+      vec2 rel = v - u;
+      if(uDragQ > 0.) rel /= 1. + uDragQ*length(rel*vec2(uAspect, 1.))*uDt/tau;          // Luftwiderstand wächst mit dem Tempo
+      v = u + rel*e + uGravV*vec2(1./uAspect, 1.)*tau*(1. - e);                           // Schwerkraft: Grenztempo = g · tau
+    } else v = u;
+    o1 = vec4(v, 0., 0.);
+    pos += v*uDt + jit;
+#else
+    pos += u*uDt + jit;
+#endif
   } else {
     pos = vec2(-1.); life = 0.; age = 1.;
     for(int k=0;k<4;k++){
@@ -5026,6 +5129,21 @@ void main(){
         pos = r.xy; age = 0.;
         vec3 hr = hash3(r + 1.7);
         life = max(0.02, clamp(0.5*(uLifeR.x + uLifeR.y) + sqrt(-2.*log(max(hr.x, 1e-6)))*cos(6.2831853*hr.y)*(uLifeR.y - uLifeR.x)*0.25, uLifeR.x, uLifeR.y));
+#ifdef MRT2
+        {   // Startschwung: das neue Partikel fliegt mit der Umgebung los, dazu ein eigener Anstoß
+          vec3 sr = hash3(r + 4.3);
+          vec2 ue = velCub(uVel, r.xy, uInvSim)*uInvSim*0.5*(uFollowR.x + uFollowR.y) + texture(uFlow, r.xy).xy*uInvDtCam*uPush;
+          vec2 d = vec2(0.); float sp = mix(uStartR.x, uStartR.y, sr.x);
+          if(uStartM == 1) d = velLin(uVel, r.xy, uInvSim)*uInvSim*vec2(uAspect, 1.)*uStartK;          // Strömung (Bildhöhen/s)
+          else if(uStartM == 2) d = fl.xy*uInvDtCam*vec2(uAspect, 1.)*uStartK;                        // Bewegung des Emitters (Optical Flow)
+          else if(uStartM == 3) d = uStartDir*sp;                                                         // feste Richtung
+          else if(uStartM == 4){ float a = sr.y*6.2831853; d = vec2(cos(a), sin(a))*sp; }                 // Zufall
+          else if(uStartM == 5){ float a = snoise(vec3(r.xy*vec2(uAspect, 1.)*2.5, uTimeP*0.15))*6.2831853; d = vec2(cos(a), sin(a))*sp; }   // Rauschfeld
+          else if(uStartM == 6){ vec2 q = (r.xy - uEmC)*vec2(uAspect, 1.); d = (length(q) > 1e-5 ? normalize(q) : vec2(0., 1.))*sp; }        // vom Emitter weg
+          if(uSpread > 0. && length(d) > 0.){ float a = (sr.z - 0.5)*uSpread, c = cos(a), sn = sin(a); d = vec2(c*d.x - sn*d.y, sn*d.x + c*d.y); }
+          o1 = vec4(ue + d*vec2(1./uAspect, 1.), 0., 0.);
+        }
+#endif
         break;
       }
     }
@@ -5098,8 +5216,38 @@ void main(){
 }`,
 
   // Partikel-Ebene (mit Glow) über das Bild legen; die Mischart macht das Blending
-  pComp: `uniform sampler2D uPart, uGlow, uEcho; uniform float uGlowAmt, uEchoAmt; uniform int uPBlend, uEchoMode, uAvg;
+  // Spur „Nachziehen“: alte Spur abklingen lassen, frische Partikel (Tonwerte, Gamma, Stärke) nach der gewählten Art dazu
+  trailAcc: `uniform sampler2D uOld, uIn; uniform vec4 uK; uniform vec2 uGainV; uniform float uGam, uLo, uHi; uniform int uMode;
 void main(){
+  vec4 t = texture(uOld, vUv)*uK, p = texture(uIn, vUv);
+  float m = max(p.r, max(p.g, p.b));
+  if(uLo > 0. || uHi < 1. || uGam != 1.){                 // Eingang: Tonwerte und Gamma auf die Helligkeit (Farbton bleibt)
+    float mg = pow(clamp((m - uLo)/max(uHi - uLo, 1e-4), 0., 8.), uGam), f = m > 1e-6 ? mg/m : 0.;
+    p *= vec4(f, f, f, min(f, 8.));
+  }
+  vec4 q = p*uGainV.xxxy;                    // Farbe und Deckung getrennt (linear gemischt wirkt die Stärke wie früher hoch 2,2)
+  if(uMode==0) o = t + q;
+  else if(uMode==1) o = vec4(t.rgb + q.rgb - t.rgb*min(q.rgb, vec3(1.)), 1. - (1. - t.a)*(1. - clamp(q.a, 0., 1.)));
+  else if(uMode==2) o = max(t, q);
+  else if(uMode==3) o = t*(1. - clamp(q.a, 0., 1.)) + q;
+  else o = vec4(max(t.rgb - q.rgb, 0.), max(t.a - q.a, 0.));
+}`,
+  trailOut: `uniform sampler2D uT, uIn; uniform float uHead;
+void main(){ o = texture(uT, vUv) + texture(uIn, vUv)*uHead; }`,
+  // weitere Partikelsysteme übereinander (vormultipliziert: rgb, Deckung)
+  pStack: `uniform sampler2D uBase, uLay; uniform int uMode;
+void main(){
+  vec4 b = texture(uBase, vUv), l = texture(uLay, vUv);
+  if(uMode==0) o = vec4(b.rgb + l.rgb, 1. - (1. - b.a)*(1. - l.a));                 // addieren (Licht)
+  else if(uMode==1) o = vec4(b.rgb + l.rgb - b.rgb*min(l.rgb, vec3(1.)), 1. - (1. - b.a)*(1. - l.a));   // aufhellen
+  else if(uMode==2) o = b*(1. - clamp(l.a, 0., 1.)) + l;                             // überdecken
+  else if(uMode==4) o = vec4(max(b.rgb - l.rgb, 0.), b.a);                           // subtrahieren: zieht Licht ab
+  else o = max(b, l);                                                                // Hellstes bleibt
+}`,
+  pComp: `uniform sampler2D uPart, uGlow, uEcho; uniform float uGlowAmt, uEchoAmt, uAmtS, uEchoExp; uniform int uPBlend, uEchoMode, uAvg;
+void main0();
+void main(){ main0(); o *= uAmtS; }
+void main0(){
   vec4 pl = texture(uPart,vUv);
   vec3 p = pl.rgb;
   if(uAvg==1){                    // Durchmischen: mittlere Farbe der übereinander liegenden Partikel, Deckung wächst mit der Menge
@@ -5111,15 +5259,20 @@ void main(){
     float cov = clamp(pl.a, 0., 1.);
     o = uPBlend==3 ? vec4(0.,0.,0.,cov) : vec4(p + texture(uGlow,vUv).rgb*uGlowAmt*cov, cov); return;
   }
+  // Echo wie Licht belichtet, je Farbkanal: Helligkeiten und Farben addieren sich sichtbar, nur sehr Dichtes läuft nach Weiß
+  vec3 ec = vec3(0.);
   if(uEchoMode > 0){
     vec3 e = texture(uEcho,vUv).rgb;
-    // 1: Echo enthält die frische Ebene schon (nur der Nachhall zählt), 2: Standbilder kommen dazu, 3/4: Maximum
-    p = uEchoMode==1 ? p + uEchoAmt*max(e - p, 0.) : uEchoMode==2 ? p + uEchoAmt*e : max(p, uEchoAmt*e);
+    // 1: Echo enthält die frische Ebene schon (nur der Nachhall zählt), 2: Standbilder kommen dazu, 3: Maximum
+    vec3 x = uEchoMode==1 ? max(e - p, 0.) : e;
+    ec = (1. - exp(-x*uEchoExp))*uEchoAmt;
   }
   p += texture(uGlow,vUv).rgb*uGlowAmt;
   float pm = max(p.r,max(p.g,p.b));
   float a = 1.-exp(-pm);
   p *= a/max(pm,1e-4);            // weich begrenzen: dichte Partikel behalten ihre Farbe statt weiß auszubrennen
+  if(uEchoMode == 3) p = max(p, ec); else p += ec;
+  a = max(a, clamp(max(ec.r, max(ec.g, ec.b)), 0., 1.));
   o = uPBlend==3 ? vec4(0.,0.,0.,a) : vec4(p,a);
 }`,
 
@@ -5524,8 +5677,14 @@ void main(){
 
   // Zusammensetzen: Hintergrund, Kamerabild, Fluid, Langzeitbelichtung, Partikel-Echo, Partikel – je Ebene Anteil und Mischart
   compose: `uniform sampler2D uFluid, uPart, uPLayer, uEcho, uExpo, uVel, uTime3; uniform vec2 uSimSize; uniform int uTimeOn, uTMode; uniform float uTAmt;
-uniform vec3 uBg, uEchoTint;
-uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKind, uEchoMode, uPartOn, uPartMode, uExpoOn, uElOn, uElMode;
+uniform vec3 uBg, uEchoTint; uniform int uBgMode; uniform sampler2D uBgGrad; uniform float uBgT, uBgScale, uBgBright;
+// Hintergrund als Verlauf, der langsam wandert: zwei weiche Rauschfelder wählen die Stelle im Verlauf
+vec3 bgAt(vec2 uv){
+  vec2 q = (uv - 0.5)*vec2(uSimSize.x/uSimSize.y, 1.)*1.6/uBgScale;
+  float n = 0.5 + 0.38*snoise(vec3(q, uBgT)) + 0.16*snoise(vec3(q*2.3 + 7.1, uBgT*1.6 + 3.));
+  return texture(uBgGrad, vec2(clamp(n, 0., 1.)*(1023./1024.) + 0.5/1024., 0.5)).rgb*uBgBright;
+}
+uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKind, uEchoMode, uPartOn, uPartMode, uExpoOn, uElOn, uElMode; uniform float uEchoExp;
 uniform sampler2D uEl, uDl; uniform float uElAmt, uDlAmt; uniform int uDlOn, uDlMode, uLutOn; uniform highp sampler3D uLut; uniform float uLutAmt, uLutN;
 uniform float uCamAmt, uFluidAmt, uFluidClear, uEchoAmt, uEchoTintOn, uPartAmt, uExpoAmt, uExpoTone, uExpoOnly;
 uniform int uHdr, uStage, uLinM; uniform float uDensP, uDensE, uDensX;
@@ -5559,6 +5718,7 @@ vec3 blendL(vec3 b, vec3 p, float a, float k, int m){
   if(m==9) return mix(b, min(b, s), t);
   if(m==4) return mix(b, abs(b - s), t);
   if(m==10) return b*(1.-t);
+  if(m==11) return max(b - p*k, 0.);
   return b;
 }
 vec4 soft(vec3 p){ float pm = max(p.r, max(p.g, p.b)); if(uHdr==1) return vec4(p, clamp(pm, 0., 1.));     // HDR: nicht vorab stauchen
@@ -5590,7 +5750,7 @@ vec3 cam(vec3 c){
   return blendL(c, p, ci.a, uCamAmt, uCamMode);
 }
 void main(){
-  vec3 c = Lin(uBg);
+  vec3 c = uBgMode==1 ? Lin(bgAt(vUv)) : Lin(uBg);
   if(uCamOn==1 && uCamOrder==0) c = cam(c);
   if(uFluidAmt > 0.){
     vec3 fs = texture(uFluid, vUv).rgb, f = Lin(fs);       // Durchsichtigkeit nach der sichtbaren Helligkeit (wie bisher)
@@ -5615,7 +5775,10 @@ void main(){
     vec3 e = texture(uEcho, vUv).rgb;
     if(uEchoKind==1) e = max(e - texture(uPLayer, vUv).rgb, 0.);     // Nachleuchten enthält die frische Ebene: nur der Nachhall
     if(uEchoTintOn > 0.5) e = uEchoTint*(dot(e, LUM)/max(dot(uEchoTint, LUM), 0.05));
-    vec4 s = soft(dens(Lin(e), uDensE));
+    // wie Licht belichtet, je Farbkanal (nicht auf eine Farbe mit Transparenz gestaucht): Abstufungen und Farben bleiben
+    vec3 x = dens(Lin(e), uDensE)*uEchoExp;
+    vec3 y = uHdr==1 ? x : 1. - exp(-x);
+    vec4 s = vec4(y, clamp(max(y.r, max(y.g, y.b)), 0., 1.));
     c = blendL(c, s.rgb, s.a, uEchoAmt, uEchoMode);
   }
   if(uPartOn==1){ vec4 p = texture(uPart, vUv); c = blendL(c, dens(LinP(p.rgb, p.a), uDensP), p.a, uPartAmt, uPartMode); }
@@ -6236,6 +6399,7 @@ P.flowVec = program(FS_FLOWVEC, '', VS_FLOWVEC);
 P.spkDraw = program(FS_SPK, '', VS_SPK);
 P.advectHi = program(FS.advect, '#define BICUBIC\n');
 P.pDraw = program(FS_PARTICLE, '', VS_PARTICLE);
+P.pUpdateM = program(FS.pUpdate, '#define MRT2\n');      // mit Gewicht: schreibt zusätzlich die eigene Geschwindigkeit
 P.pLines = program(FS_PARTICLE, '#define LINES\n', VS_PARTICLE);
 P.pStamps = program(FS_PARTICLE, '#define STAMPS\n', VS_PARTICLE);
 P.pColPass = program(FS_PARTICLE, '#define COLPASS\n', VS_PARTICLE);
@@ -6288,8 +6452,24 @@ function target32(w, h) {
 function free(t) {
   if (!t) return;
   if (t.read) { free(t.read); free(t.write); return; }
+  if (t._mrt) gl.deleteFramebuffer(t._mrt.t.fbo);
   gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo);
 }
+// zwei Ziele in einem Durchgang beschreiben (Zustand + Geschwindigkeit der Partikel)
+function mrtTarget(t0, t1) {
+  if (t0._mrt && t0._mrt.b === t1.tex) return t0._mrt.t;
+  if (t0._mrt) gl.deleteFramebuffer(t0._mrt.t.fbo);
+  const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t0.tex, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, t1.tex, 0);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  t0._mrt = { b: t1.tex, t: { fbo, w: t0.w, h: t0.h } };
+  return t0._mrt.t;
+}
+const fmtCount = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' Mio.' : n >= 1e4 ? Math.round(n / 1000) + ' 000' : n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' Tsd.' : String(n);
+const ptWant = () => Math.max(64, Math.round(2 ** (+params.pNum || 16)));
+const ptSide = () => Math.max(32, 2 ** Math.ceil(Math.log2(Math.sqrt(ptWant()))));        // Seitenlänge der Zustands-Textur
+const ptN = () => PT ? Math.min(PT.n * PT.n, ptWant()) : 0;                                   // tatsächlich benutzte Plätze
 
 let cur = null, texUnit = 0;
 function use(prog) { cur = prog; texUnit = 0; gl.useProgram(prog.p); }
@@ -6365,9 +6545,10 @@ const camTex = makeTex(0);          // rohes Videobild
 const bgTex = makeTex(0);           // gemerkter Hintergrund (für das Freistellen)
 const maskTex = makeTex(0);         // Maske der Personenerkennung
 const gradTex = makeTex(0);         // Gradient für die Einfärbung
+const bgGradTex = makeTex(0);       // Hintergrund-Verlauf
 const grad2DTex = makeTex(0);       // zwei Verläufe überblendet (mehrdimensional färben): Tinte
-const pGrad2DTex = makeTex(0);      // … und Partikel
-const pGradTex = makeTex(0);        // eigener Gradient der Partikel
+let pGrad2DTex = makeTex(0);        // … und Partikel (je Partikelsystem eigene, siehe SYS)
+let pGradTex = makeTex(0);          // eigener Gradient der Partikel
 const elGradTex = makeTex(0);       // eigener Gradient der Dauerpartikel
 const svGradTex = makeTex(0);       // Klang-Verlauf
 var tGradTex = makeTex(0);          // Verlauf nach Alter im Zeit-Raum
@@ -6539,7 +6720,8 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow', 'flowS', 'flowH', 'elH', 'elHbL', 'elHbT', 'elHbM']) free(R[k]);
+    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow', 'flowS', 'flowH', 'elH', 'elHbL', 'elHbT', 'elHbM', 'pcT', 'pTrB', 'pFresh']) free(R[k]);
+    for (const k in R) if (/^glw\d+[LTM]$/.test(k)) free(R[k]);
     R.elHt = null;
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
     R.gray.forEach(g => { free(g.a); free(g.b); }); R.flowL.forEach(free); (R.flowT || []).forEach(free);
@@ -6588,14 +6770,252 @@ function applyWrap(mode) {
 }
 
 let TR = null;                       // wandernde Spur
+// ===================== Partikelsysteme: mehrere nebeneinander, jedes mit allen Einstellungen der Partikel-Karten =====================
+// Die Regler zeigen immer das gewählte System (SYS.cur); die anderen liegen in SYS.list[i].vals. Zustand, Ebenen und Verläufe
+// gehören je System; die globalen Variablen (PT, TR, R.pLayer …) zeigen auf die des gewählten Systems. Beim Rechnen wird ein
+// anderes System kurz eingesetzt (Werte und Speicher getauscht) und danach wieder zurück. System 1 geht den bisherigen Weg
+// (eigene Ebene in der Komposition), die weiteren werden darüber gelegt – jedes mit eigenem Anteil und eigener Mischart.
+var SYS = { list: [{ uid: 1, name: 'Partikel', vals: null, res: null }], cur: 0, uidN: 2, gradGen: 0, inRun: false, runI: 0, ready: [] };
+var PKEYS = null, PKSET = null;
+const SYS_MAX = 6;
+function sysKeys() { if (!PKEYS) { PKEYS = tabIds('part').filter(id => !['partAmt', 'partBlend'].includes(id)); PKSET = new Set(PKEYS); } return PKEYS; }
+function sysSnap() { const o = {}; for (const k of sysKeys()) o[k] = clone(typeof MOD !== 'undefined' && k in MOD.base ? MOD.base[k] : params[k]); return o; }
+function sysDefaults() { const o = {}; for (const k of sysKeys()) o[k] = clone(controls[k].def); return o; }
+function resStore(r) { r.PT = PT; r.TR = TR; r.pGradTex = pGradTex; r.pGrad2DTex = pGrad2DTex; r.echoT = echoT; r.echoOn = echoOn;
+  if (R) { r.pLayer = R.pLayer; r.pLin = R.pLin; r.echo = R.echo; r.glowRes = R.glowRes; r.pTrB = R.pTrB; } }
+function resLoad(r) {
+  if (!r.pGradTex) { r.pGradTex = makeTex(0); r.pGrad2DTex = makeTex(0); r.gradKey = null; }
+  PT = r.PT || null; TR = r.TR || null; pGradTex = r.pGradTex; pGrad2DTex = r.pGrad2DTex; echoT = r.echoT || 0; echoOn = !!r.echoOn;
+  if (!R) return;
+  const ok = t => t && (t.read ? t.read.w === R.dyeW && t.read.h === R.dyeH : t.w === R.dyeW && t.h === R.dyeH);
+  const clr = t => { for (const x of t.read ? [t.read, t.write] : [t]) { bindTarget(x); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } return t; };
+  if (!ok(r.pLayer)) { free(r.pLayer); r.pLayer = clr(target(R.dyeW, R.dyeH)); }
+  if (!ok(r.echo)) { free(r.echo); r.echo = clr(double(R.dyeW, R.dyeH)); r.echoOn = echoOn = false; }
+  if (r.pLin && !ok(r.pLin)) { free(r.pLin); r.pLin = null; }
+  R.pLayer = r.pLayer; R.pLin = r.pLin || null; R.echo = r.echo; R.glowRes = r.glowRes || null; R.pTrB = r.pTrB || null;
+}
+function resFree(r) {
+  if (!r) return;
+  if (r.PT) { const k = PT; PT = r.PT; const t = TR; TR = r.TR; allocParticlesFree(); PT = k; TR = t; }
+  free(r.pLayer); free(r.pLin); free(r.echo); free(r.pc); free(r.pTrB);
+  if (r.pGradTex) { gl.deleteTexture(r.pGradTex); gl.deleteTexture(r.pGrad2DTex); }
+}
+function sysName(i) { const s = SYS.list[i]; return (i + 1) + ' · ' + (s ? s.name : ''); }
+const sysTag = () => { const s = SYS.list[SYS.inRun ? SYS.runI : SYS.cur]; return s && s.uid !== 1 ? String(s.uid) : ''; };
+const sysVal = (i, k) => i === SYS.cur ? params[k] : (SYS.list[i].vals || {})[k];
+// anderes System auswählen (die Regler zeigen danach dessen Werte)
+function sysSelect(j) {
+  if (j === SYS.cur || !SYS.list[j]) return;
+  if (morph) morph = null;
+  const a = SYS.list[SYS.cur], b = SYS.list[j];
+  a.vals = sysSnap(); a.res = a.res || {}; resStore(a.res);
+  SYS.cur = j; b.res = b.res || {}; resLoad(b.res);
+  const v = b.vals || sysDefaults(); b.vals = null;
+  for (const k of sysKeys()) setControl(k, k in v ? v[k] : controls[k].def);
+  if (R && params.mPart && (!PT || PT.n !== ptSide())) allocParticles();
+  updateRelevance(); rebuildGradTex(); sysBar(); saveLast();
+}
+// globale Skalierer und Modulationen (Reiter „Gesamt“) wirken auf alle Systeme gleich
+function sysModOnto(vals) {
+  if (!MOD.want) return;
+  for (const [id, f] of MOD.want) {
+    if (!PKSET.has(id) || !(id in vals)) continue;
+    const b = vals[id];
+    let v = isSpan(b) ? { lo: b.lo * f, hi: b.hi * f } : typeof b === 'number' ? b * f : b;
+    for (const m of MOD.mlist || []) if (m.tgt === id) {
+      const rt = MOD.rt[m.id]; if (!rt) continue;
+      const val = m.lo + (m.hi - m.lo) * (rt.y ?? 0);
+      if (isSpan(v)) v = m.mode === 'mul' ? { lo: v.lo * val, hi: v.hi * val } : m.mode === 'add' ? { lo: v.lo + val, hi: v.hi + val } : { lo: val - (v.hi - v.lo) / 2, hi: val + (v.hi - v.lo) / 2 };
+      else if (typeof v === 'number') v = m.mode === 'mul' ? v * val : m.mode === 'add' ? v + val : val;
+    }
+    params[id] = modSafe(id, v, b);
+  }
+}
+// alle Partikelsysteme rechnen; gibt zurück, ob System 1 etwas zeigt (für den bisherigen Weg)
+function sysRunAll(section, now, rdt) {
+  const n = SYS.list.length, sp = new Array(n).fill(false);
+  sysKeys(); SYS.ready = [];
+  SYS.inRun = false; sp[SYS.cur] = section();
+  if (SYS.cur !== 0 && sp[SYS.cur]) { sysMakePc(SYS.list[SYS.cur]); SYS.ready.push(SYS.cur); }
+  if (n > 1) {
+    const me = SYS.list[SYS.cur]; me.res = me.res || {}; resStore(me.res);
+    const save = {}; for (const k of PKEYS) save[k] = params[k];
+    let gradTouched = false;
+    SYS.inRun = true;
+    for (let i = 0; i < n; i++) {
+      if (i === SYS.cur) continue;
+      const sy = SYS.list[i], v = sy.vals || (sy.vals = sysDefaults());
+      if (!v.mPart) { if (sy.res && sy.res.PT) { const k = PT, t = TR; PT = sy.res.PT; TR = sy.res.TR; allocParticlesFree(); sy.res.PT = null; sy.res.TR = null; PT = k; TR = t; } continue; }
+      SYS.runI = i;
+      for (const k of PKEYS) params[k] = k in v ? v[k] : controls[k].def;
+      sysModOnto(v);
+      sy.res = sy.res || {}; resLoad(sy.res);
+      if (!PT || PT.n !== ptSide()) allocParticles();
+      const key = JSON.stringify([params.pGrad, params.pGrad2, params.pGradSrc, params.pGradRep, params.pGradMir, params.pGrad2Rep, params.pGrad2Mir, SYS.gradGen]);
+      if (key !== sy.res.gradKey) { rebuildGradTex(); sy.res.gradKey = key; gradTouched = true; }
+      // eigene Plätze mit globalen Quellen (Klang, LFO …): eigene Glättung je System
+      const rtSave = {};
+      for (const m of pmList('p')) if (!PM_LOCAL_ID[m.src]) {
+        const kk = 'p' + m.id; rtSave[kk] = MOD.rt[kk]; sy.res.rt = sy.res.rt || {};
+        const rt = MOD.rt[kk] = sy.res.rt[kk] || (sy.res.rt[kk] = { x: 0, y: 0 });
+        const x = srcIn(m, rt, now), tau = x > rt.x ? m.att : m.rel; rt.x += (x - rt.x) * (tau > 0 ? 1 - Math.exp(-rdt / tau) : 1);
+      }
+      sp[i] = section();
+      if (i !== 0 && sp[i]) { sysMakePc(sy); SYS.ready.push(i); }
+      for (const kk in rtSave) MOD.rt[kk] = rtSave[kk];
+      resStore(sy.res);
+    }
+    SYS.inRun = false;
+    for (const k of PKEYS) params[k] = save[k];
+    resLoad(me.res);
+    if (gradTouched) { SYS.inRun = true; rebuildGradTex(); SYS.inRun = false; }
+  }
+  return sp[0];
+}
+// eigene Ebene eines weiteren Systems: Partikel + Glow + Echo, mit seinem Anteil
+function sysMakePc(sy) {
+  const r = sy.res || (sy.res = {}), v = params;
+  if (!r.pc || r.pc.w !== R.dyeW || r.pc.h !== R.dyeH) { free(r.pc); r.pc = target(R.dyeW, R.dyeH); }
+  use(P.pComp); tex('uPart', R.pLayer); tex('uGlow', v.pGlow > 0 && R.glowRes ? R.glowRes : R.pLayer); tex('uEcho', R.echo.read);
+  f1('uGlowAmt', v.pGlow > 0 ? v.pGlow : 0); i1('uPBlend', 0);
+  i1('uEchoMode', v.mEcho && echoOn ? (v.echoBlend === '1' ? 3 : v.echoMode === '1' ? 2 : 1) : 0); f1('uEchoAmt', v.echoAmt); f1('uEchoExp', v.echoExp ?? 1);
+  i1('uAvg', v.pMix === 'avg' ? 1 : v.pMix === 'over' || v.pMix === 'screen' ? 2 : 0); f1('uAmtS', v.pSysAmt ?? 1);
+  draw(r.pc);
+}
+// System 1 für die Komposition (sein Speicher und seine Werte, auch wenn gerade ein anderes gewählt ist)
+function sysPeek0() {
+  if (SYS.cur === 0 || !SYS.list[0].res) return { pLayer: R.pLayer, glowRes: R.glowRes, echo: R.echo, v: SYS.cur === 0 ? params : (SYS.list[0].vals || params) };
+  const r = SYS.list[0].res;
+  return { pLayer: r.pLayer || R.pLayer, glowRes: r.glowRes || null, echo: r.echo || R.echo, v: SYS.list[0].vals || params };
+}
+// weitere Systeme über die Partikel-Ebene legen (in der Reihenfolge der Liste)
+const SYS_BLEND = { add: 0, screen: 1, over: 2, max: 3, sub: 4 };
+function sysStack(base) {
+  const ready = SYS.ready.filter(i => i > 0 && SYS.list[i] && SYS.list[i].res && SYS.list[i].res.pc);
+  if (!ready.length) return base;
+  if (!base) { bindTarget(R.pc); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  if (!R.pcT || R.pcT.w !== R.pc.w || R.pcT.h !== R.pc.h) { free(R.pcT); R.pcT = target(R.pc.w, R.pc.h); }
+  for (const i of ready) {
+    use(P.pStack); tex('uBase', R.pc); tex('uLay', SYS.list[i].res.pc); i1('uMode', SYS_BLEND[sysVal(i, 'pSysBlend')] ?? 0);
+    draw(R.pcT); const t = R.pc; R.pc = R.pcT; R.pcT = t;
+  }
+  return true;
+}
+// Vorlagen für ein System (über den Standardwerten)
+const G_STOPS = a => a.map(([p, c]) => ({ p, c }));
+const SYS_PRESETS = {
+  'Funken (schwer, Glut, fliegen nach)': { mPart: true, pSrc: '1', pThr: 0.2, pEmit: 0.45, pEmitG: 1.5, pNum: 14, pLife: { lo: 0.6, hi: 1.8 }, pStyle: '4', pSize: { lo: 1.2, hi: 2.8 },
+    pAlpha: 0.9, pMix: 'add', pSpdStretch: 2, pColMode: '1', pGradSrc: '1', pGrad: G_STOPS([[0, '#fff6dc'], [0.2, '#ffd06a'], [0.5, '#ff6a18'], [0.8, '#9a1a04'], [1, '#2a0400']]),
+    pEnvA: { m: 5, a: 1, b: 0, g: 1, t: 0.25, c: 0.85, k1: 0, k2: 0.3 }, pEnvS: { m: 5, a: 1, b: 0.4, g: 1, t: 0.5, c: 0.8, k1: 0, k2: 0 },
+    pMass: { lo: 0.3, hi: 1.2 }, pStartV: 'cam', pStartK: 2, pStartSpread: 40, pGrav: 0.25, pDragQ: 1.5, pFollow: { lo: 0.6, hi: 1 }, pGlow: 0.6 },
+  'Rauch (leicht, steigt, weich)': { mPart: true, pSrc: '1', pThr: 0.15, pEmit: 0.35, pNum: 15, pLife: { lo: 3, hi: 6 }, pStyle: '1', pSize: { lo: 6, hi: 14 }, pAlpha: 0.08,
+    pMix: 'screen', pColMode: '0', pCol: '#8d939e', pImg: 0, pEnvS: { m: 5, a: 0.4, b: 2, g: 1, t: 0.5, c: 1.3, k1: 0.3, k2: 0 },
+    pEnvA: { m: 5, a: 0, b: 0, g: 1, t: 0.2, c: 1, k1: 0.4, k2: -0.2 }, pDir: { x: 0, y: 1, back: false }, pDrift: { lo: 0.06, hi: 0.15 }, pJitter: { lo: 0.03, hi: 0.06 } },
+  'Staub (schwebt, glitzert)': { mPart: true, pSrc: '12', pEmit: 0.25, pNum: 14, pLife: { lo: 6, hi: 12 }, pStyle: '2', pSize: { lo: 0.8, hi: 1.8 }, pTwinkle: 0.7,
+    pColMode: '0', pCol: '#fff1d6', pImg: 0, pFollow: { lo: 0.3, hi: 0.7 }, pMass: { lo: 0.5, hi: 1.5 }, pJitter: { lo: 0.01, hi: 0.03 },
+    pEnvA: { m: 5, a: 0, b: 0, g: 1, t: 0.5, c: 1, k1: 0.4, k2: -0.4 } },
+  'Schnee (fällt, taumelt)': { mPart: true, pSrc: '14', pEmPos: { x: 0, y: 0.98 }, pEmRad: 0.5, pEmit: 0.35, pNum: 14, pLife: { lo: 8, hi: 14 }, pStyle: '0', pSize: { lo: 1.5, hi: 3.5 },
+    pColMode: '0', pCol: '#f3f7ff', pImg: 0, pMass: { lo: 0.6, hi: 1.2 }, pGrav: 0.12, pJitter: { lo: 0.04, hi: 0.1 }, pFollow: { lo: 0.5, hi: 1 } },
+  'Glühwürmchen (Leuchtpunkte)': { mPart: true, pSrc: '4', pThr: 0.1, pEmit: 0.15, pNum: 11, pLife: { lo: 4, hi: 8 }, pStyle: '4', pSize: { lo: 2, hi: 4 }, pTwinkle: 1, pGlow: 1,
+    pColMode: '0', pCol: '#c9ff6a', pImg: 0, pJitter: { lo: 0.1, hi: 0.2 }, pFollow: { lo: 0.2, hi: 0.5 } },
+  'Konfetti (bunt, fällt)': { mPart: true, pSrc: '1', pThr: 0.2, pEmit: 0.4, pNum: 13, pLife: { lo: 3, hi: 6 }, pStyle: '10', pRot: 'spin', pSize: { lo: 3, hi: 6 }, pAlpha: 1,
+    pMix: 'over', pColMode: '10', pMass: { lo: 0.8, hi: 1.6 }, pStartV: 'cam', pStartK: 1.5, pStartSpread: 60, pGrav: 0.6, pDragQ: 2 },
+  'Fontäne (Punktquelle, Schwerkraft)': { mPart: true, pSrc: '13', pEmPos: { x: 0, y: -0.7 }, pEmRad: 0.02, pEmit: 0.6, pNum: 15, pLife: { lo: 2, hi: 3.5 }, pStyle: '0',
+    pSize: { lo: 1, hi: 2.2 }, pColMode: '1', pMass: { lo: 1, hi: 2 }, pStartV: 'dir', pStartDir: { x: 0, y: 1 }, pStartSpd: { lo: 1.3, hi: 1.9 }, pStartSpread: 40, pGrav: 1, pDragQ: 0.3 },
+};
+// Werte eines Systems setzen (gewähltes System: über die Regler)
+function sysApplyVals(v) {
+  const before = ptSide(), on = params.mPart;
+  for (const k of sysKeys()) setControl(k, k in v ? v[k] : controls[k].def);
+  if (R && (before !== ptSide() || on !== params.mPart || (params.mPart && !PT))) allocParticles();
+  updateRelevance(); rebuildGradTex(); sysBar();
+}
+const sysFill = v => { v = migrateSmall(migrate(clone(v || {}))); const o = sysDefaults(); for (const k in v) if (k in o) o[k] = v[k]; return o; };
+function sysAdd(vals, name) {
+  if (SYS.list.length >= SYS_MAX) { statusEl.textContent = `Höchstens ${SYS_MAX} Partikelsysteme.`; return; }
+  SYS.list.push({ uid: SYS.uidN++, name: name || 'System ' + (SYS.list.length + 1), vals: sysFill(vals), res: null });
+  sysSelect(SYS.list.length - 1); presetDirty = true; showPreset();
+}
+function sysDelete(i) {
+  if (SYS.list.length <= 1) { setControl('mPart', false); onChange('mPart'); sysBar(); return; }
+  if (i === SYS.cur) sysSelect(i > 0 ? i - 1 : 1);
+  const [sy] = SYS.list.splice(i, 1); if (SYS.cur > i) SYS.cur--;
+  resFree(sy.res); sysBar(); presetDirty = true; showPreset(); saveLast();
+}
+function sysMove(i, d) {
+  const j = i + d; if (j < 0 || j >= SYS.list.length) return;
+  const L = SYS.list; [L[i], L[j]] = [L[j], L[i]];
+  if (SYS.cur === i) SYS.cur = j; else if (SYS.cur === j) SYS.cur = i;
+  updateRelevance(); sysBar(); presetDirty = true; showPreset(); saveLast();
+}
+function sysBar() {
+  let bar = $('sysBar');
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'sysBar'; bar.dataset.tab = 'part';
+    const first = [...$('groups').children].find(el => el.tagName === 'DETAILS' && el.dataset.tab === 'part');
+    $('groups').insertBefore(bar, first);
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i;
+      if (a === 'sel') sysSelect(i);
+      else if (a === 'new') sysAdd({ mPart: true }, null);
+      else if (a === 'dup') sysAdd(sysSnap(), SYS.list[SYS.cur].name + ' (Kopie)');
+      else if (a === 'up') sysMove(SYS.cur, -1); else if (a === 'down') sysMove(SYS.cur, 1);
+      else if (a === 'ren') sysRename(SYS.cur);
+      else if (a === 'del') { if (b.classList.contains('arm')) sysDelete(SYS.cur); else { b.classList.add('arm'); b.textContent = 'Wirklich löschen?'; setTimeout(() => sysBar(), 3000); } }
+    });
+    bar.addEventListener('dblclick', e => { const b = e.target.closest('[data-a=sel]'); if (b) sysRename(+b.dataset.i); });
+    bar.addEventListener('change', e => { if (e.target.dataset.a === 'tpl' && e.target.value) {
+      const n = e.target.value; sysApplyVals(sysFill(SYS_PRESETS[n])); SYS.list[SYS.cur].name = n.replace(/ \(.*$/, ''); sysBar(); presetDirty = true; showPreset(); saveLast(); } });
+  }
+  const L = SYS.list, cur = SYS.cur;
+  bar.innerHTML = '<div class="sysChips">' + L.map((sy, i) => `<button data-a="sel" data-i="${i}" class="${i === cur ? 'on' : ''}" title="Auswählen · Doppelklick: umbenennen">` +
+      `<i class="${(i === cur ? params.mPart : sy.vals && sy.vals.mPart) ? 'live' : ''}"></i>${i + 1} · ${sy.name.replace(/</g, '&lt;')}</button>`).join('') +
+    `<button data-a="new" title="Neues Partikelsystem" ${L.length >= SYS_MAX ? 'disabled' : ''}>＋</button></div>` +
+    '<div class="sysAct"><select data-a="tpl" title="Vorlage für dieses System"><option value="">Vorlage für dieses System …</option>' +
+    Object.keys(SYS_PRESETS).map(n => `<option>${n}</option>`).join('') + '</select>' +
+    `<button data-a="dup" title="Dieses System kopieren" ${L.length >= SYS_MAX ? 'disabled' : ''}>⧉</button><button data-a="up" title="Nach vorn (weiter unten im Bild)" ${cur === 0 ? 'disabled' : ''}>↑</button>` +
+    `<button data-a="down" title="Nach hinten (weiter oben im Bild)" ${cur === L.length - 1 ? 'disabled' : ''}>↓</button><button data-a="ren" title="Umbenennen">✎</button>` +
+    `<button data-a="del" title="${L.length > 1 ? 'Dieses System löschen' : 'Ausschalten'}">🗑</button></div>`;
+}
+function sysRename(i) {
+  const b = $('sysBar').querySelector(`[data-a=sel][data-i="${i}"]`); if (!b) return;
+  const inp = document.createElement('input'); inp.type = 'text'; inp.value = SYS.list[i].name; inp.className = 'sysName';
+  b.replaceWith(inp); inp.focus(); inp.select();
+  const done = ok => { if (ok && inp.value.trim()) { SYS.list[i].name = inp.value.trim().slice(0, 40); presetDirty = true; showPreset(); saveLast(); } sysBar(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); e.stopPropagation(); });
+  inp.addEventListener('blur', () => done(true));
+}
+// Speichern: oben stehen immer die Werte von System 1, weitere Systeme in pSys
+function sysToState(o) {
+  if (typeof SYS === 'undefined' || (SYS.list.length === 1 && SYS.cur === 0 && SYS.list[0].name === 'Partikel')) return o;
+  const keys = sysKeys(), strip = v => { if (v && v.pmods) v.pmods = v.pmods.map(m => { const x = { ...m }; delete x._meter; delete x._cv; delete x._draw; delete x.open; return x; }); return v; };
+  const live = {}; for (const k of keys) live[k] = o[k];
+  if (SYS.cur !== 0) { const v0 = SYS.list[0].vals || {}; for (const k of keys) o[k] = clone(k in v0 ? v0[k] : controls[k].def); }
+  o.pSys = SYS.list.map((sy, i) => i === 0 ? { name: sy.name } : { name: sy.name, vals: strip(clone(i === SYS.cur ? live : sy.vals)) });
+  return o;
+}
+// Laden: vorher auf System 1 wechseln; danach die weiteren Systeme aus dem Zustand
+function sysFromStateBefore() { if (typeof SYS !== 'undefined' && SYS.cur !== 0) sysSelect(0); }
+function sysFromStateAfter(st) {
+  if (typeof SYS === 'undefined') return;
+  for (const sy of SYS.list.splice(1)) resFree(sy.res);
+  const L = Array.isArray(st.pSys) ? st.pSys : [];
+  SYS.list[0].name = (L[0] && L[0].name) || 'Partikel';
+  for (const e of L.slice(1, SYS_MAX)) if (e && e.vals) SYS.list.push({ uid: SYS.uidN++, name: e.name || 'System', vals: sysFill(e.vals), res: null });
+  sysBar();
+}
+const partAny = () => !!(PT && params.mPart) || SYS.list.some((sy, i) => i !== SYS.cur && sy.vals && sy.vals.mPart);
 function freeTrail() { if (TR) { free(TR.state); TR = null; } }
-function allocParticles() {
+function allocParticlesFree() {
   freeTrail();
-  if (PT) { free(PT.state); free(PT.temp); free(PT.aux); free(PT.mv); if (PT.ms) PT.ms.forEach(free);
+  if (PT) { free(PT.state); free(PT.temp); free(PT.aux); free(PT.mv); free(PT.vel); if (PT.ms) PT.ms.forEach(free);
     for (const k of ['col', 'head']) if (PT[k]) { free(PT[k].read); free(PT[k].write); }
     PT = null; }
+}
+function allocParticles() {
+  allocParticlesFree();
   if (!HAS32 || !params.mPart) return;
-  const n = +params.pCount;
+  const n = ptSide();
   const init = new Float32Array(n * n * 4);
   for (let i = 0; i < n * n; i++) { init[i * 4] = -1; init[i * 4 + 1] = -1; init[i * 4 + 2] = 1; init[i * 4 + 3] = 0; }
   const mk = () => wrapTarget(makeTex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, init), n, n, false);
@@ -6684,6 +7104,8 @@ $('file').addEventListener('change', async e => {
 // ---------------------------------------------------------------- Bedienung
 
 buildUI();
+compactLabels();
+sysBar();
 buildTabs();
 // Zusätze (Echo, Verzweigung) gleich in der Entstehungs-Karte ein- und ausschalten – gespiegelt zum Schalter der eigenen Karte
 function quickMods(gridOf, mods) {
@@ -6701,7 +7123,7 @@ function quickMods(gridOf, mods) {
   }
   r.append(lb, box); grid.append(r);
 }
-quickMods('pCount', [['mEcho', 'Echo'], ['mBranch', 'Verzweigung']]);
+quickMods('pNum', [['mEcho', 'Echo'], ['mBranch', 'Verzweigung']]);
 quickMods('elCount', [['mElEcho', 'Echo']]);
 // ===================== Steuerung: Skalierer, Makros, Verbindungen (Quelle → Kurve → Regler), MIDI =====================
 // Skalierer: ein Regler skaliert eine ganze Gruppe von Parametern (Faktor hoch Exponent). Bei 1 ändert sich nichts.
@@ -6794,6 +7216,7 @@ function modApply(now, rdt) {
   }
   for (const [rk, M] of MOD.meas) { const rt = MOD.rt[rk]; if (rt && rt.xr !== undefined && !M.local) M.vals.push(rt.xr); if (now >= M.until) measDone(rk, M); }
   for (const id of Object.keys(MOD.base)) if (!want.has(id)) { params[id] = MOD.base[id]; delete MOD.base[id]; MOD.side.add(id); modMark(id, true); }
+  MOD.want = want; MOD.mlist = mods;
   for (const [id, f] of want) {
     if (!(id in MOD.base)) MOD.base[id] = clone(params[id]);
     const b = MOD.base[id];
@@ -6827,7 +7250,7 @@ function modSafe(id, v, b) {
   const fix = (x, bx) => {
     if (!Number.isFinite(x)) return bx;
     if (MOD_INT.test(id)) return Math.min(c.max, Math.max(c.min, Math.round(x)));
-    if (mn >= 0 && bx >= 0) return Math.max(x, mn > 0 ? mn * 0.01 : 0);
+    if (mn >= 0 && bx >= 0 && !c.bip) return Math.max(x, mn > 0 ? mn * 0.01 : 0);
     return x;
   };
   return isSpan(v) ? { lo: fix(v.lo, b.lo), hi: fix(v.hi, b.hi) } : typeof v === 'number' ? fix(v, b) : v;
@@ -8236,7 +8659,7 @@ function updateExpo(rdt) {
   const p = params, lo = srgbToLin(Math.max(0, p.expoBlack - p.expoSoft)), hi = srgbToLin(Math.min(1, p.expoBlack + p.expoSoft));
   use(P.expo); tex('uPrev', R.expo.read); bindInput('uInSel', params.expoIn);
   tex('uComp', R.comp); tex('uPart', R.pc);
-  f1('uUseCam', p.expoCam ? p.expoKCam : 0); f1('uUseComp', p.expoFluid && p.mInk ? p.expoKFluid : 0); f1('uUsePart', p.expoPart && PT && p.mPart ? p.expoKPart : 0);
+  f1('uUseCam', p.expoCam ? p.expoKCam : 0); f1('uUseComp', p.expoFluid && p.mInk ? p.expoKFluid : 0); f1('uUsePart', p.expoPart && partAny() ? p.expoKPart : 0);
   f1('uUseEl', p.expoEl && EL && p.mEl && R.el ? p.expoKEl : 0); tex('uEl', R.el || R.pc);
   f1('uUseDl', p.expoDl && p.mDelay && R.dl ? p.expoKDl : 0); tex('uDl', R.dl || R.pc);
   f1('uK', p.expoDecay > 0 ? Math.exp(-rdt / p.expoDecay) : 1);
@@ -9840,8 +10263,9 @@ function step(now) {
   } else dyeInit = false;
 
   pMark('Partikel');
+  const partSection = () => {             // für jedes Partikelsystem einmal (siehe sysRunAll)
   // 7. Partikel bewegen und neu erzeugen (bei Helligkeit und/oder Bewegung), dann in ihre eigene Ebene zeichnen
-  const showPart = PT && (view === 0 || view === 4 || view === 10);
+  const showPart = !!PT && (view === 0 || view === 4 || view === 10);
   // Partikel, die in die Tiefe fliegen, werden perspektivisch gezeichnet; die Kamera schaut gerade auf die Bildebene
   const camD = 2.5, camRot = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   // Partikel im Raum: dieselbe Kamera wie der Zeit-Raum (Punkte in die Kamera-Sicht drehen = transponierte Matrix)
@@ -9851,7 +10275,10 @@ function step(now) {
   const dirZ = Math.sqrt(Math.max(0, 1 - params.pDir.x ** 2 - params.pDir.y ** 2)) * (params.pDir.back ? -1 : 1);
   if (PT) {
     const magOn = magParticles(dt);
-    use(P.pUpdate); tex('uMV', PT.mv.read); f1('uMagOn', magOn ? 1 : 0); f1('uKeyedP', frameKeyed ? 1 : 0); tex('uState', PT.state.read); tex('uVel', R.vel.read); bindInput('uInSel', params.pIn); tex('uFlow', R.flow.read);
+    const massOn = params.pMass.hi > 0;
+    if (massOn && !PT.vel) { const n = PT.n, z = new Float32Array(n * n * 4), mkV = () => wrapTarget(makeTex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, z), n, n, false);
+      PT.vel = { read: mkV(), write: mkV(), swap() { const t = this.read; this.read = this.write; this.write = t; } }; }
+    use(massOn ? P.pUpdateM : P.pUpdate); tex('uMV', PT.mv.read); f1('uMagOn', magOn ? 1 : 0); f1('uKeyedP', frameKeyed ? 1 : 0); tex('uState', PT.state.read); tex('uVel', R.vel.read); bindInput('uInSel', params.pIn); tex('uFlow', R.flow.read);
     f2('uInvSim', tx, ty); f2('uSeed', Math.random(), Math.random()); i1('uSrc', params.pSrc | 0);
     { const sr = params.pSrc | 0;
       if ((sr === 16 || sr === 17) && source !== 'drops' && !params.mSndViz) {               // Ton: Mikrofon starten und hören (bei „Tropfen“ läuft das schon)
@@ -9875,7 +10302,15 @@ function step(now) {
     const brU = () => { tex('uAux', PT.aux.read); i1('uBranch', br ? 1 : 0); i1('uT', brT); i1('uBrEnd', params.pBrEnd ? 1 : 0); i1('uBrKind', params.pBrKind | 0);
       f2('uBrAt', ...sp(params.pBrAt)); f1('uBrProb', params.pBrProb); f2('uBrLife', ...sp(params.pBrLife)); };
     brU(); f1('uBrKickT', params.pBrKickT); pmBind('p');
-    draw(PT.state.write);
+    i1('uCount', ptN()); f1('uPush', params.pPush); f1('uInvDtCam', 1 / Math.max(dtCam, 1 / 240));
+    if (massOn) {
+      tex('uVelS', PT.vel.read); f2('uMassR', params.pMass.lo, params.pMass.hi); f1('uDragQ', params.pDragQ); f2('uGravV', 0, -params.pGrav);
+      i1('uStartM', ['none', 'fluid', 'cam', 'dir', 'rnd', 'noise', 'out'].indexOf(params.pStartV)); f1('uStartK', params.pStartK);
+      f2('uStartR', params.pStartSpd.lo, params.pStartSpd.hi); f1('uSpread', params.pStartSpread * RAD); f1('uTimeP', now % 1000);
+      { const d = params.pStartDir, l = Math.hypot(d.x, d.y) || 1; f2('uStartDir', d.x / l, d.y / l); }
+      const sr = params.pSrc | 0; f2('uEmC', sr === 13 || sr === 14 ? 0.5 + 0.5 * params.pEmPos.x : 0.5, sr === 13 || sr === 14 ? 0.5 + 0.5 * params.pEmPos.y : 0.5);
+      draw(mrtTarget(PT.state.write, PT.vel.write)); PT.vel.swap();
+    } else draw(PT.state.write);
     if (br) {                                    // Richtung und Stempel der Äste (liest alten und neuen Zustand)
       use(P.pAux); tex('uState', PT.state.read); tex('uStateN', PT.state.write); tex('uVel', R.vel.read); brU();
       f2('uInvSim', tx, ty); f1('uDt', dt); f1('uTime', (now % 10000) + 1); f1('uAspect', R.aspect);
@@ -9916,8 +10351,8 @@ function step(now) {
       free(R.pLin); R.pLin = target(R.pLayer.w, R.pLayer.h); bindTarget(R.pLin); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
     if (!linP && R.pLin) { free(R.pLin); R.pLin = null; }
     const pT = linP ? R.pLin : R.pLayer;
-    const drawParticles = (lines, gain, hist = false, trail = null, colPass = false) => {
-      const NP = trail ? trail.n * trail.n : PT.n * PT.n, stamps = !colPass && !lines && !hist && !trail && params.mEcho && params.echoLine !== 'pts';
+    const drawParticles = (lines, gain, hist = false, trail = null, colPass = false, dst = null) => {
+      const NP = trail ? trail.n * trail.n : ptN(), stamps = !colPass && !lines && !hist && !trail && params.mEcho && params.echoLine !== 'pts';
       const KS = stamps ? (params.echoLineQ === 'auto' ? Math.max(4, Math.min(32, Math.floor(4e6 / NP))) : +params.echoLineQ) : 1;
       if (stamps) echoStampK = KS;
       use(colPass ? P.pColPass : hist ? P.pHist : lines ? P.pLines : stamps ? P.pStamps : P.pDraw);
@@ -9943,9 +10378,9 @@ function step(now) {
       f1('uSpace', params.pSpace ? 1 : 0); f1('uFog', params.pFog); f2('uSpaceR', params.pSpaceSpd.lo, params.pSpaceSpd.hi);
       f1('uTrailLife', trail ? params.pTrail : 0); f1('uZSpread', trail ? 0 : params.pZSpread);
       i1('uLinOut', linP && !colPass && !hist ? 1 : 0); f2('uOpacR', params.pOpac.lo, params.pOpac.hi);
-      bindTarget(colPass ? PT.col.write : hist ? R.hist : pT);
+      bindTarget(colPass ? PT.col.write : hist ? R.hist : dst || pT);
       gl.bindVertexArray(vaoEmpty);
-      const cnt = trail ? trail.n * trail.n : PT.n * PT.n;
+      const cnt = trail ? trail.n * trail.n : ptN();
       gl.drawArrays(lines ? gl.LINES : gl.POINTS, 0, cnt * (lines ? 2 : KS));
       gl.bindVertexArray(vaoQuad);
     };
@@ -9973,15 +10408,26 @@ function step(now) {
     } else if (TR) freeTrail();
     gl.enable(gl.BLEND);
     if (params.pTrail > 0 && !moving) {
-      // Spuren: Ebene abklingen lassen, dann Linien (alte -> neue Position) und Punkte hineinzeichnen
+      // Spuren: frische Partikel (mit Linien alte -> neue Position) in eine Hilfsfläche, dann in die eigene Spur des Systems
       const k0 = Math.exp(-rdt / params.pTrail), k = linP ? k0 ** 2.2 : k0;     // linear: so abklingen, dass es sichtbar gleich lang bleibt
-      gl.blendColor(k, k, k, k0); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR);
-      use(P.scale); tex('uSrc', R.frame); f1('uK', 1); draw(pT);
+      if (!R.pFresh || R.pFresh.w !== pT.w || R.pFresh.h !== pT.h) { free(R.pFresh); R.pFresh = target(pT.w, pT.h); }
+      if (!R.pTrB || R.pTrB.read.w !== pT.w || R.pTrB.read.h !== pT.h) { free(R.pTrB); R.pTrB = double(pT.w, pT.h);
+        for (const t of [R.pTrB.read, R.pTrB.write]) { bindTarget(t); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } }
+      bindTarget(R.pFresh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       setLayerBlend(params.pMix);
-      const gain = Math.min(1, 6 * rdt / Math.max(params.pTrail, 0.05));
-      if (params.pStyle !== '1') drawParticles(true, gain);
-      drawParticles(false, gain);
-      gl.blendEquation(gl.FUNC_ADD);
+      if (params.pStyle !== '1') drawParticles(true, 1, false, null, false, R.pFresh);
+      drawParticles(false, 1, false, null, false, R.pFresh);
+      gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND);
+      const bl = params.pTrailBl === 'auto' ? { add: 'add', screen: 'screen', max: 'max', over: 'over', avg: 'over' }[params.pMix] || 'add' : params.pTrailBl;
+      const md = { add: 0, screen: 1, max: 2, over: 3, sub: 4 }[bl] ?? 0;
+      // wie bisher (gleich hell, egal wie lang die Spur): Addieren, Aufhellen, Subtrahieren und „wie die Partikel“;
+      // „Hellstes bleibt“ und „Überdecken“ von Hand gewählt: frische Partikel mit voller Stärke
+      const gain = (params.pTrailBl !== 'auto' && (md === 2 || md === 3) ? 1 : Math.min(1, 6 * rdt / Math.max(params.pTrail, 0.05))) * params.pTrailIn;
+      use(P.trailAcc); tex('uOld', R.pTrB.read); tex('uIn', R.pFresh); gl.uniform4f(cur.u.uK, k, k, k, k0);
+      gl.uniform2f(cur.u.uGainV, linP ? gain ** 2.2 : gain, gain); f1('uGam', params.pTrailGam); f1('uLo', params.pTrailLv.lo); f1('uHi', params.pTrailLv.hi); i1('uMode', md);
+      draw(R.pTrB.write); R.pTrB.swap();
+      use(P.trailOut); tex('uT', R.pTrB.read); tex('uIn', R.pFresh); f1('uHead', params.pTrailHead); draw(pT);
+      gl.enable(gl.BLEND);
     } else {
       bindTarget(pT); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       setLayerBlend(params.pMix);
@@ -9990,7 +10436,7 @@ function step(now) {
       gl.blendEquation(gl.FUNC_ADD);
     }
     // Live-Histogramm: wo auf dem Verlauf die Partikel gerade liegen (nur wenn die Farb-Karte offen ist)
-    if (histRow && histRow.offsetParent && P_GRADM.includes(params.pColMode) && now - (step.histT || 0) > 0.15) {
+    if (!SYS.inRun && histRow && histRow.offsetParent && P_GRADM.includes(params.pColMode) && now - (step.histT || 0) > 0.15) {
       step.histT = now;
       if (!R.hist) R.hist = target(256, 1);
       bindTarget(R.hist); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -10003,9 +10449,11 @@ function step(now) {
     if (linP) { use(P.linEnc); tex('uSrc', R.pLin); draw(R.pLayer); }     // linear Aufsummiertes zurück in Bildschirmwerte
     if (params.mEcho) updateEcho(rdt); else echoOn = false;
     if (params.pGlow > 0) {                   // Glow: gleiche Größe wie früher (≈ 15,6 Bildpunkte je Radius-Einheit), ohne Raster
-      R.glowRes = softBlur('glw', R.pLayer, params.pGlowSize * 15.6); blurStats.glw.used = true;
+      const gn = 'glw' + sysTag(); R.glowRes = softBlur(gn, R.pLayer, params.pGlowSize * 15.6); blurStats[gn].used = true;
     }
   }
+  return showPart; };
+  const showPart = sysRunAll(partSection, now, rdt);
 
   // 7b. Elemente (Dauerpartikel): bewegen und in ihre Ebene zeichnen
   pMark('Elemente');
@@ -10060,12 +10508,15 @@ function step(now) {
   setupDisplay(special ? 0 : view);
   i1('uHgtOn', reliefOn ? 1 : 0); tex('uHgt', reliefOn ? R.hgtB : R.dye.read);
   draw(layered ? R.comp : null);
+  const S0 = sysPeek0(); let partAll = showPart;
   if (layered) {
     if (showPart) {                           // Partikel-Ebene mit Glow (ohne Echo: das ist eine eigene Ebene)
-      use(P.pComp); tex('uPart', R.pLayer); tex('uGlow', params.pGlow > 0 && R.glowRes ? R.glowRes : R.pLayer); tex('uEcho', R.echo.read);
-      f1('uGlowAmt', params.pGlow > 0 ? params.pGlow : 0); i1('uPBlend', 0); f1('uEchoAmt', 0); i1('uEchoMode', 0); i1('uAvg', params.pMix === 'avg' ? 1 : params.pMix === 'over' || params.pMix === 'screen' ? 2 : 0);
+      use(P.pComp); tex('uPart', S0.pLayer); tex('uGlow', S0.v.pGlow > 0 && S0.glowRes ? S0.glowRes : S0.pLayer); tex('uEcho', S0.echo.read);
+      f1('uGlowAmt', S0.v.pGlow > 0 ? S0.v.pGlow : 0); i1('uPBlend', 0); f1('uEchoAmt', 0); i1('uEchoMode', 0); i1('uAvg', S0.v.pMix === 'avg' ? 1 : S0.v.pMix === 'over' || S0.v.pMix === 'screen' ? 2 : 0);
+      f1('uAmtS', S0.v.pSysAmt ?? 1);
       draw(R.pc);
     }
+    partAll = !!sysStack(showPart);           // weitere Partikelsysteme darüber
     if (expoOn) updateExpo(rdt);              // Langzeitbelichtung: Kamera, Fluid-Ebene und/oder Partikel aufsummieren
     if (dlOn) updateDelay();                  // Zeitversatz / Stroboskop: Bild merken und Kopien zusammensetzen
     // Zeit-Raum: Schichten sammeln und als 3D-Körper zeichnen (ganz aus: kostet nichts, 2D wie bisher)
@@ -10075,14 +10526,14 @@ function step(now) {
       if (!TV || TV.key !== key) allocTime();
       if (timeClear) { allocTime(); timeClear = false; }
       timeT += rdt;
-      for (let k = 0; k < 4 && timeT >= P_.tEvery; k++) { writeTimeLayer(showPart); timeT -= P_.tEvery; }
+      for (let k = 0; k < 4 && timeT >= P_.tEvery; k++) { writeTimeLayer(partAll); timeT -= P_.tEvery; }
       if (timeT >= P_.tEvery) timeT = 0;
       renderTime(now);
     } else if (TV && !P_.mTime) freeTime();
     // Alle Ebenen zusammensetzen
     const tOnly = P_.mTime && P_.tOnly && view === 0;      // 3D: nur der Raum (und Partikel im Raum), kein flaches Bild
     const pal = palette(), only = expoOn && P_.expoOnly, camOn = P_.mOrig && view === 0 && !only && !tOnly;
-    const echoOn = showPart && P_.mEcho && !only && !tOnly, partOn = showPart && !only && (!tOnly || P_.pSpace);
+    const echoOn = showPart && S0.v.mEcho && !only && !tOnly, partOn = partAll && !only && (!tOnly || S0.v.pSpace);
     if (P_.mHdr && (!R.hdr || R.hdr.w !== canvas.width || R.hdr.h !== canvas.height)) { free(R.hdr); R.hdr = target(canvas.width, canvas.height); }   // vorher anlegen (bindet sonst mitten im Zeichnen)
     const fireL = !!(P_.mFire && R.fire && view === 0 && !only && !tOnly);
     if (fireL) { FIRE.rdt = rdt; fireRender(); }
@@ -10092,15 +10543,17 @@ function step(now) {
     f1('uSmokeK', P_.fxSmokeOn ? P_.fxSmoke : 0);
     f1('uSmokeAmb', 0.3); gl.uniform3fv(cur.u.uSmokeCol, hexToRgb(P_.smokeCol).map(toLin1)); bindInput('uInSel', 'def'); i1('uOrigSel', mapEditing ? 0 : inputSel(P_.origIn)); f1('uCamDisp', mapEditing ? 0 : P_.origDisp * 0.25);
     { const nc = advSteps(VMAX.v * Math.abs(P_.origDisp * 0.25), 'back'); i1('uCamSteps', nc); if (P_.mOrig && P_.origDisp) advStats.cam = nc; }
-    tex('uFluid', R.comp); tex('uPart', R.pc); tex('uPLayer', R.pLayer); tex('uEcho', R.echo.read); tex('uExpo', R.expo.read); tex('uVel', R.vel.read);
+    tex('uFluid', R.comp); tex('uPart', R.pc); tex('uPLayer', S0.pLayer); tex('uEcho', S0.echo.read); tex('uExpo', R.expo.read); tex('uVel', R.vel.read);
     f2('uSimSize', R.simW, R.simH);
     gl.uniform3fv(cur.u.uBg, view === 4 ? [0, 0, 0] : P_.bgSrc === 'harm' ? pal.dark : hexToRgb(P_.bgCol));
+    { const g = P_.bgSrc === 'grad' && view !== 4; i1('uBgMode', g ? 1 : 0); step.bgT = (step.bgT || 0) + rdt * P_.bgSpeed * 0.12;
+      tex('uBgGrad', bgGradTex); f1('uBgT', step.bgT % 1000); f1('uBgScale', P_.bgScale); f1('uBgBright', P_.bgBright); }
     i1('uCamOn', camOn ? 1 : 0); i1('uCamOrder', P_.camOrder | 0); i1('uCamMode', P_.origMode | 0); f1('uCamAmt', P_.origAmt);
     f1('uFluidAmt', P_.mInk && view === 0 && !only && !tOnly ? P_.fluidAmt : 0); i1('uFluidMode', P_.fluidBlend | 0); f1('uFluidClear', P_.fluidClear);
     i1('uExpoOn', expoOn && !tOnly ? 1 : 0); f1('uExpoAmt', P_.expoAmt); f1('uExpoTone', P_.expoTone ? 1 : 0); f1('uExpoOnly', P_.expoOnly ? 1 : 0);
-    i1('uEchoOn', echoOn ? 1 : 0); i1('uEchoKind', P_.echoBlend === '1' ? 3 : P_.echoMode === '1' ? 2 : 1);
-    i1('uEchoMode', P_.echoLBlend | 0); f1('uEchoAmt', P_.echoAmt);
-    const tint = P_.echoTint === 'own' ? hexToRgb(P_.echoCol) : P_.echoTint[0] === 'p' ? pal.cols[+P_.echoTint[1] - 1] : null;
+    i1('uEchoOn', echoOn ? 1 : 0); i1('uEchoKind', S0.v.echoBlend === '1' ? 3 : S0.v.echoMode === '1' ? 2 : 1);
+    i1('uEchoMode', S0.v.echoLBlend | 0); f1('uEchoAmt', S0.v.echoAmt); f1('uEchoExp', S0.v.echoExp ?? 1);
+    const tint = S0.v.echoTint === 'own' ? hexToRgb(S0.v.echoCol) : S0.v.echoTint[0] === 'p' ? pal.cols[+S0.v.echoTint[1] - 1] : null;
     f1('uEchoTintOn', tint ? 1 : 0); gl.uniform3fv(cur.u.uEchoTint, tint || [1, 1, 1]);
     i1('uPartOn', partOn ? 1 : 0); i1('uPartMode', P_.partBlend | 0); f1('uPartAmt', P_.partAmt);
     { const on = params.mLut && params.lutKind !== 'none' && lutTex(); i1('uLutOn', on ? 1 : 0);

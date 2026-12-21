@@ -123,6 +123,27 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Mehrere Partikelsysteme (Reiter „Partikel“, Leiste oben): ＋ neues System, ⧉ kopieren, ↑ ↓ Reihenfolge, ✎ umbenennen
+  (oder Doppelklick), 🗑 löschen. Die Karten zeigen immer das gewählte System. Jedes System hat alle Partikel-Einstellungen,
+  eigenen Anteil und eigene Mischart („Mischen mit davor“: Addieren, Aufhellen, Überdecken, Hellstes, Subtrahieren).
+  Vorlagen je System: Funken, Rauch, Staub, Schnee, Glühwürmchen, Konfetti, Fontäne. „Partikel aus Preset übernehmen“
+  wirkt auf das gewählte System. Skalierer und Modulationen im Reiter „Gesamt“ wirken auf alle Systeme gleich.
+  Gespeichert wird alles im Preset; ältere Presets haben einfach ein System.
+- Bewegungsmodell (Karte „Partikel 4 · Bewegung“): Gewicht (Trägheit, von – bis) – 0 = vom Fluid getragen wie bisher;
+  mit Gewicht hat jedes Partikel eigenen Schwung, fliegt nach, schießt über Kurven hinaus und bremst langsam.
+  Kamera schiebt an (Optical Flow als direkter Anstoß), Startschwung bei der Geburt (Strömung, Bewegung des Emitters,
+  feste Richtung, Zufall, Rauschfeld, vom Emitter weg) mit Tempo und Streuung, Schwerkraft (± ), Luftwiderstand bei
+  hohem Tempo. Bestehende Presets: Gewicht 0, sehen aus wie vorher.
+- Anzahl der Partikel frei einstellbar (Regler statt fester Stufen).
+- Partikel-Echo: wird jetzt wie Licht je Farbkanal belichtet – Helligkeiten und Farben addieren sich sichtbar, statt
+  alles auf einen Farbton mit Transparenz zu stauchen. Neu: „Belichtung der Spuren“.
+- Spuren „Nachziehen“: eigener Spur-Speicher je System; Eingang mit Stärke, Tonwerten und Gamma; wählbar, wie Neues auf
+  die Spur kommt (wie die Partikel, Addieren, Aufhellen, Hellstes bleibt, Überdecken, Subtrahieren); „Kopf der Spur“
+  zeigt die Partikel zusätzlich voll. Standard sieht aus wie vorher.
+- Mischarten: neu „Subtrahieren (zieht Licht ab)“ im Mischpult und zwischen den Partikelsystemen.
+- Hintergrund: neu „Farbverlauf, der langsam organisch wandert“ (eigener Verlauf, Tempo, Größe der Flächen, Helligkeit).
+- Bedienung kompakter: alle Bezeichnungen einzeilig; Erklärungen stehen im Tooltip (Maus auf den Namen). Alle Regler, die
+  von Minus bis Plus gehen, haben jetzt den ± Knopf (blau; lila bleibt „unphysikalisch“). Lebenszeit-Kurven flacher.
 - Dauerpartikel auf der Oberfläche des Fluids (Karte „Dauerpartikel 3 · Verhalten“): „Höhe des Fluids aus“ macht ein
   Feld zur Landschaft – Druck (wie eine Wasseroberfläche), Tinte, Wärme, Feuer, Tempo, Helligkeit des Videos oder Tiefe
   der Kamera. Die Elemente reiten darauf: sie kippen mit dem Hang (sichtbar perspektivisch verkürzt, mit Licht und
