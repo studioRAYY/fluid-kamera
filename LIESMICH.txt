@@ -123,6 +123,8 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Behoben: „Link-Fehler … MAX_TEXTURE_IMAGE_UNITS(16)“ auf dem Mac. Die Partikel mit Gewicht brauchten 17 Texturen
+  gleichzeitig; jetzt höchstens 15 (die Quelle für „Entstehen bei“ teilt sich eine Textur).
 - Mehrere Partikelsysteme (Reiter „Partikel“, Leiste oben): ＋ neues System, ⧉ kopieren, ↑ ↓ Reihenfolge, ✎ umbenennen
   (oder Doppelklick), 🗑 löschen. Die Karten zeigen immer das gewählte System. Jedes System hat alle Partikel-Einstellungen,
   eigenen Anteil und eigene Mischart („Mischen mit davor“: Addieren, Aufhellen, Überdecken, Hellstes, Subtrahieren).

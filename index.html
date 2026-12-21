@@ -5008,7 +5008,8 @@ void main(){
   o = vec4(length(m) > 1e-3 ? normalize(m) : n, 0., 1.);
 }`,
   pUpdate: `uniform sampler2D uState, uVel, uFlow, uTemp; uniform int uInSel; uniform vec2 uInvSim, uSeed, uTBuoy; uniform int uSrc;
-uniform sampler2D uDyeE, uCurlE, uHeatE, uPresE, uSvE, uFireE; uniform float uSrcGain, uPresKE, uSnd, uEmRad; uniform vec2 uEmPos;
+uniform sampler2D uSrcE; uniform float uSrcGain,   // eine Quelle-Textur: je nach „Entstehen bei“ Tinte, Wirbel, Wärme, Druck, Klang-Grafik oder Feuer
+                    uPresKE, uSnd, uEmRad; uniform vec2 uEmPos;
 uniform float uBrKickT;
 ${BR_GLSL}
 uniform float uDt, uThr, uEmit, uEmitG, uAspect, uAttract, uOrbit, uAttR, uMagOn; uniform vec2 uLifeR, uFollowR, uJitterR, uDriftR, uDirV; uniform vec4 uEnvV, uEnvF, uEnvJ, uEnvAt;
@@ -5109,20 +5110,20 @@ void main(){
                    + abs(dot(texture(uFrame,r.xy+vec2(0.,e.y)).rgb - texture(uFrame,r.xy-vec2(0.,e.y)).rgb, LUM)))*4., 0., 1.);
       } else if(uSrc==4) m = uKeyedP > 0.5 ? fr.a : bright;           // ganze Person – ohne Maske die hellen Stellen
       else if(uSrc==5) m = clamp(length(velLin(uVel, r.xy, uInvSim))*uInvSim.y*6.*uSrcGain, 0., 1.);   // Tempo des Fluids
-      else if(uSrc==6) m = clamp(abs(texture(uCurlE, r.xy).r)*0.05*uSrcGain, 0., 1.);                 // Wirbel im Fluid
-      else if(uSrc==7) m = clamp(dot(texture(uDyeE, r.xy).rgb, LUM)*uSrcGain, 0., 1.);                // wo Tinte ist
+      else if(uSrc==6) m = clamp(abs(texture(uSrcE, r.xy).r)*0.05*uSrcGain, 0., 1.);                 // Wirbel im Fluid
+      else if(uSrc==7) m = clamp(dot(texture(uSrcE, r.xy).rgb, LUM)*uSrcGain, 0., 1.);                // wo Tinte ist
       else if(uSrc==8){                                                                                  // Rand der Tinte
-        vec2 e = 2./vec2(textureSize(uDyeE, 0));
-        m = clamp((abs(dot(texture(uDyeE, r.xy + vec2(e.x, 0.)).rgb - texture(uDyeE, r.xy - vec2(e.x, 0.)).rgb, LUM))
-                 + abs(dot(texture(uDyeE, r.xy + vec2(0., e.y)).rgb - texture(uDyeE, r.xy - vec2(0., e.y)).rgb, LUM)))*3.*uSrcGain, 0., 1.);
+        vec2 e = 2./vec2(textureSize(uSrcE, 0));
+        m = clamp((abs(dot(texture(uSrcE, r.xy + vec2(e.x, 0.)).rgb - texture(uSrcE, r.xy - vec2(e.x, 0.)).rgb, LUM))
+                 + abs(dot(texture(uSrcE, r.xy + vec2(0., e.y)).rgb - texture(uSrcE, r.xy - vec2(0., e.y)).rgb, LUM)))*3.*uSrcGain, 0., 1.);
       }
-      else if(uSrc==9) m = clamp(texture(uHeatE, r.xy).r*uSrcGain, 0., 1.);                          // Wärme
-      else if(uSrc==18){ float t = texture(uFireE, r.xy).r; m = clamp(t*t*0.35*uSrcGain, 0., 1.); }        // Feuer: wo es heiß brennt (Funken)
-      else if(uSrc==10) m = clamp(texture(uPresE, r.xy).r*uPresKE*uSrcGain, 0., 1.);                  // Überdruck
-      else if(uSrc==11) m = clamp(-texture(uPresE, r.xy).r*uPresKE*uSrcGain, 0., 1.);                 // Unterdruck
+      else if(uSrc==9) m = clamp(texture(uSrcE, r.xy).r*uSrcGain, 0., 1.);                          // Wärme
+      else if(uSrc==18){ float t = texture(uSrcE, r.xy).r; m = clamp(t*t*0.35*uSrcGain, 0., 1.); }        // Feuer: wo es heiß brennt (Funken)
+      else if(uSrc==10) m = clamp(texture(uSrcE, r.xy).r*uPresKE*uSrcGain, 0., 1.);                  // Überdruck
+      else if(uSrc==11) m = clamp(-texture(uSrcE, r.xy).r*uPresKE*uSrcGain, 0., 1.);                 // Unterdruck
       else if(uSrc==12 || uSrc==13 || uSrc==14 || uSrc==15) m = 1.;                                      // überall / Punkt / Linie / Rand
       else if(uSrc==16) m = uSnd;                                                                        // Ton: im Takt der Musik, überall
-      else if(uSrc==17) m = texture(uSvE, r.xy).a;                                                       // Klang-Grafik
+      else if(uSrc==17) m = texture(uSrcE, r.xy).a;                                                       // Klang-Grafik
       else m = uSrc==0 ? bright : uSrc==1 ? motion : clamp(bright*motion*2., 0., 1.);
       float pr = pow(clamp((m-uThr)/max(1.-uThr,0.02),0.,1.), uEmitG);
       if(r.z < pr*uEmit){
@@ -10285,8 +10286,9 @@ function step(now) {
         if (!AU.on && !AU.tried) { AU.tried = true; startAudio(false); }
         if (AU.on) audioTick(now, rdt);
       }
-      tex('uDyeE', R.dye.read); tex('uCurlE', R.curl || R.dye.read); tex('uSvE', params.mSndViz && R.sv ? R.sv : R.pres.read); tex('uHeatE', R.heat.read); tex('uPresE', R.pres.read);
-      tex('uFireE', params.mFire && R.fire ? R.fire.read : R.heat.read);
+      // nur die Textur, die „Entstehen bei“ gerade braucht (spart Textur-Einheiten: höchstens 16 auf dem Mac)
+      tex('uSrcE', sr === 6 ? (R.curl || R.dye.read) : sr === 7 || sr === 8 ? R.dye.read : sr === 9 ? R.heat.read : sr === 10 || sr === 11 ? R.pres.read
+        : sr === 17 ? (params.mSndViz && R.sv ? R.sv : R.pres.read) : sr === 18 ? (params.mFire && R.fire ? R.fire.read : R.heat.read) : R.dye.read);
       f1('uSrcGain', params.pSrcGain); f1('uPresKE', 1.5 / R.simH); f1('uSnd', AU.on ? Math.min(1, (AU.lv[params.sndBand] ?? 0) * 1.5 + AU.beat) : 0);
       f2('uEmPos', 0.5 + 0.5 * params.pEmPos.x, 0.5 + 0.5 * params.pEmPos.y); f1('uEmRad', params.pEmRad); }
     f1('uDt', dt); f1('uThr', params.pThr); f2('uLifeR', params.pLife.lo, params.pLife.hi);
