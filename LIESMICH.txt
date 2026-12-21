@@ -123,6 +123,13 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Feuer-Mischer (oben in der Feuer-Karte): Flammen, Funken, Rauch und Feuerschein einzeln abmischen – Fader und An/Aus.
+- Funken folgen der Strömung und fliegen geschwungen: eigenes weiches Wirbelfeld statt Zufallszittern, die Spur ist das
+  Nachleuchten der wirklichen Bahn (dadurch sichtbar gebogen).
+  Neu einstellbar: wo sie entstehen (Hitze, Flammenrand, Brennstoff, Bewegung, Person, Umriss, Tinte, Wärme, überall),
+  woher Startrichtung und -tempo kommen (Strömung an der Stelle, Bewegung an der Stelle = wie sich der Emitter bewegt,
+  feste Richtung, Zufall, Rauschfeld), im Flug: Anteil der Strömung, eigene Richtung beibehalten, Anpassung, Wirbeln.
+- Partikel-Karten: „Spuren“ steht jetzt direkt nach „Form & Größe“ (Partikel 3).
 - Optical Flow „Lucas-Kanade + Silhouette“ flackert nicht mehr: Die Silhouette wurde auf einer stark verkleinerten
   Stufe nur als „Person ja/nein“ je Zelle gemessen – bei normalem Tempo kam die Bewegung deshalb in Schüben (und zu
   groß). Jetzt: weicher Umriss mit Abdeckung je Zelle, Bewegung des Randes jedes Bild stufenlos gemessen, dann wie bisher

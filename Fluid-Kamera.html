@@ -840,6 +840,10 @@ const GROUPS = [
     V_('pvHeat', 'Wärme ansehen', () => 6),
   ], 'mHeat', false],
   ['Feuer (Brennstoff → Flamme → Rauch)', false, [
+    R_('fxFlame', 'Feuer-Mischer: Flammen', 0, 2, 0.01, 1), C_('fxFlameOn', 'Flammen an', true),
+    R_('fxSpark', 'Feuer-Mischer: Funken', 0, 2, 0.01, 1), C_('fxSparkOn', 'Funken an', true),
+    R_('fxSmoke', 'Feuer-Mischer: Rauch', 0, 2, 0.01, 1), C_('fxSmokeOn', 'Rauch an', true),
+    R_('fxShine', 'Feuer-Mischer: Feuerschein', 0, 2, 0.01, 1), C_('fxShineOn', 'Feuerschein an', true),
     L_('Brennstoff: woher er kommt'),
     S_('fireIn', 'Was brennt (Eingang)', [['def', 'Automatisch: die Person (Maske), ohne Maske die hellen Bildteile'], ...INPUTS.slice(1)], 'def'),
     R_('fireShape', 'Form gibt Brennstoff', 0, 8, 0.01, 1.5, ' /s', 2, true),
@@ -864,15 +868,31 @@ const GROUPS = [
     R_('fireWarm', 'Feuer gibt Wärme ab (für Karte „Wärme“, Partikel, Magnet, Modulation …)', 0, 3, 0.01, 1),
     L_('Funken (eigene, unabhängig von den Partikeln)'),
     R_('spkAmt', 'Funken: Menge (0 = aus)', 0, 6, 0.01, 1, '', 2, true),
-    R_('spkSize', 'Funken: Größe', 0.5, 10, 0.1, 2.5, ' px', 1),
-    R_('spkLife', 'Funken: Lebensdauer', 0.2, 6, 0.05, 1.3, ' s', 2),
-    R_('spkCool', 'Funken: verglühen', 0.1, 5, 0.01, 1, ' /s'),
-    R_('spkRise', 'Funken: steigen (heiße schneller)', 0, 4, 0.01, 0.8, '', 2, true),
-    R_('spkKick', 'Funken: Streuung und Flirren', 0, 3, 0.01, 0.5, '', 2, true),
-    R_('spkDrag', 'Funken: von der Strömung mitgerissen', 0, 12, 0.05, 2.5, ' /s'),
-    R_('spkStreak', 'Funken: Schweif', 0, 4, 0.01, 1),
-    R_('spkBright', 'Funken: Leuchtkraft', 0, 8, 0.01, 2, '×', 2, true),
-    S_('spkN', 'Funken: höchstens gleichzeitig', [['1024', '1 000'], ['4096', '4 000'], ['16384', '16 000']], '4096'),
+    S_('spkSrc', 'Funken entstehen, wo …', [['0', 'es heiß brennt'], ['1', 'der Rand der Flammen ist'], ['2', 'Brennstoff verbrennt'], ['3', 'Bewegung ist (Optical Flow)'],
+      ['4', 'die Person ist (Eingang wie „Was brennt“)'], ['5', 'der Umriss der Person ist'], ['6', 'Tinte ist'], ['7', 'es warm ist (Karte „Wärme“ oder Feuer)'], ['8', 'überall (gleichmäßig)']], '0'),
+    R_('spkGain', 'Funken: Empfindlichkeit für den Auslöser', 0.05, 20, 0.01, 1, '×', 2),
+    S_('spkVel', 'Startrichtung und -tempo aus …', [['0', 'der Strömung an der Stelle'], ['1', 'der Bewegung an der Stelle (Optical Flow – wie der Emitter sich bewegt)'],
+      ['2', 'einer festen Richtung'], ['3', 'Zufall (jede Richtung)'], ['4', 'einem Rauschfeld (Perlin: Nachbarn fliegen ähnlich)']], '0'),
+    R_('spkVelK', 'Start: Anteil des übernommenen Tempos', 0, 4, 0.01, 1, '×', 2, true),
+    R_('spkSpeed', 'Start: Tempo (feste Richtung, Zufall, Rauschfeld)', 0, 3, 0.01, 0.4, ' Bildh./s', 2, true),
+    R_('spkDir', 'Start: feste Richtung', 0, 360, 1, 90, '°', 0),
+    R_('spkNoiseS', 'Start: Größe des Rauschfelds', 0.02, 1, 0.005, 0.2, ' Bildh.', 3),
+    R_('spkKick', 'Start: zusätzliche Streuung', 0, 3, 0.01, 0.3, '', 2, true),
+    R_('spkT0', 'Start: Temperatur (Farbe am Anfang)', 0.2, 2.5, 0.01, 1.2),
+    L_('Funken im Flug'),
+    R_('spkFollow', 'Folgen der Strömung (Anteil)', 0, 2, 0.01, 1, '×', 2, true),
+    R_('spkKeep', 'Eigene Startrichtung beibehalten', 0, 1.5, 0.01, 0.3, '×', 2),
+    R_('spkDrag', 'Wie schnell sie sich anpassen', 0, 20, 0.05, 6, ' /s'),
+    R_('spkTurb', 'Wirbeln (geschwungene Bahnen)', 0, 4, 0.01, 1, '', 2, true),
+    R_('spkTurbSize', 'Größe der Wirbel', 0.01, 0.5, 0.005, 0.07, ' Bildh.', 3),
+    R_('spkRise', 'Steigen (heiße schneller)', 0, 4, 0.01, 0.6, '', 2, true),
+    R_('spkCool', 'Verglühen', 0.1, 5, 0.01, 1, ' /s'),
+    R_('spkLife', 'Lebensdauer', 0.2, 6, 0.05, 1.3, ' s', 2),
+    L_('Funken: Aussehen'),
+    R_('spkSize', 'Größe', 0.5, 10, 0.1, 2.5, ' px', 1),
+    R_('spkTail', 'Spur (Nachleuchten der Bahn, 0 = nur Punkte)', 0, 1.5, 0.01, 0.15, ' s', 2),
+    R_('spkBright', 'Leuchtkraft', 0, 8, 0.01, 1.5, '×', 2, true),
+    S_('spkN', 'Höchstens gleichzeitig', [['1024', '1 000'], ['4096', '4 000'], ['16384', '16 000']], '4096'),
     L_('Rauch'),
     R_('smokeYield', 'Rauch je Brennstoff', 0, 3, 0.01, 0.5, '', 2, true),
     R_('smokeFade', 'Rauch verzieht sich', 0, 4, 0.01, 0.35, ' /s', 2),
@@ -1046,7 +1066,16 @@ const GROUPS = [
     R_('pGlow', 'Glow', 0, 4, 0.01, 0),
     R_('pGlowSize', 'Glow-Radius', 0.5, 6, 0.1, 2, '', 1),
   ], null, false, 'mPart'],
-  ['Partikel 3 · Bewegung', false, [
+  ['Partikel 3 · Spuren', false, [
+    R_('pTrail', 'Spuren (Länge)', 0, 6, 0.05, 0, ' s'),
+    S_('pTrailMode', 'Art der Spur', [['0', 'Nachziehen (bleibt liegen, wo es war)'], ['1', 'Wandernd (Spur aus Partikeln, die weiterfließen)']], '0'),
+    S_('pTrailDens', 'Dichte der wandernden Spur', [['4', '4 je Partikel'], ['8', '8'], ['16', '16'], ['32', '32']], '8'),
+    R_('pTrailFollow', 'Spur folgt dem Fluid', 0, 3, 0.01, 1, '×', 2, true),
+    R_('pTrailJit', 'Spur zerstreut sich', 0, 1, 0.01, 0.1),
+    R_('pTrailSize', 'Größe der Spur', 0.05, 2, 0.01, 0.7, '×'),
+    R_('pTrailAlpha', 'Helligkeit der Spur', 0, 2, 0.01, 0.6, '×'),
+  ], null, false, 'mPart'],
+  ['Partikel 4 · Bewegung', false, [
     N_('pFollow', 'Dem Fluid folgen (− = dagegen)', -3, 3, 0.01, 1, 1, '×'),
     N_('pJitter', 'Unruhe', 0, 1, 0.01, 0, 0),
     R_('pAttract', 'Sog zur Person', 0, 2, 0.01, 0, '', 2, true),
@@ -1064,7 +1093,7 @@ const GROUPS = [
     E_('pEnvJ', 'Unruhe über die Lebenszeit', { a: 1, b: 1, g: 1 }),
     E_('pEnvAt', 'Sog und Kreisen über die Lebenszeit', { a: 1, b: 1, g: 1 }),
   ], null, false, 'mPart'],
-  ['Partikel 4 · Farbe', false, [
+  ['Partikel 5 · Farbe', false, [
     S_('pColMode', 'Farbe aus', [['0', 'Feste Farbe, gemischt mit Kamerabild'], ['4', 'Originalvideo an der Stelle'], ['3', 'Farbe des Fluids an der Stelle'],
       ['1', 'Gradient über die Lebenszeit'], ['2', 'Gradient nach Tempo'], ['6', 'Gradient nach Helligkeit des Videos'], ['7', 'Gradient nach Flugtiefe (auf dich zu / weg)'],
       ['5', 'Farbkreis nach Bewegungsrichtung'], ['8', 'Gradient nach Temperatur des Partikels'], ['10', 'Farbharmonie: je Partikel eine ihrer Farben'],
@@ -1095,15 +1124,6 @@ const GROUPS = [
     R_('pColOff', 'Versatz', -1, 1, 0.01, 0),
     R_('pColG', 'Verlauf (Gamma)', 0.2, 5, 0.01, 1),
     R_('pColGain', 'Helligkeit der Farbe', 0, 4, 0.01, 1.2),
-  ], null, false, 'mPart'],
-  ['Partikel 5 · Spuren', false, [
-    R_('pTrail', 'Spuren (Länge)', 0, 6, 0.05, 0, ' s'),
-    S_('pTrailMode', 'Art der Spur', [['0', 'Nachziehen (bleibt liegen, wo es war)'], ['1', 'Wandernd (Spur aus Partikeln, die weiterfließen)']], '0'),
-    S_('pTrailDens', 'Dichte der wandernden Spur', [['4', '4 je Partikel'], ['8', '8'], ['16', '16'], ['32', '32']], '8'),
-    R_('pTrailFollow', 'Spur folgt dem Fluid', 0, 3, 0.01, 1, '×', 2, true),
-    R_('pTrailJit', 'Spur zerstreut sich', 0, 1, 0.01, 0.1),
-    R_('pTrailSize', 'Größe der Spur', 0.05, 2, 0.01, 0.7, '×'),
-    R_('pTrailAlpha', 'Helligkeit der Spur', 0, 2, 0.01, 0.6, '×'),
   ], null, false, 'mPart'],
   ['Partikel 6 · Echo', false, [
     S_('echoMode', 'Art', [['0', 'Nachleuchten (fließend)'], ['1', 'Standbilder (Stroboskop)']], '0'),
@@ -1546,11 +1566,11 @@ const BUILTIN = {
     fireCool: 1.1, fireExp: 2, bloom: 0.8, smokeYield: 0.8, spkAmt: 2.5, spkKick: 0.9, spkN: '16384' },
   'Feuer: Lodernder Umriss': { ...FIRE_BASE, origAmt: 0.9, fireShape: 2.5, fireEdge: 1, fireLevels: { lo: 0.1, hi: 1 }, fireMotion: 1.5, fireCool: 2.2, fireDetSize: 0.035, fireStretch: 3.2, spkAmt: 0.6 },
   'Feuer: Feuerhände (Bewegung, kurze Flammen)': { ...FIRE_BASE, origAmt: 0.6, fireShape: 0, fireMotion: 6, fireSpark: 1, fireBurn: 8, fireCool: 2.4, fireBuoy: 1,
-    spkAmt: 3, spkLife: 0.9, spkKick: 1.1, spkStreak: 1.5 },
+    spkAmt: 3, spkLife: 0.9, spkKick: 1.1, spkTail: 0.25 },
   'Feuer: Sanfte Flammen (ruhig)': { ...FIRE_BASE, fireShape: 1.6, fireEdge: 0.5, fireTurb: 0.35, fireFlick: 0.6, fireDetail: 0.6, fireDetLife: 2, fireBuoy: 1.2,
     vort: 1.5, bloom: 0.45, spkAmt: 0.3, spkKick: 0.25 },
   'Feuer: Glut & Asche': { ...FIRE_BASE, fireShape: 1.5, fireHeat: 1, fireK1: 1900, fireGam: 0.4, fireExp: 2.6, fireTurb: 0.6, smokeYield: 1, smokeCol: '#4a4440', smokeFade: 0.25,
-    spkAmt: 2.5, spkLife: 4, spkCool: 0.35, spkRise: 0.3, spkKick: 0.4, spkSize: 2, spkStreak: 0.4 },
+    spkAmt: 2.5, spkLife: 4, spkCool: 0.35, spkRise: 0.3, spkKick: 0.4, spkSize: 2, spkTail: 0.08 },
   'Feuer: Weißglut (sehr heiß)': { ...FIRE_BASE, fireShape: 2.2, fireK0: 1300, fireK1: 4200, fireExp: 1.2, bloom: 0.9, smokeYield: 0.2, spkAmt: 1.5 },
   'Feuer: Magisches Feuer (lila, Fantasie)': { ...FIRE_BASE, fireShape: 2.2, fireEdge: 0.5, fireColMode: 'grad', fireExp: 2.2, smokeYield: 0.3, smokeCol: '#2a1d36', spkAmt: 1.5,
     fireGrad: [{ p: 0, c: '#000000' }, { p: 0.25, c: '#2a0640' }, { p: 0.55, c: '#9b1fd6' }, { p: 0.8, c: '#ff6ad5' }, { p: 1, c: '#fff0ff' }] },
@@ -2446,8 +2466,10 @@ const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmod
 const EL_GRADM = ['speed', 'gbright', 'grnd', 'gcent', 'gy', 'gx'];
 const RELEVANT = {
   fireGrad: p => p.fireColMode === 'grad', fireTScale: p => p.fireTurb > 0, fireShineR: p => p.fireShine > 0 || p.smokeLit > 0,
-  spkSize: p => p.spkAmt > 0, spkLife: p => p.spkAmt > 0, spkCool: p => p.spkAmt > 0, spkRise: p => p.spkAmt > 0, spkKick: p => p.spkAmt > 0,
-  spkDrag: p => p.spkAmt > 0, spkStreak: p => p.spkAmt > 0, spkBright: p => p.spkAmt > 0, spkN: p => p.spkAmt > 0,
+  ...Object.fromEntries(['spkSrc', 'spkGain', 'spkVel', 'spkKick', 'spkT0', 'spkFollow', 'spkKeep', 'spkDrag', 'spkTurb', 'spkRise', 'spkCool', 'spkLife',
+    'spkSize', 'spkTail', 'spkBright', 'spkN'].map(k => [k, p => p.spkAmt > 0])),
+  spkVelK: p => p.spkAmt > 0 && +p.spkVel <= 1, spkSpeed: p => p.spkAmt > 0 && +p.spkVel >= 2, spkDir: p => p.spkAmt > 0 && p.spkVel === '2',
+  spkNoiseS: p => p.spkAmt > 0 && p.spkVel === '4', spkTurbSize: p => p.spkAmt > 0 && p.spkTurb > 0,
   fireDetSize: p => p.fireDetail > 0, fireStretch: p => p.fireDetail > 0, fireDetLife: p => p.fireDetail > 0, fireFlick: p => p.fireDetail > 0,
   fireLevels: p => p.fireShape > 0, fireInGam: p => p.fireShape > 0, fireVGrad: p => p.fireShape > 0, fireEdge: p => p.fireShape > 0, fireIn: p => p.fireShape > 0,
   fireMotLevels: p => p.fireMotion > 0, fireMotGam: p => p.fireMotion > 0, motionLevels: p => p.motionHeat > 0, motionGam: p => p.motionHeat > 0,
@@ -2550,6 +2572,8 @@ function updateRelevance() {
     if (row) row.style.display = on ? '' : 'none';
     for (const c of previews || []) if (c.id === id && c.row) { if (on) c.row.style.removeProperty('display'); else c.row.style.setProperty('display', 'none', 'important'); } }
   for (const id of MIX_IDS) if (controls[id] && controls[id].row) controls[id].row.style.display = 'none';   // stehen im Mischpult
+  for (const id of FX_IDS || []) if (controls[id] && controls[id].row) controls[id].row.style.display = 'none';    // stehen im Feuer-Mischer
+  if (typeof fireMixSync === 'function') fireMixSync();
   { const cr = document.getElementById('camRow'); if (cr) cr.style.display = params.srcKind === 'cam' ? '' : 'none'; }
   if (typeof mixSync === 'function') mixSync();
   if (histRow) histRow.style.display = P_GRADM.includes(params.pColMode) ? '' : 'none';
@@ -2681,6 +2705,50 @@ function flowPresetList(sel) {
     + (Object.keys(userFlow).length ? '<optgroup label="Eigene">' + Object.keys(userFlow).sort().map(n => `<option value="u:${n.replace(/"/g, '&quot;')}">${n}</option>`).join('') + '</optgroup>' : '');
   S.value = [...S.options].some(o => o.value === keep) ? keep : '';
   const del = $('flowPreDel'); if (del) del.disabled = !(S.value[0] === 'u');
+}
+// Feuer-Mischer: Flammen, Funken, Rauch und Feuerschein einzeln abmischen (Fader wie im großen Mischpult)
+var FX = [['fxFlame', 'Flammen', 'flame'], ['fxSpark', 'Funken', 'spark'], ['fxSmoke', 'Rauch', 'smoke'], ['fxShine', 'Schein', 'shine']];
+var FX_IDS = FX.flatMap(([k]) => [k, k + 'On']);
+var fxEl = null;
+function fireMixBuild() {
+  const first = controls.fxFlame && controls.fxFlame.row; if (!first || fxEl) return;
+  fxEl = document.createElement('div'); fxEl.className = 'mixer fxmix';
+  first.parentElement.insertBefore(fxEl, first);
+  for (const [k, n, ic] of FX) {
+    const st = document.createElement('div'); st.className = 'strip'; st.dataset.k = k;
+    st.innerHTML = `<canvas width="64" height="40"></canvas><b>${n}</b><output></output><div class="fader"><div class="fill"></div><div class="knob"></div></div><button class="mute">AN</button>`;
+    fxEl.appendChild(st);
+    const cv = st.querySelector('canvas'), g = cv.getContext('2d');           // kleines Bild, was der Kanal ist
+    g.fillStyle = '#0b0d11'; g.fillRect(0, 0, 64, 40);
+    if (ic === 'flame') { const gr = g.createLinearGradient(0, 40, 0, 0); gr.addColorStop(0, '#fff2b0'); gr.addColorStop(0.35, '#ffad33'); gr.addColorStop(0.75, '#b8320a'); gr.addColorStop(1, '#0b0d11');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(14, 40); g.quadraticCurveTo(18, 14, 30, 4); g.quadraticCurveTo(28, 20, 40, 10); g.quadraticCurveTo(44, 26, 52, 40); g.fill(); }
+    if (ic === 'spark') { for (let i = 0; i < 26; i++) { const x = 8 + ((i * 37) % 48), y = 4 + ((i * 23) % 32); g.strokeStyle = i % 3 ? '#ffb347' : '#ffe9a8'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(x, y + 5); g.quadraticCurveTo(x + 3, y + 2, x + 1, y); g.stroke(); } }
+    if (ic === 'smoke') { for (let i = 0; i < 7; i++) { const gr = g.createRadialGradient(10 + i * 7, 26 - i * 2.5, 1, 10 + i * 7, 26 - i * 2.5, 12);
+      gr.addColorStop(0, 'rgba(150,140,130,0.55)'); gr.addColorStop(1, 'rgba(150,140,130,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 40); } }
+    if (ic === 'shine') { const gr = g.createRadialGradient(32, 30, 2, 32, 30, 34); gr.addColorStop(0, 'rgba(255,170,70,0.95)'); gr.addColorStop(1, 'rgba(255,120,40,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 40); }
+    const fd = st.querySelector('.fader'), c = () => controls[k];
+    const setV = v => { const cc = c(); setControl(k, Math.min(cc.max, Math.max(cc.min, +v.toFixed(2)))); onChange(k); fireMixSync(); };
+    let drag = null;
+    fd.addEventListener('pointerdown', e => { fd.setPointerCapture(e.pointerId); drag = { y: e.clientY, v: params[k] };
+      if (!e.shiftKey) { const r = fd.getBoundingClientRect(), cc = c(); setV(cc.min + (1 - (e.clientY - r.top) / r.height) * (cc.max - cc.min)); drag.v = params[k]; drag.y = e.clientY; } });
+    fd.addEventListener('pointermove', e => { if (!drag) return; const r = fd.getBoundingClientRect(), cc = c(); setV(drag.v - (e.clientY - drag.y) / r.height * (cc.max - cc.min) * (e.shiftKey ? 0.1 : 1)); });
+    fd.addEventListener('pointerup', () => { if (drag) saveLast(); drag = null; });
+    fd.addEventListener('dblclick', () => { setV(controls[k].def); saveLast(); });
+    fd.addEventListener('wheel', e => { e.preventDefault(); const cc = c(); setV(params[k] - Math.sign(e.deltaY) * (cc.max - cc.min) * (e.shiftKey ? 0.005 : 0.025)); saveLast(); }, { passive: false });
+    st.querySelector('.mute').addEventListener('click', () => { setControl(k + 'On', !params[k + 'On']); onChange(k + 'On'); fireMixSync(); saveLast(); });
+  }
+  fireMixSync();
+}
+function fireMixSync() {
+  if (!fxEl) return;
+  for (const st of fxEl.querySelectorAll('.strip')) {
+    const k = st.dataset.k, cc = controls[k], v = params[k], q = (v - cc.min) / (cc.max - cc.min), on = !!params[k + 'On'];
+    st.querySelector('output').textContent = Math.round(v * 100) + ' %';
+    st.querySelector('.fill').style.height = (q * 100) + '%'; st.querySelector('.knob').style.bottom = `calc(${q * 100}% - 6px)`;
+    st.classList.toggle('off', !on); st.querySelector('.mute').textContent = on ? 'AN' : 'AUS';
+  }
 }
 function flowPresetBuild() {
   const first = controls.flowMethod && controls.flowMethod.row; if (!first || $('flowPreSel')) return;
@@ -3595,34 +3663,67 @@ void main(){
 }`,
   // Funken: A = Ort (Bild 0…1) + Tempo (Bild/s), B = Temperatur, restliche Zeit, Zufall. Tote Funken entstehen neu,
   // wo es heiß brennt (zufälliger Ort, angenommen mit Wahrscheinlichkeit ~ Temperatur²) – in A und B gleich entschieden.
-  spk: `uniform sampler2D uA, uB, uANew, uFire, uVel; uniform vec2 uInvSim, uUp; uniform int uPass;
-uniform float uDt, uSpawn, uRise, uKick, uDrag, uSeed, uAsp, uCool, uLife;
+  // Funken: A = Ort (Bild 0…1) + Tempo (Bild/s), B = Temperatur, restliche Zeit, eigene Startrichtung (Bild/s).
+  // Tote Funken entstehen neu an einem zufälligen Ort, angenommen mit einer Wahrscheinlichkeit nach dem gewählten
+  // Auslöser (Hitze, Flammenrand, Brennstoff, Bewegung, Person, Umriss, Tinte, Wärme, überall) – in A und B gleich.
+  spk: `uniform sampler2D uA, uB, uANew, uFire, uVel, uFlowS, uDyeS, uHeatS; uniform vec2 uInvSim, uUp, uDir; uniform int uPass, uSrc, uVMode, uInSel;
+uniform float uDt, uSpawn, uRise, uKick, uDrag, uSeed, uAsp, uCool, uLife, uTurb, uTS, uTime, uFollow, uKeep, uSpeed, uVelK, uInvDtCam, uT0, uNoiseS;
 float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
+// weiches Wirbelfeld (Rotation eines Rauschens): Bahnen werden geschwungen statt zittrig
+vec2 swirl(vec2 p){
+  vec2 q = vec2(p.x*uAsp, p.y)/uTS + vec2(0., -uTime*0.25); float e = 0.05, z = uTime*0.6;
+  float dx = snoise(vec3(q + vec2(e, 0.), z)) - snoise(vec3(q - vec2(e, 0.), z));
+  float dy = snoise(vec3(q + vec2(0., e), z)) - snoise(vec3(q - vec2(0., e), z));
+  return vec2(dy, -dx)/(2.*e)*0.12*vec2(1./uAsp, 1.);         // Bildhöhen/s je Stärke 1 (x in Bildbreiten)
+}
+float edgeOf(int k, vec2 c){ float e = 0.006; vec2 ex = vec2(e/uAsp, 0.), ey = vec2(0., e);
+  if(k == 0) return length(vec2(texture(uFire, c + ex).r - texture(uFire, c - ex).r, texture(uFire, c + ey).r - texture(uFire, c - ey).r));
+  return length(vec2(shapeAt(uInSel, c + ex) - shapeAt(uInSel, c - ex), shapeAt(uInSel, c + ey) - shapeAt(uInSel, c - ey))); }
+float emitW(vec2 c){                       // Gewicht des Auslösers an der Stelle c (etwa gleiche Menge je Art)
+  vec4 f = texture(uFire, c);
+  if(uSrc == 0) return f.r*f.r;                                        // wo es heiß brennt
+  if(uSrc == 1) return clamp(edgeOf(0, c)*4., 0., 1.)*0.5;            // Flammenrand
+  if(uSrc == 2) return clamp(f.g, 0., 1.)*0.6;                         // wo Brennstoff verbrennt
+  if(uSrc == 3){ vec3 m = texture(uFlowS, c).xyz; return clamp(length(m.xy)*m.z*60., 0., 1.)*0.3; }   // Bewegung
+  if(uSrc == 4) return shapeAt(uInSel, c)*0.08;                         // Person / Form
+  if(uSrc == 5) return clamp(edgeOf(1, c)*3., 0., 1.)*0.3;            // Umriss der Person
+  if(uSrc == 6) return clamp(dot(texture(uDyeS, c).rgb, vec3(0.299, 0.587, 0.114)), 0., 1.)*0.1;   // Tinte
+  if(uSrc == 7) return clamp(texture(uHeatS, c).r, 0., 1.)*0.25;     // Wärme
+  return 0.02;                                                          // überall
+}
+vec2 startVel(vec2 c, vec2 sd){            // eigene Startrichtung (Bild/s)
+  vec2 asp = vec2(1./uAsp, 1.);
+  if(uVMode == 0) return velLin(uVel, c, uInvSim)*uInvSim*uVelK;                                  // Strömung an der Stelle
+  if(uVMode == 1){ vec3 m = texture(uFlowS, c).xyz; return m.xy*uInvDtCam*uVelK; }               // Bewegung (Optical Flow) an der Stelle
+  if(uVMode == 2) return uDir*asp*uSpeed;                                                          // feste Richtung
+  if(uVMode == 3){ float a = h1(sd*6.1 + 0.7)*6.2832; return vec2(cos(a), sin(a))*asp*uSpeed*(0.5 + h1(sd*7.3 + 1.9)); }   // zufällig
+  float a = snoise(vec3(vec2(c.x*uAsp, c.y)/uNoiseS, uTime*0.3))*6.2832;                          // Rauschfeld (Perlin)
+  return vec2(cos(a), sin(a))*asp*uSpeed;
+}
 void main(){
   ivec2 ij = ivec2(gl_FragCoord.xy); vec4 a = texelFetch(uA, ij, 0), b = texelFetch(uB, ij, 0);
   vec2 sd = vec2(ij) + vec2(uSeed*0.6180339, uSeed*0.4142136), asp = vec2(1./uAsp, 1.);
   if(b.x <= 0.){
     vec2 c = vec2(h1(sd*0.37 + 1.3), h1(sd*0.53 + 9.1));
-    float T = texture(uFire, c).r;
-    if(h1(sd*0.91 + 7.7) < uSpawn*T*T){
-      if(uPass == 0){ vec2 v = velLin(uVel, c, uInvSim)*uInvSim, k = (vec2(h1(sd*1.7 + 3.1), h1(sd*2.9 + 5.3)) - 0.5)*2.*uKick*asp;
-        o = vec4(c, v + k + uUp*asp*uKick*0.6); }
-      else o = vec4(clamp(T*1.3, 0.3, 2.5), uLife*(0.5 + h1(sd*5.3 + 2.2)), h1(sd*3.3), 0.);
+    if(h1(sd*0.91 + 7.7) < uSpawn*emitW(c)){
+      vec2 own = startVel(c, sd) + (vec2(h1(sd*1.7 + 3.1), h1(sd*2.9 + 5.3)) - 0.5)*2.*uKick*asp;
+      if(uPass == 0) o = vec4(c, own);
+      else { float T = texture(uFire, c).r; o = vec4(uT0*(uSrc <= 2 ? clamp(T/0.6, 0.5, 1.6) : 1.), uLife*(0.5 + h1(sd*5.3 + 2.2)), own); }
       return;
     }
     o = uPass == 0 ? a : vec4(0.); return;
   }
   if(uPass == 0){
     vec2 fv = velLin(uVel, a.xy, uInvSim)*uInvSim, v = a.zw;
-    v += (fv - v)*(1. - exp(-uDrag*uDt));                                   // vom Feuer mitgerissen
+    vec2 tgt = fv*uFollow + b.zw*uKeep + (uTurb > 0. ? swirl(a.xy)*uTurb : vec2(0.));   // Strömung + eigene Richtung + Wirbel
+    v += (tgt - v)*(1. - exp(-uDrag*uDt));                                  // passt sich an
     v += uUp*asp*uRise*min(b.x, 2.)*uDt;                                    // heiß: steigt
-    v += (vec2(h1(sd*2.3 + a.xy*91.), h1(sd*4.1 + a.yx*57.)) - 0.5)*uKick*6.*uDt*asp;   // flirrt
     o = vec4(a.xy + v*uDt, v); return;
   }
   vec4 an = texelFetch(uANew, ij, 0);
   float T = b.x*exp(-uCool*uDt), life = b.y - uDt;
   if(life <= 0. || T < 0.05 || an.x < -0.05 || an.x > 1.05 || an.y < -0.05 || an.y > 1.05) T = 0.;
-  o = vec4(T, life, b.z, 0.);
+  o = vec4(T, life, b.zw);
 }`,
   // Mitgeführte Koordinaten für die Flammenzungen (zwei versetzte Phasen, je Bildhöhen-Versatz zum Ursprung)
   fireUV: `uniform sampler2D uUV, uVel; uniform vec2 uInvSim; uniform float uDt; uniform int uResA, uResB;
@@ -5134,7 +5235,7 @@ uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKin
 uniform sampler2D uEl, uDl; uniform float uElAmt, uDlAmt; uniform int uDlOn, uDlMode, uLutOn; uniform highp sampler3D uLut; uniform float uLutAmt, uLutN;
 uniform float uCamAmt, uFluidAmt, uFluidClear, uEchoAmt, uEchoTintOn, uPartAmt, uExpoAmt, uExpoTone, uExpoOnly;
 uniform int uHdr, uStage, uLinM; uniform float uDensP, uDensE, uDensX;
-uniform sampler2D uFireL, uFireG; uniform int uFireOn, uFireMode; uniform float uFireAmt, uFireShine, uSmokeLit, uSmokeAmb; uniform vec3 uSmokeCol;
+uniform sampler2D uFireL, uFireG; uniform int uFireOn, uFireMode; uniform float uFireAmt, uFireShine, uSmokeLit, uSmokeAmb, uSmokeK; uniform vec3 uSmokeCol;
 const vec3 LUM = vec3(0.299,0.587,0.114);
 vec3 sToLin(vec3 c){ c = max(c, 0.); return mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
 // Mischen im linearen Licht (HDR oder „Licht linear mischen“): Ebenen ins lineare Licht (auch über Weiß hinaus)
@@ -5173,7 +5274,7 @@ vec3 fireLayer(vec3 c){
   vec4 F = texture(uFireL, vUv); vec3 G = max(texBicubic(uFireG, vUv, vec2(textureSize(uFireG, 0))).rgb, 0.);   // stark verkleinert: weich vergrößern
   bool L = linOn(); vec3 x = L ? c : sToLin(clamp(c, 0., 1.));
   x += x*G*uFireShine;
-  x = mix(x, uSmokeCol*(uSmokeAmb + G*uSmokeLit), clamp(F.a*min(uFireAmt, 1.), 0., 1.));
+  x = mix(x, uSmokeCol*(uSmokeAmb + G*uSmokeLit), clamp(F.a*uSmokeK*min(uFireAmt, 1.), 0., 1.));
   float cov = 1. - exp(-2.*dot(F.rgb, LUM));
   x = blendL(x, F.rgb, cov, uFireAmt, uFireMode);
   return L ? x : linToS(x);
@@ -5485,24 +5586,26 @@ void main(){
   gl_Position = (to.x<0. || to.x>1. || to.y<0. || to.y>1.) ? vec4(2.,2.,2.,1.) : vec4(to*2.-1., 0., 1.);
   gl_PointSize = 2.*ceil(1.5*max(vR.x, vR.y)) + 1.;
 }`;
-// Funken: je Funke ein Streifen in Flugrichtung (Kopf hell, Schweif schwächer), Farbe aus der Temperatur wie die Flammen
+// Funken: je Funke das Stück der Bahn seit dem letzten Bild (alter -> neuer Ort) – in einer nachleuchtenden Ebene
+// ergibt das die wirkliche, geschwungene Spur. Kopf: heller Punkt am aktuellen Ort. Farbe aus der Temperatur.
 const VS_SPK = `
 precision highp float; precision highp sampler2D;
-uniform sampler2D uA, uB, uBB, uFGrad; uniform int uN, uColMode; uniform vec2 uCanvas; uniform float uSize, uStreak, uK0, uK1, uGam, uExp;
+uniform sampler2D uA, uAo, uB, uBo, uBB, uFGrad; uniform int uN, uColMode, uHead; uniform vec2 uCanvas; uniform float uSize, uK0, uK1, uGam, uExp;
 out vec3 vCol; out vec2 vQ; out float vLen;
 void main(){
   int id = gl_VertexID/6, k = gl_VertexID - id*6;
   ivec2 ij = ivec2(id - (id/uN)*uN, id/uN);
-  vec4 a = texelFetch(uA, ij, 0), b = texelFetch(uB, ij, 0);
-  vCol = vec3(0.); vQ = vec2(0.); vLen = 1.;
+  vec4 a = texelFetch(uA, ij, 0), b = texelFetch(uB, ij, 0), ao = texelFetch(uAo, ij, 0), bo = texelFetch(uBo, ij, 0);
+  vCol = vec3(0.); vQ = vec2(0.); vLen = 0.;
   if(b.x <= 0.){ gl_Position = vec4(2., 2., 2., 1.); return; }
-  vec2 p = a.xy*uCanvas, vel = a.zw*uCanvas;
-  float sz = uSize*(0.6 + 0.5*min(b.x, 1.5)), r = 0.5*sz, sp = length(vel);
-  float L = sp*uStreak*0.04;                                   // Schweif: Weg in 40 ms × Schweif
-  vec2 d = sp > 1e-3 ? vel/sp : vec2(1., 0.), n = vec2(-d.y, d.x);
+  vec2 p1 = a.xy*uCanvas, p0 = (uHead == 1 || bo.x <= 0.) ? p1 : ao.xy*uCanvas;      // gerade entstanden: keine Linie vom alten Ort
+  vec2 dv = p1 - p0; float L = length(dv);
+  if(L > 0.25*uCanvas.y){ p0 = p1; dv = vec2(0.); L = 0.; }
+  float sz = uSize*(0.6 + 0.5*min(b.x, 1.5))*(uHead == 1 ? 1.15 : 0.8), r = 0.5*sz;
+  vec2 d = L > 1e-3 ? dv/L : vec2(1., 0.), n = vec2(-d.y, d.x);
   float qx = (k == 1 || k == 2 || k == 4) ? 1. : 0., qy = (k == 2 || k == 4 || k == 5) ? 1. : -1.;
   float along = mix(-L - r, r, qx);
-  gl_Position = vec4((p + d*along + n*qy*r)/uCanvas*2. - 1., 0., 1.);
+  gl_Position = vec4((p1 + d*along + n*qy*r)/uCanvas*2. - 1., 0., 1.);
   vQ = vec2(along, qy*r)/r; vLen = L/r;
   float K = uK0 + (uK1 - uK0)*b.x;
   vec4 bb = texture(uBB, vec2(clamp((K - 500.)/6500., 0., 1.)*(255./256.) + 0.5/256., 0.5));
@@ -5514,8 +5617,7 @@ const FS_SPK = `
 precision highp float; in vec3 vCol; in vec2 vQ; in float vLen; out vec4 o;
 void main(){
   float x = clamp(vQ.x, -vLen, 0.), dd = length(vec2(vQ.x - x, vQ.y));
-  float tail = vLen > 1e-3 ? mix(0.25, 1., (x + vLen)/vLen) : 1.;
-  o = vec4(vCol*(1. - smoothstep(0.25, 1., dd))*tail, 0.);
+  o = vec4(vCol*(1. - smoothstep(0.3, 1., dd)), 0.);
 }`;
 // Optical Flow als Pfeile: je Rasterzelle ein Pfeil (Schaft als Rechteck + Spitze), aus dem gemessenen Flow
 const VS_FLOWVEC = `
@@ -6817,7 +6919,7 @@ loadFolder();
 { const last = lsGet(LS_LAST); if (last) applyState(last, 0, true); }
 if (!HAS32) { controls.mPart.el.disabled = true; controls.mPart.el.title = 'Diese Grafikkarte unterstützt keine Partikel'; }
 
-mixBuild(); expoBuild(); flowPresetBuild(); updateRelevance();
+mixBuild(); expoBuild(); flowPresetBuild(); fireMixBuild(); updateRelevance();
 for (const c of Object.values(controls)) if (c.row) {
   const f = () => controlPreview(c.id, c.row);
   c.row.addEventListener('pointerdown', f); c.row.addEventListener('focusin', f);
@@ -7493,23 +7595,40 @@ function sparkStep(dt) {
   FIRE.seed2 = ((FIRE.seed2 || 0) + 1) % 9973;
   const set = pass => {
     use(P.spk); tex('uA', SPK.A.read); tex('uB', SPK.B.read); tex('uANew', pass ? SPK.A.write : SPK.A.read); tex('uFire', R.fire.read); tex('uVel', R.vel.read);
+    tex('uFlowS', R.flow.read); tex('uDyeS', R.dye.read); tex('uHeatS', R.heat.read); bindInput('uInSel', maskSel(p.fireIn));
+    i1('uSrc', +p.spkSrc || 0); i1('uVMode', +p.spkVel || 0); f1('uFollow', p.spkFollow); f1('uKeep', p.spkKeep); f1('uSpeed', p.spkSpeed); f1('uVelK', p.spkVelK);
+    f2('uDir', Math.cos(p.spkDir * RAD), Math.sin(p.spkDir * RAD)); f1('uInvDtCam', 1 / Math.max(dtCam, 1 / 240)); f1('uT0', p.spkT0); f1('uNoiseS', p.spkNoiseS);
     f2('uInvSim', 1 / R.simW, 1 / R.simH); f2('uUp', Math.cos(p.buoyAngle * RAD), Math.sin(p.buoyAngle * RAD)); i1('uPass', pass);
-    f1('uDt', dt); f1('uSpawn', p.spkAmt * 0.05 * Math.min(4, dt * 60) * 4096 / (n * n)); f1('uRise', p.spkRise); f1('uKick', p.spkKick); f1('uDrag', p.spkDrag);
+    f1('uDt', dt); f1('uSpawn', p.spkAmt * p.spkGain * 0.05 * Math.min(4, dt * 60) * 4096 / (n * n)); f1('uRise', p.spkRise); f1('uKick', p.spkKick); f1('uDrag', p.spkDrag);
     f1('uSeed', FIRE.seed2); f1('uAsp', R.aspect); f1('uCool', p.spkCool); f1('uLife', p.spkLife);
+    f1('uTurb', p.spkTurb); f1('uTS', p.spkTurbSize); f1('uTime', FIRE.t % 1000);
   };
   set(0); draw(SPK.A.write);                     // A neu (B.write bleibt frei für den zweiten Durchgang)
   set(1); draw(SPK.B.write);                     // B liest A.write (neuer Ort) – gleiche Entscheidung beim Entstehen
   SPK.A.swap(); SPK.B.swap();
 }
-function sparkDraw() {
-  if (!SPK || !(params.spkAmt > 0)) return;
-  const p = params;
-  bindTarget(R.fireL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.colorMask(true, true, true, false);
-  use(P.spkDraw); tex('uA', SPK.A.read); tex('uB', SPK.B.read); tex('uBB', fireBB()); tex('uFGrad', fireGradTex);
-  i1('uN', SPK.n); i1('uColMode', p.fireColMode === 'grad' ? 1 : 0); f2('uCanvas', R.fireL.w, R.fireL.h);
-  f1('uSize', p.spkSize * R.fireL.h / 720); f1('uStreak', p.spkStreak); f1('uK0', p.fireK0); f1('uK1', Math.max(p.fireK1, p.fireK0 + 10));
-  f1('uGam', p.fireGam); f1('uExp', p.fireExp * p.spkBright);
-  gl.drawArrays(gl.TRIANGLES, 0, SPK.n * SPK.n * 6);
+function sparkDraw(rdt) {
+  const p = params, lvl = p.fxSparkOn ? p.fxSpark : 0;
+  if (!SPK || !(p.spkAmt > 0) || lvl <= 0) { if (R.spkL && !(p.spkAmt > 0)) { free(R.spkL); R.spkL = null; } return; }
+  const W = R.fireL.w, H = R.fireL.h;
+  if (!R.spkL || R.spkL.w !== W || R.spkL.h !== H) { free(R.spkL); R.spkL = double(W, H); }
+  const setDraw = head => {
+    use(P.spkDraw); tex('uA', SPK.A.read); tex('uAo', SPK.A.write); tex('uB', SPK.B.read); tex('uBo', SPK.B.write); tex('uBB', fireBB()); tex('uFGrad', fireGradTex);
+    i1('uN', SPK.n); i1('uColMode', p.fireColMode === 'grad' ? 1 : 0); i1('uHead', head ? 1 : 0); f2('uCanvas', W, H);
+    f1('uSize', p.spkSize * H / 720); f1('uK0', p.fireK0); f1('uK1', Math.max(p.fireK1, p.fireK0 + 10)); f1('uGam', p.fireGam);
+    f1('uExp', p.fireExp * p.spkBright * (head ? 1 : 0.7));
+  };
+  // 1. Spur: verblassen lassen, dann das neue Stück der Bahn einzeichnen (Maximum: ein ruhender Funke brennt nicht aus)
+  const k = p.spkTail > 0 ? Math.exp(-Math.max(rdt, 1e-3) / p.spkTail) : 0;
+  use(P.scale); texUnit = 0; tex('uSrc', R.spkL.read); f1('uK', k); draw(R.spkL.write); R.spkL.swap();
+  bindTarget(R.spkL.read); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE);
+  setDraw(false); gl.drawArrays(gl.TRIANGLES, 0, SPK.n * SPK.n * 6);
+  gl.blendEquation(gl.FUNC_ADD);
+  // 2. Spur und Köpfe ins Feuer (addiert, nur Farbe – die Deckung des Rauchs bleibt)
+  gl.colorMask(true, true, true, false);
+  use(P.scale); texUnit = 0; tex('uSrc', R.spkL.read); f1('uK', lvl); draw(R.fireL);
+  bindTarget(R.fireL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  setDraw(true); f1('uExp', p.fireExp * p.spkBright * lvl); gl.drawArrays(gl.TRIANGLES, 0, SPK.n * SPK.n * 6);
   gl.colorMask(true, true, true, true); gl.disable(gl.BLEND);
 }
 function fireStep(dt, adt) {
@@ -7547,10 +7666,10 @@ function fireRender() {
   use(P.fireRender); tex('uFire', R.fire.read); tex('uUV', R.fireUV.read); tex('uBB', fireBB()); tex('uFGrad', fireGradTex);
   f2('uFireSize', R.fire.w, R.fire.h); f2('uUp', Math.cos(p.buoyAngle * RAD), Math.sin(p.buoyAngle * RAD)); i1('uColMode', p.fireColMode === 'grad' ? 1 : 0);
   f1('uAsp', R.aspect); f1('uDetail', p.fireDetail); f1('uDetSize', p.fireDetSize); f1('uStretch', p.fireStretch); f1('uTime', FIRE.z); f1('uFlick', 1);
-  f1('uWA', FIRE.wA); f1('uK0', p.fireK0); f1('uK1', Math.max(p.fireK1, p.fireK0 + 10)); f1('uExp', p.fireExp); f1('uGam', p.fireGam);
+  f1('uWA', FIRE.wA); f1('uK0', p.fireK0); f1('uK1', Math.max(p.fireK1, p.fireK0 + 10)); f1('uExp', p.fireExp * (p.fxFlameOn ? p.fxFlame : 0)); f1('uGam', p.fireGam);
   f1('uSmokeD', p.smokeDens); f1('uGMax', 1); gl.uniform4fv(cur.u.uSeed, FIRE.seed);
   draw(R.fireL);
-  sparkDraw();
+  sparkDraw(FIRE.rdt || 1 / 60);
   if (p.fireShine > 0 || p.smokeLit > 0) { R.fireG = softBlur('fgl', R.fireL, p.fireShineR * R.dyeH); if (blurStats.fgl) blurStats.fgl.used = true; }
   else R.fireG = null;
 }
@@ -9471,10 +9590,11 @@ function step(now) {
     const echoOn = showPart && P_.mEcho && !only && !tOnly, partOn = showPart && !only && (!tOnly || P_.pSpace);
     if (P_.mHdr && (!R.hdr || R.hdr.w !== canvas.width || R.hdr.h !== canvas.height)) { free(R.hdr); R.hdr = target(canvas.width, canvas.height); }   // vorher anlegen (bindet sonst mitten im Zeichnen)
     const fireL = !!(P_.mFire && R.fire && view === 0 && !only && !tOnly);
-    if (fireL) fireRender();
+    if (fireL) { FIRE.rdt = rdt; fireRender(); }
     use(P.compose);
     i1('uFireOn', fireL ? 1 : 0); tex('uFireL', fireL ? R.fireL : R.pc); tex('uFireG', fireL && R.fireG ? R.fireG : (fireL ? R.fireL : R.pc));
-    f1('uFireAmt', P_.fireAmt); i1('uFireMode', P_.fireBlend | 0); f1('uFireShine', fireL && R.fireG ? P_.fireShine : 0); f1('uSmokeLit', fireL && R.fireG ? P_.smokeLit : 0);
+    f1('uFireAmt', P_.fireAmt); i1('uFireMode', P_.fireBlend | 0); f1('uFireShine', fireL && R.fireG ? P_.fireShine * (P_.fxShineOn ? P_.fxShine : 0) : 0); f1('uSmokeLit', fireL && R.fireG ? P_.smokeLit : 0);
+    f1('uSmokeK', P_.fxSmokeOn ? P_.fxSmoke : 0);
     f1('uSmokeAmb', 0.3); gl.uniform3fv(cur.u.uSmokeCol, hexToRgb(P_.smokeCol).map(toLin1)); bindInput('uInSel', 'def'); i1('uOrigSel', mapEditing ? 0 : inputSel(P_.origIn)); f1('uCamDisp', mapEditing ? 0 : P_.origDisp * 0.25);
     { const nc = advSteps(VMAX.v * Math.abs(P_.origDisp * 0.25), 'back'); i1('uCamSteps', nc); if (P_.mOrig && P_.origDisp) advStats.cam = nc; }
     tex('uFluid', R.comp); tex('uPart', R.pc); tex('uPLayer', R.pLayer); tex('uEcho', R.echo.read); tex('uExpo', R.expo.read); tex('uVel', R.vel.read);
