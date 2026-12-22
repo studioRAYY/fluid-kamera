@@ -123,6 +123,19 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Dauerpartikel und Partikel sind eins: Jedes Partikelsystem kann jetzt „bleiben“ (Entstehung → „Partikel …“): feste
+  Anzahl, übers Bild verteilt, keine Lebenszeit. Dazu (für alle Partikel):
+  Bewegung → „Kräfte untereinander und Platz“: Abstoßen, Zusammenhalt (mit Zerreißen), zurück an den eigenen Platz, Ruhe.
+  Bewegung → „Auf der Oberfläche des Fluids“: Höhe aus Druck/Tinte/Wärme/…, Hangabtrieb, oben größer.
+  Farbe → „Lage im Raum und Glitzern“: Neigung, Licht und Schatten, Sonnenreflex mit Glow und Lichtstern, Taumeln.
+  Form → „Tropfen (fließen ineinander)“: weiche Tropfen, die zu glänzenden Flächen verschmelzen (mit Ölfilm-Farben).
+  Neue Farben: schillernd (je Partikel ein Farbton), Gradient nach Höhe oder Breite im Bild.
+  Neue Vorlagen fürs System: Tropfen, Glitzerstaub, Raster (LED-Punkte), Auf dem Wasser.
+  Der Reiter „Dauerpartikel“ ist weg. Presets mit Dauerpartikeln bekommen beim Laden ein eigenes System „Dauerpartikel“
+  mit denselben Einstellungen (auch dein „WirbelWildNice“).
+- Regler mit ±-Knopf gehen jetzt immer von 0 bis Maximum, die Richtung kommt vom Knopf (z.B. Magnetismus, HDR-Belichtung).
+- Leere Zwischenüberschriften (z.B. „Partikel“ bei Magnetismus ohne Partikel) werden ausgeblendet; bei bleibenden
+  Partikeln sind die Kurven „über die Lebenszeit“ ausgeblendet, Wiederholungen des Verlaufs nur noch bei Gradient-Farben.
 - Partikel: „Dynamik“ = automatische Belichtung je System. Ein paar Mal je Sekunde werden die hellsten Stellen gemessen
   (Partikel und Echo getrennt) und so belichtet, dass dichte Stellen und Spuren nicht ausbrennen – die Abstufungen bleiben.
   „Lichter“: 0 = Farbe halten, 1 = Dichtes läuft wie Licht nach Weiß. Ältere Presets: Dynamik 0 (wie bisher) – zum

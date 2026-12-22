@@ -419,7 +419,7 @@ const MIX = [
   { n: 'Kamera', on: 'mOrig', amt: 'origAmt', bl: 'origMode', tex: () => R.frame, extra: ['camOrder', 'origIn', 'origDisp'] },
   { n: 'Fluid', on: 'mInk', amt: 'fluidAmt', bl: 'fluidBlend', tex: () => R.comp, extra: ['fluidClear'] },
   { n: 'Zeitversatz', on: 'mDelay', amt: 'dlAmt', bl: 'dlBlend', tex: () => R.dl },
-  { n: 'Elemente', on: 'mEl', amt: 'elAmt', bl: 'elBlend', tex: () => R.el },
+
   { n: 'Feuer', on: 'mFire', amt: 'fireAmt', bl: 'fireBlend', tex: () => R.fireL },
   { n: 'Zeit-Raum', on: 'mTime', amt: 'tAmt', bl: 'tBlend', tex: () => R.t3d },
   { n: 'Belichtung', on: 'mExpo', amt: 'expoAmt', bl: null, tex: () => R.expo && R.expo.read },
@@ -1093,6 +1093,9 @@ const GROUPS = [
     R_('pSysAmt', 'Anteil dieses Systems', 0, 2, 0.01, 1),
     S_('pSysBlend', 'Über die Systeme davor legen', [['add', 'Addieren (Licht)'], ['screen', 'Aufhellen (Screen)'], ['over', 'Überdecken (deckend)'], ['max', 'Hellstes bleibt'], ['sub', 'Subtrahieren (zieht Licht ab)']], 'add'),
     { ...R_('pNum', 'Anzahl', 8, 22, 0.05, 16), show: v => fmtCount(Math.round(2 ** v)) },
+    S_('pLifeMode', 'Partikel …', [['life', '… entstehen und vergehen (Lebenszeit)'], ['stay', '… bleiben (feste Anzahl, übers Bild verteilt – wie Dauerpartikel)']], 'life'),
+    S_('pInit', 'Verteilung am Anfang', [['0', 'Gleichmäßig über das Bild'], ['3', 'Exaktes Raster (wie LED-Punkte)'], ['1', 'Ein großer Fleck in der Mitte'], ['2', 'Aus der Person (Maske)']], '0'),
+    B_('bPRespawn', 'Neu verteilen', () => { if (PT) PT.respawn = true; }),
     S_('pIn', 'Eingang (Helligkeit, Videofarbe)', INPUTS, 'def'),
     S_('pSrc', 'Entstehen bei', [['0', 'Helligkeit'], ['1', 'Bewegung (je schneller, desto mehr)'], ['2', 'Helligkeit und Bewegung'],
       ['3', 'Umriss der Person (ohne Maske: Kanten im Bild)'], ['4', 'Ganze Person (ohne Maske: helle Stellen)'],
@@ -1111,13 +1114,17 @@ const GROUPS = [
     V_('pvPart', 'Nur die Partikel ansehen', () => 4),
   ], 'mPart', false],
   ['Partikel 2 · Form & Größe', false, [
-    S_('pStyle', 'Form', [['0', 'Punkt (weich)'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
+    S_('pStyle', 'Form', [['drop', 'Tropfen (fließen ineinander)'], ['0', 'Punkt (weich)'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
       ['7', 'Funke (sechs Strahlen)'], ['5', 'Ring'], ['15', 'Blase'], ['6', 'Stern'], ['8', 'Herz'], ['14', 'Blüte'], ['13', 'Tropfen (Spitze nach hinten)'],
       ['9', 'Raute'], ['10', 'Quadrat'], ['11', 'Dreieck'], ['12', 'Sechseck']], '0'),
     S_('pRot', 'Ausrichtung der Form', [['dir', 'In Flugrichtung'], ['up', 'Aufrecht'], ['rnd', 'Zufällig je Partikel'], ['spin', 'Drehen sich']], 'dir'),
     R_('pRotLag', 'Ausrichtung: Trägheit (beruhigt Zittern und Drehen)', 0, 2, 0.01, 0.2, ' s', 2),
     N_('pSize', 'Größe', 0.5, 80, 0.5, 1.9, 3.1, ' px', 1),
     N_('pDeck', 'Deckkraft (von – bis: je Partikel zufällig)', 0, 2, 0.005, 0.35, 0.35, '', 3),
+    R_('pDropThr', 'Tropfen: Oberfläche (höher = kleinere, getrenntere Tropfen)', 0.1, 3, 0.01, 0.8),
+    R_('pDropSoft', 'Tropfen: weiche Kante', 0, 1, 0.01, 0.15),
+    R_('pDropShine', 'Tropfen: Glanz und Wölbung', 0, 1.5, 0.01, 0.7),
+    R_('pFilm', 'Schillern: Farbringe', 0.2, 8, 0.05, 2),
     R_('pDyn', 'Dynamik (automatische Belichtung: dichte Stellen und Spuren brennen nicht aus, Abstufungen bleiben)', 0, 1, 0.01, 0.6),
     R_('pWhite', 'Lichter (0 = Farbe halten, 1 = Dichtes läuft wie Licht nach Weiß)', 0, 1, 0.01, 0),
     S_('pMix', 'Partikel untereinander überlagern', [['add', 'Addieren (Licht – viele werden hell bis weiß)'], ['screen', 'Aufhellen (Screen – hell, brennt nicht aus)'],
@@ -1163,6 +1170,21 @@ const GROUPS = [
     R_('pZSpread', 'Tiefenstreuung', 0, 2, 0.01, 0),
     D_('pDir', 'Richtung', { x: 0, y: 0, back: false },
       v => (v.back ? 'nach hinten ' : 'nach vorn ') + Math.round(Math.sqrt(Math.max(0, 1 - v.x * v.x - v.y * v.y)) * 100) + ' %', true),
+    L_('Kräfte untereinander und Platz'),
+    R_('pRep', 'Abstoßen (auf gleichen Abstand)', 0, 3, 0.01, 0),
+    R_('pRepRad', 'Abstand (× mittlerer Abstand)', 0.3, 3, 0.01, 1),
+    R_('pCoh', 'Zusammenhalt (verschmelzen)', 0, 3, 0.01, 0),
+    R_('pCohR', 'Zusammenhalt: Reichweite (× Abstand)', 1.2, 8, 0.1, 3),
+    R_('pTear', 'Schnelle Strömung reißt auseinander', 0, 3, 0.01, 0.6),
+    R_('pHome', 'Zurück an den eigenen Platz (Geburtsort)', 0, 3, 0.01, 0),
+    R_('pCalm', 'Ruhe: Kräfte mit Trägheit glätten (gegen Flimmern)', 0, 0.5, 0.005, 0.08, ' s', 3),
+    L_('Auf der Oberfläche des Fluids: ein Feld wird zur Höhe – die Partikel reiten darauf, kippen mit dem Hang und glitzern danach'),
+    S_('pHSrc', 'Höhe des Fluids aus', [['none', 'Aus (flach)'], ['pres', 'Druck (wie eine Wasseroberfläche)'], ['ink', 'Tinte (viel Tinte = Hügel)'],
+      ['heat', 'Wärme'], ['fire', 'Feuer (Glut)'], ['speed', 'Tempo der Strömung'], ['bright', 'Helligkeit des Videos'], ['depth', 'Tiefe der Kamera (nah = hoch)']], 'none'),
+    R_('pHGain', 'Höhe: Stärke', 0.1, 10, 0.01, 1, '×'),
+    R_('pHSoft', 'Oberfläche: Weichheit', 0, 10, 0.1, 2, ' %', 1),
+    R_('pHSlide', 'Hangabtrieb (+ rutschen bergab, − bergauf)', -2, 2, 0.01, 0),
+    R_('pHLift', 'Höhe hebt an (oben größer, leichte Perspektive)', 0, 1, 0.01, 0.5),
     L_('Gewicht und Schwung: 0 = vom Fluid getragen wie ein Korken; mit Gewicht hat jedes Partikel eigenen Schwung, fliegt nach und bremst langsam'),
     N_('pMass', 'Gewicht (Trägheit): wie lange der eigene Schwung hält', 0, 3, 0.01, 0, 0, ' s', 2),
     R_('pPush', 'Kamerabewegung schiebt direkt an (ohne Umweg über das Fluid)', 0, 3, 0.01, 0, '×'),
@@ -1184,7 +1206,8 @@ const GROUPS = [
     S_('pColMode', 'Farbe aus', [['0', 'Feste Farbe, gemischt mit Kamerabild'], ['4', 'Originalvideo an der Stelle'], ['3', 'Farbe des Fluids an der Stelle'],
       ['1', 'Gradient über die Lebenszeit'], ['2', 'Gradient nach Tempo'], ['6', 'Gradient nach Helligkeit des Videos'], ['7', 'Gradient nach Flugtiefe (auf dich zu / weg)'],
       ['5', 'Farbkreis nach Bewegungsrichtung'], ['8', 'Gradient nach Temperatur des Partikels'], ['10', 'Farbharmonie: je Partikel eine ihrer Farben'],
-      ['11', 'Gradient: je Partikel eine zufällige Stelle'], ['12', 'Gradient nach Abstand zur Bildmitte']], '0'),
+      ['11', 'Gradient: je Partikel eine zufällige Stelle'], ['12', 'Gradient nach Abstand zur Bildmitte'], ['13', 'Schillernd (je Partikel ein Farbton, wie ein Ölfilm)'],
+      ['14', 'Gradient nach Höhe im Bild'], ['15', 'Gradient nach Breite im Bild']], '0'),
     S_('pColHold', 'Farbe festhalten', [['live', 'Laufend: immer die Farbe an der aktuellen Stelle / im aktuellen Moment'],
       ['birth', 'Beim Entstehen übernehmen und das ganze Leben behalten'], ['blend', 'Beim Entstehen übernehmen, dann über die Lebenszeit zur Farbe an der Stelle'],
       ['absorb', 'Unterwegs aufnehmen (färbt sich langsam um, wie ein Pinsel)']], 'live'),
@@ -1193,6 +1216,21 @@ const GROUPS = [
     E_('pEnvH', 'Farbton-Drehung über die Lebenszeit (1 = einmal rundum)', { a: 0, b: 0, g: 1 }, 1),
     E_('pEnvSat', 'Sättigung über die Lebenszeit', { a: 1, b: 1, g: 1 }, 2),
     R_('pImg', 'Kamerafarbe', 0, 1, 0.01, 0.5),
+    L_('Lage im Raum und Glitzern (die Sonne spiegelt sich in den geneigten Partikeln)'),
+    R_('pGlint', 'Glitzern: Stärke (0 = aus)', 0, 6, 0.01, 0),
+    S_('pGlSrc', 'Neigung im Raum nach (ohne Oberfläche)', [['rnd', 'Zufall (jedes liegt anders)'], ['speed', 'Tempo der Strömung'], ['dir', 'Strömung (kippen in Flussrichtung)'],
+      ['pres', 'Druck (Über- und Unterdruck kippen gegensinnig)'], ['heat', 'Wärme'], ['curl', 'Wirbel (Drehsinn)'], ['bright', 'Helligkeit des Videos'], ['ink', 'Oberfläche der Tinte (wie ein Hang)']], 'rnd'),
+    R_('pGlGain', 'Neigung: Empfindlichkeit', 0.1, 10, 0.01, 1, '×'),
+    R_('pGlTilt', 'Neigung: größter Winkel', 0, 90, 0.5, 35, '°', 1),
+    R_('pTiltVis', 'Neigung sichtbar (Form perspektivisch verkürzt)', 0, 1, 0.01, 1),
+    R_('pShade', 'Licht und Schatten auf der Neigung', 0, 1, 0.01, 0.5),
+    R_('pGlSpin', 'Taumeln (jedes im eigenen Takt)', 0, 3, 0.01, 0.4, ' Hz', 2),
+    R_('pGlSharp', 'Schärfe des Reflexes (höher = seltener, kürzer, heller)', 0, 1, 0.01, 0.55),
+    R_('pGlGlow', 'Glitzern: Glow (je heller der Reflex, desto weiter der Schein)', 0, 3, 0.01, 1),
+    D_('pGlSun', 'Sonne: Richtung (Mitte = von vorn)', { x: -0.35, y: 0.45 }, v => Math.round(Math.atan2(v.x, v.y) * 180 / Math.PI) + '° · Höhe ' + Math.round(Math.acos(Math.min(1, Math.hypot(v.x, v.y))) * 180 / Math.PI) + '°'),
+    K_('pGlCol', 'Farbe des Sonnenlichts', '#fff3dc'),
+    C_('pGlStar', 'Reflex als Lichtstern (Kreuz)', true),
+    R_('pGlSize', 'Lichtstern und Glow: Größe (× Partikel)', 1, 8, 0.01, 3, '×'),
     S_('pColPal', 'Feste Farbe', [['own', 'Eigene (unten wählen)'], ...HARM_COLS], 'own'),
     K_('pCol', 'Partikelfarbe', '#ffffff'),
     S_('pGradSrc', 'Welcher Gradient', [['0', 'Der von der Tinte'], ['1', 'Eigener Partikel-Gradient'], ...HARM_GRADS], '1'),
@@ -1701,7 +1739,36 @@ function adv(p, f) {
   if (p.advSep) return { mode: p[ADV_KEYS[f][0]] | 0, k: p[ADV_KEYS[f][1]] };
   return { mode: p.advMode | 0, k: p.advK };
 }
-function migrateSmall(st) { return migrateTrail(migrateDyn(migrateDeck(migrateCount(migrateTilt(migrateFlowCut(migrateAdv(migrateSmall0(st)))))))); }
+function migrateSmall(st) { return migrateEl(migrateTrail(migrateDyn(migrateDeck(migrateCount(migrateTilt(migrateFlowCut(migrateAdv(migrateSmall0(st))))))))); }
+// Dauerpartikel gibt es nicht mehr als eigenes Modul: ein Zustand mit Dauerpartikeln bekommt dafür ein Partikelsystem,
+// dessen Partikel bleiben – mit allem, was die Dauerpartikel konnten
+function migrateEl(st) {
+  if (!st.mEl) return st;
+  const g = k => k in st ? st[k] : controls[k] ? clone(controls[k].def) : undefined;
+  const look = g('elLook'), col = g('elCol');
+  // Größe: Dauerpartikel in Pixeln der Bildauflösung (Glühen doppelt), Partikel bezogen auf 720 Zeilen
+  const sz0 = g('elSize') || { lo: 9, hi: 15 }, kz = (look === 'glow' ? 2 : 1) * 720 / (+st.dyeRes || 720), sz = { lo: sz0.lo * kz, hi: sz0.hi * kz };
+  const colMap = { film: '13', pal: '10', one: '0', camtint: '0', cam: '4', fluid: '3', speed: '2', gbright: '6', gdir: '5', grnd: '11', gcent: '12', gy: '14', gx: '15' };
+  const mix = g('elMix'), bl = { '1': 'add', '2': 'screen', '8': 'max', '11': 'sub', '0': 'over' }[g('elBlend')] || 'add';
+  const v = { mPart: true, pLifeMode: 'stay', pNum: 2 * Math.log2(+g('elCount') || 64), pInit: g('elInit'), pDyn: 0, pWhite: 0,
+    pStyle: look === 'drop' ? 'drop' : look === 'dot' ? '0' : look === 'glow' ? '4' : look === 'ring' ? '5' : String(look || 's0').replace(/^s/, ''),
+    pRot: g('elRot'), pSize: sz, pTwinkle: g('elSizeBy') === 'pulse' ? Math.min(1, +g('elPulse') || 0) : 0, pDeck: g('elOpac'), pMix: mix === 'auto' ? (look === 'glow' ? 'add' : 'over') : mix,
+    pFollow: { lo: g('elFollow'), hi: g('elFollow') }, pRep: g('elRep'), pRepRad: g('elRad'), pCoh: g('elCoh'), pCohR: g('elCohR'), pTear: g('elTear'),
+    pHome: g('elHome'), pJitter: { lo: g('elJit'), hi: g('elJit') }, pCalm: g('elCalm'), pMass: { lo: 0, hi: 0 },
+    pColMode: colMap[col] || '0', pCol: g('elColor'), pImg: col === 'camtint' ? g('elImg') : 0, pGradSrc: g('elGradSrc'), pGrad: g('elGrad'),
+    pGradRep: g('elGradRep'), pGradMir: g('elGradMir'), pColGain: (+g('elColGain') || 1) * (+g('elBright') || 1), pEnvA: { m: 0, a: 1, b: 1, g: 1 },
+    pGlint: g('elGlint'), pGlSrc: g('elGlSrc'), pGlGain: g('elGlGain'), pGlTilt: g('elGlTilt'), pTiltVis: g('elTiltVis'), pShade: g('elShade'), pGlSpin: g('elGlSpin'),
+    pGlSharp: g('elGlSharp'), pGlGlow: g('elGlGlow'), pGlSun: g('elGlSun'), pGlCol: g('elGlCol'), pGlStar: g('elGlStar'), pGlSize: g('elGlSize'),
+    pHSrc: g('elHSrc'), pHGain: g('elHGain'), pHSoft: g('elHSoft'), pHSlide: g('elHSlide'), pHLift: g('elHLift'),
+    pDropThr: g('elThr'), pDropSoft: g('elSoft'), pDropShine: g('elShine'), pFilm: g('elFilm'), pSysAmt: g('elAmt'), pSysBlend: bl,
+    mEcho: !!st.mElEcho, echoMode: g('elEchoMode'), echoDecay: g('elEchoDecay'), echoEvery: g('elEchoEvery'), echoBlend: g('elEchoBlend'), echoZoom: g('elEchoZoom'),
+    echoRot: g('elEchoRot'), echoDir: g('elEchoDir'), echoDrift: g('elEchoDrift'), echoHue: g('elEchoHue'), echoTint: g('elEchoTint'), echoCol: g('elEchoCol') };
+  for (const k in v) if (v[k] === undefined) delete v[k];
+  const L = Array.isArray(st.pSys) && st.pSys.length ? st.pSys.slice() : [{ name: 'Partikel' }];
+  if (L.length < SYS_MAX) L.push({ name: 'Dauerpartikel', vals: v });
+  const ex = st.expoEl ? { expoEl: false, expoPart: true, expoKPart: Math.max(st.expoPart ? +st.expoKPart || 1 : 0, +st.expoKEl || 1) } : {};
+  return { ...st, ...ex, mEl: false, pSys: L };
+}
 function migrateTrail(st) {            // die Karte „Spuren“ gibt es nicht mehr: Nachziehen wird zum Echo (Nachleuchten)
   if (+st.pTrail > 0) { const t = +st.pTrail; st = { ...st, pTrail: 0 }; if (!st.mEcho) st = { ...st, mEcho: true, echoMode: '0', echoDecay: t, echoBlend: '0' }; }
   return st;
@@ -2562,12 +2629,12 @@ function buildQuad(c, row) {
 // Reiter oben im Bedienfeld: je Bereich nur seine Karten. Die Zuordnung folgt den Abschnitten (§ …),
 // einzelne Karten bekommen einen eigenen Reiter (Optical Flow; Wärme und Feuer).
 const TABS = [['pre', 'Presets'], ['ctl', 'Gesamt'], ['cam', 'Kamera'], ['flow', 'Optical Flow'], ['fluid', 'Fluid'], ['fire', 'Feuer'], ['ink', 'Tinte'],
-  ['part', 'Partikel'], ['el', 'Dauerpartikel'], ['time', 'Zeit'], ['out', 'Ausgabe'], ['all', 'Alle']];
+  ['part', 'Partikel'], ['time', 'Zeit'], ['out', 'Ausgabe'], ['all', 'Alle']];
 const TAB_TIP = { ctl: 'Gesamt: Skalierer für alles (Zeit, Raum, Energie, Strömung, Licht …), Makros, Modulationen, MIDI',
   flow: 'Optical Flow: Bewegung erkennen, filtern und wie sie aufs Fluid übertragen wird (Antrieb)',
   fire: 'Feuer und Wärme (Auftrieb, Wind, Hitze aus Bewegung)' };
 const FOLD_TABS = new Set(['fluid', 'all']);   // nur hier lassen sich Karten zuklappen; sonst stehen alle offen
-const TAB_OF_SEC = { 'Gesamt': 'ctl', 'Eingang': 'cam', 'Fluid-Physik': 'fluid', 'Bild (Tinte)': 'ink', 'Partikel': 'part', 'Dauerpartikel': 'el',
+const TAB_OF_SEC = { 'Gesamt': 'ctl', 'Eingang': 'cam', 'Fluid-Physik': 'fluid', 'Bild (Tinte)': 'ink', 'Partikel': 'part', 'Dauerpartikel': 'hide',
   'Belichtung & Zeit': 'time', 'Zusammensetzen': 'out' };
 const TAB_OF_CARD = { 'Optical Flow': 'flow', 'Antrieb': 'flow', 'Wärme, Auftrieb & Wind': 'fire', 'Feuer': 'fire', 'Ansicht': 'hide', 'Partikel 3 · Spuren': 'hide',
   '3D-Kamera': 'time', 'Zeit-Raum': 'time' };
@@ -2650,7 +2717,7 @@ function setTab(k, quiet) {
   const flat = !FOLD_TABS.has(k);
   $('groups').classList.toggle('flat', flat);
   for (const el of $('groups').children) {
-    if (el.classList.contains('section')) { el.classList.toggle('tabOff', !all); continue; }
+    if (el.classList.contains('section')) { el.classList.toggle('tabOff', !all || el.dataset.tab === 'hide'); continue; }
     el.classList.toggle('tabOff', el.dataset.tab === 'hide' || (!all && el.dataset.tab !== k));
     if (el.tagName !== 'DETAILS') continue;
     if (flat && el.dataset.tab === k && !el.open) { el._forced = true; el._quiet = true; el.open = true; }      // offen stehen lassen
@@ -2777,7 +2844,7 @@ function buildUI() {
       if (c.type === 'quad') { row.classList.add('wide'); buildQuad(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'surf') { row.classList.add('wide'); buildSurf(c, row); controls[c.id] = c; body.appendChild(row); continue; }
       if (c.type === 'range') {
-        if (c.min < 0 && c.max > 0 && !c.neg) { c.bip = true; c.neg = true; c.max = Math.max(-c.min, c.max); c.min = 0; }   // − … +: Betrag + Vorzeichen-Knopf
+        if (c.min < 0 && c.max > 0) { c.bip = true; c.neg = true; c.max = Math.max(-c.min, c.max); c.min = 0; }   // − … +: Betrag + Vorzeichen-Knopf
         el = document.createElement('input'); el.type = 'range'; el.min = c.min; el.max = c.max; el.step = c.step; el.value = Math.abs(c.def);
         c.sign = c.def < 0 ? -1 : 1; c.crazy = CRAZY[c.id];
         if (c.crazy !== undefined) el.style.setProperty('--c', ((c.crazy - c.min) / (c.max - c.min) * 100) + '%');
@@ -2827,7 +2894,7 @@ const RSD = p => p.srcKind === 'rs' && !/^c/.test(p.rsMode);
 const PV_SEEN = v => (params.view | 0) === v || pvHas(v);                       // diese Prüf-Ansicht ist gerade zu sehen      // Einstellungen der Tiefe (nicht im Modus „Nur Farbe“)
 const SND_ON = p => ['beat', 'level', 'both'].includes(p.dropTrig) || ['freq', 'fifth', 'chrom', 'scriabin', 'band', 'grad', 'temp', 'compl'].includes(p.dropCol)
   || ['pitchX', 'pitchY', 'bandX'].includes(p.dropPos) || p.dropMove === 'band' || p.dropSizeBy === 'pitch' || p.dropLvlSat > 0;
-const P_GRADM = ['1', '2', '6', '7', '8', '11', '12'];       // Partikel-Farbmodi, die einen Gradienten nutzen
+const P_GRADM = ['1', '2', '6', '7', '8', '11', '12', '14', '15'];       // Partikel-Farbmodi, die einen Gradienten nutzen
 const EL_GRADM = ['speed', 'gbright', 'grnd', 'gcent', 'gy', 'gx'];
 const RELEVANT = {
   fireGrad: p => p.fireColMode === 'grad', fireTScale: p => p.fireTurb > 0, fireShineR: p => p.fireShine > 0 || p.smokeLit > 0,
@@ -2839,7 +2906,7 @@ const RELEVANT = {
   fireDetSize: p => p.fireDetail > 0, fireStretch: p => p.fireDetail > 0, fireDetLife: p => p.fireDetail > 0, fireFlick: p => p.fireDetail > 0,
   fireLevels: p => p.fireShape > 0, fireInGam: p => p.fireShape > 0, fireVGrad: p => p.fireShape > 0, fireEdge: p => p.fireShape > 0, fireIn: p => p.fireShape > 0,
   fireMotLevels: p => p.fireMotion > 0, fireMotGam: p => p.fireMotion > 0, motionLevels: p => p.motionHeat > 0, motionGam: p => p.motionHeat > 0,
-  gradMir: p => p.gradRep > 1, grad2Mir: p => p.grad2Rep > 1, pGradMir: p => p.pGradRep > 1, pGrad2Mir: p => p.pGrad2Rep > 1, elGradMir: p => p.elGradRep > 1, tGradMir: p => p.tGradRep > 1,
+  gradMir: p => p.gradRep > 1, grad2Mir: p => p.grad2Rep > 1, pGradMir: p => p.pGradRep > 1 && P_GRADM.includes(p.pColMode), pGrad2Mir: p => p.pGrad2Rep > 1 && p.pGrad2Src !== '-1' && P_GRADM.includes(p.pColMode), elGradMir: p => p.elGradRep > 1, tGradMir: p => p.tGradRep > 1,
   flowGate: p => p.flowMethod === '0' || p.flowMethod === '3', flowFill: p => p.flowMethod !== '1', flowFillOut: p => p.flowMethod === '0' || p.flowMethod === '3',
   flowVecN: p => p.flowVec !== 'off', flowVecK: p => p.flowVec !== 'off', flowVecCol: p => p.flowVec !== 'off',
   flowSilDur: p => p.flowMethod === '2' || p.flowMethod === '3', flowSilThr: p => p.flowMethod === '2' || p.flowMethod === '3',
@@ -2897,6 +2964,15 @@ const RELEVANT = {
   ...Object.fromEntries(['elGlTilt', 'elGlSpin', 'elTiltVis', 'elShade'].map(k => [k, p => p.elLook !== 'drop' && (p.elGlint > 0 || p.elHSrc !== 'none')])),
   ...Object.fromEntries(['elHGain', 'elHSoft', 'elHSlide', 'elHLift'].map(k => [k, p => p.elHSrc !== 'none'])),
   pSysBlend: () => typeof SYS !== 'undefined' && SYS.cur > 0,
+  ...Object.fromEntries(['pDropThr', 'pDropSoft', 'pDropShine'].map(k => [k, p => p.pStyle === 'drop'])), pFilm: p => p.pStyle === 'drop' && p.pColMode === '13',
+  ...Object.fromEntries(['pGlSharp', 'pGlSun', 'pGlCol', 'pGlStar', 'pGlGlow'].map(k => [k, p => p.pStyle !== 'drop' && p.pGlint > 0])),
+  ...Object.fromEntries(['pGlSrc', 'pGlGain'].map(k => [k, p => p.pStyle !== 'drop' && p.pGlint > 0 && p.pHSrc === 'none'])),
+  ...Object.fromEntries(['pGlTilt', 'pGlSpin', 'pTiltVis', 'pShade'].map(k => [k, p => p.pStyle !== 'drop' && (p.pGlint > 0 || p.pHSrc !== 'none')])),
+  pGlSize: p => p.pStyle !== 'drop' && p.pGlint > 0 && (p.pGlStar || p.pGlGlow > 0),
+  pInit: p => p.pLifeMode === 'stay', bPRespawn: p => p.pLifeMode === 'stay',
+  pRepRad: p => p.pRep > 0 || p.pCoh > 0, pCohR: p => p.pCoh > 0, pTear: p => p.pCoh > 0,
+  pCalm: p => p.pRep > 0 || p.pCoh > 0 || p.pHome > 0,
+  ...Object.fromEntries(['pHGain', 'pHSoft', 'pHSlide', 'pHLift'].map(k => [k, p => p.pHSrc !== 'none'])),
   pStartV: p => p.pMass.hi > 0, pGrav: p => p.pMass.hi > 0, pDragQ: p => p.pMass.hi > 0,
   pStartK: p => p.pMass.hi > 0 && (p.pStartV === 'fluid' || p.pStartV === 'cam'),
   pStartSpd: p => p.pMass.hi > 0 && ['dir', 'rnd', 'noise', 'out'].includes(p.pStartV),
@@ -2912,14 +2988,15 @@ const RELEVANT = {
   tLightAz: p => p.tMode === '1', tLightEl: p => p.tMode === '1', tLight: p => p.tMode === '1',
   tSpec: p => p.tMode === '1', tAmb: p => p.tMode === '1', tAO: p => p.tMode === '1', tLightCol: p => p.tMode === '1',
   echoAmt: p => p.mEcho && p.mPart, echoLBlend: p => p.mEcho && p.mPart,
-  partAmt: p => p.mPart, partBlend: p => p.mPart, elAmt: p => p.mEl, elBlend: p => p.mEl,
+  partAmt: p => pAnyOn(p), partBlend: p => pAnyOn(p), elAmt: p => p.mEl, elBlend: p => p.mEl,
   elRad: p => p.elRep > 0, elCohR: p => p.elCoh > 0, elTear: p => p.elCoh > 0, elThr: p => p.elLook === 'drop', elSoft: p => p.elLook === 'drop',
   elShine: p => p.elLook === 'drop', lutDuoA: p => p.lutKind === 'duo', lutDuoB: p => p.lutKind === 'duo', bLutFile: p => p.lutKind === 'file',
   lutAmt: p => p.lutKind !== 'none',
   instPitch: p => p.instDev === 'led', bInstPhoto: p => p.instScene === 'photo', instSurf: p => p.instScene === 'photo', instMap: p => p.instScene === 'photo',
   instGX: p => p.instTX > 1, instGY: p => p.instTY > 1, instDiff: p => p.instDev === 'box', instDepth: p => p.instDev === 'box', outPixN: p => p.outPix, elColor: p => p.elCol === 'one' || p.elCol === 'camtint', elFilm: p => p.elCol === 'film',
   pGradSrc: p => P_GRADM.includes(p.pColMode),
-  pGrad: p => P_GRADM.includes(p.pColMode) && p.pGradSrc === '1',
+  pGrad: p => P_GRADM.includes(p.pColMode) && p.pGradSrc === '1', pGradRep: p => P_GRADM.includes(p.pColMode),
+  pGrad2Rep: p => p.pGrad2Src !== '-1' && P_GRADM.includes(p.pColMode),
   pSpdMax: p => p.pColMode === '2' || p.pColMode === '5',
   pColG: p => P_GRADM.includes(p.pColMode),
   pColGain: p => ['3', '4', '5', '6', '7', '1', '2', '8'].includes(p.pColMode),
@@ -2939,11 +3016,20 @@ const RELEVANT = {
   velAdvMode: p => p.advSep, velAdv: p => p.advSep, heatAdvK: p => p.advSep, inkAdvMode: p => p.advSep, inkAdv: p => p.advSep,
   advMode: p => !p.advSep, advK: p => !p.advSep,
   ...Object.fromEntries([2, 3, 6, 7, 11].flatMap(v => [['pvLev' + v, () => PV_SEEN(v)], ['pvGam' + v, () => PV_SEEN(v)]])),
-  magPAttr: p => p.mPart, magPCurl: p => p.mPart, magPMut: p => p.mPart, magPMutR: p => p.mPart && p.magPMut !== 0, magPCharge: p => p.mPart,
-  magPDamp: p => p.mPart, magPEnv: p => p.mPart,
+  magPAttr: p => pAnyOn(p), magPCurl: p => pAnyOn(p), magPMut: p => pAnyOn(p), magPMutR: p => pAnyOn(p) && p.magPMut !== 0, magPCharge: p => pAnyOn(p),
+  magPDamp: p => pAnyOn(p), magPEnv: p => pAnyOn(p),
   viscRef: p => p.viscLaw !== '0',
 };
+// bleibende Partikel: alles zur Entstehung ausblenden
+for (const k of ['pSrc', 'pSrcGain', 'pThr', 'pEmit', 'pEmitG', 'pLife', 'pIn', 'pEmPos', 'pEmRad']) { const f = RELEVANT[k]; RELEVANT[k] = p => p.pLifeMode !== 'stay' && (!f || f(p)); }
+// irgendein Partikelsystem an (das gerade gewählte oder ein anderes)?
+function pAnyOn(p) { if (p.mPart) return true; try { return SYS.list.some((sy, i) => i !== SYS.cur && sy.vals && sy.vals.mPart); } catch (e) { return false; } }
+let stayEnvWrapped = false;
 function updateRelevance() {
+  if (!stayEnvWrapped) {   // bleibende Partikel haben keine Lebenszeit: die Kurven „über die Lebenszeit“ ausblenden
+    stayEnvWrapped = true;
+    for (const id of tabIds('part')) if (controls[id] && controls[id].type === 'env') { const f = RELEVANT[id]; RELEVANT[id] = p => p.pLifeMode !== 'stay' && (!f || f(p)); }
+  }
   if ($('tabs').children.length) tabDots();
   for (const id in RELEVANT) { const row = controls[id] ? controls[id].row : buttons[id] && buttons[id].parentElement, on = RELEVANT[id](params);
     if (row) row.style.display = on ? '' : 'none';
@@ -2954,6 +3040,12 @@ function updateRelevance() {
   { const cr = document.getElementById('camRow'); if (cr) cr.style.display = params.srcKind === 'cam' ? '' : 'none'; }
   if (typeof mixSync === 'function') mixSync();
   if (histRow) histRow.style.display = P_GRADM.includes(params.pColMode) ? '' : 'none';
+  // Zwischenüberschrift ohne sichtbaren Regler darunter ausblenden
+  for (const h of document.querySelectorAll('#groups .subhead')) {
+    let n = h.nextElementSibling, any = false;
+    for (; n && !n.classList.contains('subhead'); n = n.nextElementSibling) if (n.style.display !== 'none') { any = true; break; }
+    h.style.display = any ? '' : 'none';
+  }
 }
 function getState(withSetup = false) {
   const o = {};
@@ -5098,6 +5190,22 @@ uniform sampler2D uMV; uniform float uKeyedP;
 // Bewegungsmodell: Trägheit (Zeit, bis der eigene Schwung an die Umgebung angeglichen ist), Anschieben durch die Kamera,
 // Startschwung bei der Geburt, Schwerkraft, Luftwiderstand bei hohem Tempo
 uniform sampler2D uVelS; uniform vec2 uMassR, uStartR, uStartDir, uGravV, uEmC; uniform float uPush, uInvDtCam, uStartK, uSpread, uDragQ, uTimeP; uniform int uStartM, uCount;
+// bleibende Partikel (wie Dauerpartikel) und Kräfte untereinander: Abstoßen, Zusammenhalt, eigener Platz, Hang der Oberfläche
+uniform int uStay, uInitM, uBoundP; uniform sampler2D uRepF, uCohF, uHt; uniform vec2 uRepT, uCohT, uHT;
+uniform float uKRep, uRRep, uKCoh, uRCoh, uTear, uHome, uCalmT, uF0Rep, uF0Coh, uHSlide;
+vec2 gradP(sampler2D t, vec2 p, vec2 tx){      // Steigung in Bildhöhen-Einheiten, bikubisch gelesen
+  vec2 sz = 1./tx;
+  return vec2(texBicubic(t, p + vec2(tx.x,0.), sz).r - texBicubic(t, p - vec2(tx.x,0.), sz).r, texBicubic(t, p + vec2(0.,tx.y), sz).r - texBicubic(t, p - vec2(0.,tx.y), sz).r)
+         / (2.*vec2(tx.x*uAspect, tx.y));
+}
+vec2 initPos(float k, float N, int mode, vec2 seed){   // Verteilung bleibender Partikel
+  vec2 r = vec2(h21(vec2(k, 1.7) + seed), h21(vec2(k*1.37, 3.1) + seed));
+  if(mode==0){ float cols = max(1., floor(sqrt(N*uAspect))), rows = ceil(N/cols); return vec2((mod(k, cols) + r.x)/cols, (floor(k/cols) + r.y)/rows); }
+  if(mode==3){ float cols = max(1., floor(sqrt(N*uAspect) + 0.5)), rows = ceil(N/cols); return vec2((mod(k, cols) + 0.5)/cols, (floor(k/cols) + 0.5)/rows); }
+  if(mode==1){ float a = r.x*6.2831853, rad = sqrt(r.y)*0.28; return vec2(0.5 + cos(a)*rad/uAspect, 0.5 + sin(a)*rad); }
+  for(int t = 0; t < 32; t++){ vec2 q = vec2(h21(vec2(k, float(t)*7.13) + seed), h21(vec2(k*1.91, float(t)*3.31) + seed)); if(shapeAt(uInSel, q) > 0.5) return q; }
+  return r;
+}
 ${ENV_GLSL}
 ${PMA_GLSL}
 const vec3 LUM = vec3(0.299,0.587,0.114);
@@ -5121,9 +5229,17 @@ void main(){
   o1 = vec4(0.);
 #endif
   vec2 pos = s.xy; float age = s.z + uDt, life = s.w;
-  bool dead = age>=life || pos.x<0. || pos.x>1. || pos.y<0. || pos.y>1.;
+  bool dead = uStay==1 ? life <= 0. : (age>=life || pos.x<0. || pos.x>1. || pos.y<0. || pos.y>1.);
   int W = textureSize(uState, 0).x, idx = slotOf(ivec2(gl_FragCoord.xy), W), node = uBranch==1 ? idx % uT : 0;
   if(uCount > 0 && idx >= uCount){ o = vec4(-1., -1., 1., 0.); return; }      // Anzahl frei: übrige Plätze bleiben leer
+  if(uStay==1 && dead){                            // bleibende Partikel: sofort an ihren Platz in der Verteilung
+    vec2 q = initPos(float(idx), float(uCount > 0 ? uCount : W*W), uInitM, uSeed*13.7);
+    if(q.y > 1.){ o = vec4(-1., -1., 1., 0.); return; }
+#ifdef MRT2
+    o1 = vec4(velCub(uVel, q, uInvSim)*uInvSim, q);
+#endif
+    o = vec4(q, 0., 1e30); return;
+  }
   vec4 ax = uBranch==1 ? texelFetch(uAux, ivec2(gl_FragCoord.xy), 0) : vec4(0.);
   // Blitz: ein Ast, der Kinder hat, endet dort, wo er sich teilt
   if(!dead && uBranch==1 && uBrEnd==1 && 2*node + 1 < uT && ax.z > 0. && s.z + uDt >= splitAt(ax.z, idx)*life) dead = true;
@@ -5137,7 +5253,7 @@ void main(){
   if(!dead){
     if(uBranch==1) pos += ax.xy*vec2(1./uAspect, 1.)*exp(-s.z/max(uBrKickT, 1e-3))*uDt;   // Abstoß des Astes, klingt ab; sonst wie alle Partikel
     vec3 r = hash3(vec3(gl_FragCoord.xy + uSeed.yx*631., uSeed.y*417.));
-    float tl = clamp(age/max(life,1e-3), 0., 1.);
+    float tl = uStay==1 ? 0.5 : clamp(age/max(life,1e-3), 0., 1.);
     float id = floor(gl_FragCoord.x) + floor(gl_FragCoord.y)*float(textureSize(uState,0).x);
     pmRun(ivec2(gl_FragCoord.xy));                  // Plätze: Folgen, Unruhe, Steigen, Seitwärts
     // u: wohin die Umgebung das Partikel gerade trägt (Bild-Koordinaten je Sekunde)
@@ -5153,16 +5269,27 @@ void main(){
     if(uPush != 0.) u += texture(uFlow, pos).xy*uInvDtCam*uPush;                   // die Kamerabewegung schiebt direkt an
     vec2 jit = (r.xy-0.5)*vec2(1./uAspect,1.)*max(pmA(9, spanP(uJitterR, id, 3.)*envAt(uEnvJ, tl)), 0.)*0.04*sqrt(uDt*60.);
 #ifdef MRT2
+    vec4 vs = texelFetch(uVelS, ivec2(gl_FragCoord.xy), 0);
+    vec2 v = vs.xy, home = vs.zw;
+    {   // Kräfte untereinander (Bildhöhen/s): Abstoßen aus der Dichte, Zusammenhalt aus der weiten Dichte, eigener Platz, Hang
+      vec2 fo = vec2(0.);
+      if(uKRep > 0.){ float n = texBicubic(uRepF, pos, 1./uRepT).r*uF0Rep; fo -= uKRep*8.*uRRep*uRRep*max(n, 0.)*gradP(uRepF, pos, uRepT)*uF0Rep; }
+      if(uKCoh > 0.){ float tear = 1./(1. + uTear*length(velLin(uVel, pos, uInvSim)*uInvSim.y)/(4.*uRCoh));
+        fo += uKCoh*4.*uRCoh*uRCoh*gradP(uCohF, pos, uCohT)*uF0Coh*tear; }
+      if(uHome > 0.) fo += uHome*2.*(home - pos)*vec2(uAspect, 1.);
+      if(uHSlide != 0.) fo -= uHSlide*0.03*gradP(uHt, pos, uHT);
+      float lim = 9.*max(uRRep, 0.004); if(length(fo) > lim) fo *= lim/length(fo);       // stabil: höchstens ~0,15 Abstände je 1/60 s
+      u += fo/vec2(uAspect, 1.);
+    }
     // Gewicht: der eigene Schwung gleicht sich in tau Sekunden an u an (schwere fliegen nach, schießen über Kurven hinaus)
-    float tau = spanP(uMassR, id, 5.);
-    vec2 v = texelFetch(uVelS, ivec2(gl_FragCoord.xy), 0).xy;
+    float tau = max(spanP(uMassR, id, 5.), uCalmT);
     if(tau > 1e-3){
       float e = exp(-uDt/tau);
       vec2 rel = v - u;
       if(uDragQ > 0.) rel /= 1. + uDragQ*length(rel*vec2(uAspect, 1.))*uDt/tau;          // Luftwiderstand wächst mit dem Tempo
       v = u + rel*e + uGravV*vec2(1./uAspect, 1.)*tau*(1. - e);                           // Schwerkraft: Grenztempo = g · tau
     } else v = u;
-    o1 = vec4(v, 0., 0.);
+    o1 = vec4(v, home);
     pos += v*uDt + jit;
 #else
     pos += u*uDt + jit;
@@ -5223,13 +5350,14 @@ void main(){
           else if(uStartM == 5){ float a = snoise(vec3(r.xy*vec2(uAspect, 1.)*2.5, uTimeP*0.15))*6.2831853; d = vec2(cos(a), sin(a))*sp; }   // Rauschfeld
           else if(uStartM == 6){ vec2 q = (r.xy - uEmC)*vec2(uAspect, 1.); d = (length(q) > 1e-5 ? normalize(q) : vec2(0., 1.))*sp; }        // vom Emitter weg
           if(uSpread > 0. && length(d) > 0.){ float a = (sr.z - 0.5)*uSpread, c = cos(a), sn = sin(a); d = vec2(c*d.x - sn*d.y, sn*d.x + c*d.y); }
-          o1 = vec4(ue + d*vec2(1./uAspect, 1.), 0., 0.);
+          o1 = vec4(ue + d*vec2(1./uAspect, 1.), r.xy);      // zw: Geburtsort = eigener Platz
         }
 #endif
         break;
       }
     }
   }
+  if(uStay==1 && life > 0.){ if(uBoundP==2) pos = fract(pos); else pos = clamp(pos, 0.0005, 0.9995); }   // bleibende verlassen das Bild nicht
   o = vec4(pos,age,life);
 }`,
 
@@ -5316,6 +5444,29 @@ void main(){
 }`,
   trailOut: `uniform sampler2D uT, uIn; uniform float uHead;
 void main(){ o = texture(uT, vUv) + texture(uIn, vUv)*uHead; }`,
+  // Partikel als Tropfen: Feld (Gewicht in a, Farbe·Gewicht in rgb) -> Oberfläche mit Wölbung, Glanz und Ölfilm-Farben
+  pDrop: `uniform sampler2D uF; uniform vec2 uTx, uLight; uniform float uThr, uSoft, uShine, uBright, uFilm, uSig, uW; uniform int uFilmOn;
+float Hs(vec2 p){ return 1. - exp(-max(texture(uF, p).a*uW - uThr*0.7, 0.)/uThr*1.5); }
+vec3 film(float d){ return clamp(0.5 + 0.5*cos(6.2831853*(d*vec3(1.0, 1.19, 1.41) + vec3(0.0, 0.12, 0.27))), 0., 1.); }
+void main(){
+  vec4 f = texture(uF, vUv);
+  float h = f.a*uW, lo = uThr*(1. - uSoft), hi = uThr*(1. + uSoft) + 1e-3;
+  float a = smoothstep(lo, hi, h);
+  if(a <= 0.){ o = vec4(0.); return; }
+  float off = clamp(uSig*0.8, 1., 8.);
+  vec2 ox = vec2(uTx.x*off, 0.), oy = vec2(0., uTx.y*off);
+  vec2 g = vec2(Hs(vUv + ox) - Hs(vUv - ox), Hs(vUv + oy) - Hs(vUv - oy))/(2.*off);
+  vec3 n = normalize(vec3(-g*uSig*4.*uShine, 1.));
+  float t = 1. - exp(-max(h - uThr, 0.)/max(uThr, 0.05)*0.8);
+  vec3 fc = film(t*uFilm*0.5 + 0.08);
+  vec3 base = uFilmOn==1 ? mix(vec3(dot(fc, vec3(0.299,0.587,0.114))), fc, 0.8)*(1. - 0.35*t) : f.rgb/max(f.a, 1e-4);
+  vec3 L = normalize(vec3(uLight, 0.9));
+  float dif = 0.6 + 0.4*max(dot(n, L), 0.);
+  float spec = pow(max(dot(n, normalize(L + vec3(0., 0., 1.))), 0.), 48.)*uShine;
+  float rim = (1. - n.z)*uShine;
+  vec3 c = (base*dif*(1. - 0.45*rim) + spec)*uBright;
+  o = vec4(c*a, a);
+}`,
   // Belichtung messen: hellster Wert je Block (Modus 1: Echo ohne die frische Ebene)
   aeMax: `uniform sampler2D uSrc, uSub; uniform int uK, uMode;
 void main(){
@@ -5901,7 +6052,11 @@ uniform float uSpace, uFog, uTrailLife; uniform vec2 uSpaceR;
 uniform float uTempBright, uTempGain, uFrameDt, uSpdRef, uSpdSize, uSpdBright, uSpdStretch;
 out vec3 vStr;                      // Flugrichtung auf dem Bildschirm und Streckung
 out float vRot;                     // Drehung der Form
-uniform int uRotMode; uniform sampler2D uHead; uniform int uHeadOn; uniform vec2 uOpacR;
+uniform int uRotMode; uniform sampler2D uHead; uniform int uHeadOn; uniform vec2 uOpacR; uniform int uStayV;
+// Lage im Raum und Glitzern (wie bei den Dauerpartikeln): Neigung aus einem Feld oder der Oberfläche des Fluids
+uniform int uGlSrcP, uSurfP; uniform float uGlintP, uGlTiltP, uGlSpinP, uGlShinP, uGlGainP, uGlStarP, uGlSizeP, uGlGlowP, uShadeP, uHLiftP, uPresKP;
+uniform vec3 uSunP; uniform sampler2D uTiltT; uniform vec2 uTiltTx;
+out vec3 vTn; out float vGl, vSc;
 ${PMA_GLSL}
 vec4 inputAtL(int sel, vec2 uv){
   vec4 f = textureLod(uFrame, uv, 0.);
@@ -6004,10 +6159,10 @@ void main(){
   bool fresh = p.w <= 0. || p.z >= p.w || s.z < p.z;
   float spd = fresh ? 0. : length(dsc)/max(uFrameDt, 1e-4);
   float sk = clamp(spd/uSpdRef, 0., 1.);
-  float t = s.z/s.w;
+  float t = uStayV==1 ? 0.5 : s.z/s.w;
   float rnd = fract(sin(float(id)*12.9898)*43758.5453);
   pmRun(ivec2(id % uN, id / uN));
-  float fade = envAt(uEnvA, t)*smoothstep(0.,0.04,t)*(1.-smoothstep(0.97,1.,t));
+  float fade = envAt(uEnvA, t)*(uStayV==1 ? 1. : smoothstep(0.,0.04,t)*(1.-smoothstep(0.97,1.,t)));
   float tw = pow(0.5+0.5*sin(uTime*(5.+11.*rnd)+rnd*40.), 6.)*3.5;
   fade *= mix(1., tw, uTwinkle);
   vec3 c;
@@ -6049,8 +6204,42 @@ void main(){
     if(abs(hr) > 1e-4){ const vec3 kk = vec3(0.57735); float ca = cos(hr), sn = sin(hr); c = c*ca + cross(kk, c)*sn + kk*dot(kk, c)*(1. - ca); }
     if(abs(sa - 1.) > 1e-4){ float l = dot(c, vec3(0.299,0.587,0.114)); c = max(vec3(0.), mix(vec3(l), c, sa)); } }
   c *= mix(1., max(T, 0.)*uTempGain, uTempBright);                            // heiße Partikel leuchten, kalte verglimmen
+  if(uColMode==13) c = hsv2rgb(vec3(rnd, 0.55, 1.))*uColGain;                // schillernd: je Partikel ein Farbton
+  if(uColMode==14) c = gradAt(s.y)*uColGain;                                 // Höhe im Bild
+  if(uColMode==15) c = gradAt(s.x)*uColGain;                                 // Breite im Bild
   c = pmColor(c);
   float gen = uBranchT > 1 ? floor(log2(float(id % uBranchT) + 1.) + 1e-4) : 0.;
+  // Lage im Raum: Neigung (Oberfläche oder Feld), Licht/Schatten, Glanzpunkt der Sonne
+  vTn = vec3(0., 0., 1.); vGl = 0.; vSc = 1.; float hgt = 0.;
+#if !defined(LINES) && !defined(STAMPS)
+  if(uGlintP > 0. || uSurfP == 1){
+    vec2 hg = vec2(0.);
+    if(uSurfP == 1){ hgt = textureLod(uTiltT, s.xy, 0.).r;
+      hg = vec2(textureLod(uTiltT, s.xy + vec2(uTiltTx.x, 0.), 0.).r - textureLod(uTiltT, s.xy - vec2(uTiltTx.x, 0.), 0.).r,
+                textureLod(uTiltT, s.xy + vec2(0., uTiltTx.y), 0.).r - textureLod(uTiltT, s.xy - vec2(0., uTiltTx.y), 0.).r)/(2.*vec2(uTiltTx.x*uAspect, uTiltTx.y)); }
+    float r1 = fract(sin(float(id)*4.11 + 0.7)*43758.5453), r2 = fract(sin(float(id)*6.37 + 3.3)*12543.137);
+    float phi = r1*6.2831853, sg = 0.;
+    float vl = length(vv);
+    if(uSurfP == 1){ float m = length(hg); sg = uGlTiltP > 0. ? min(atan(m*0.12)/uGlTiltP, 1.) : 0.; if(m > 1e-6) phi = atan(-hg.y, -hg.x); }
+    else if(uGlSrcP==0) sg = 0.6;
+    else if(uGlSrcP==1) sg = clamp(vl*2.5*uGlGainP, 0., 1.);
+    else if(uGlSrcP==2){ sg = clamp(vl*2.5*uGlGainP, 0., 1.); if(vl > 1e-6) phi = atan(vv.y, vv.x); }
+    else if(uGlSrcP==3) sg = tanh(textureLod(uTiltT, s.xy, 0.).r*uPresKP*uGlGainP);
+    else if(uGlSrcP==4) sg = clamp(textureLod(uTiltT, s.xy, 0.).r*uGlGainP, 0., 1.);
+    else if(uGlSrcP==5) sg = tanh(textureLod(uTiltT, s.xy, 0.).r*0.05*uGlGainP);
+    else if(uGlSrcP==6) sg = clamp(dot(textureLod(uFrame, s.xy, 0.).rgb, vec3(0.299,0.587,0.114))*uGlGainP, 0., 1.);
+    else { vec2 e = 2./vec2(textureSize(uDye, 0));
+      float hx = dot(textureLod(uDye, s.xy + vec2(e.x, 0.), 0.).rgb - textureLod(uDye, s.xy - vec2(e.x, 0.), 0.).rgb, vec3(0.333));
+      float hy = dot(textureLod(uDye, s.xy + vec2(0., e.y), 0.).rgb - textureLod(uDye, s.xy - vec2(0., e.y), 0.).rgb, vec3(0.333));
+      vec2 g = vec2(hx, hy)*uGlGainP*3.; sg = clamp(length(g), 0., 1.); if(length(g) > 1e-6) phi = atan(-g.y, -g.x); }
+    float wob = uGlSpinP > 0. ? sin(6.2831853*(uTime*uGlSpinP*(0.6 + 0.8*r2) + r1)) : 0.;
+    phi += wob*0.6;
+    float th = uGlTiltP*(sg + 0.35*wob*(uGlSrcP==0 && uSurfP==0 ? 1. : 0.5));
+    vec3 n = vec3(sin(th)*cos(phi), sin(th)*sin(phi), cos(th)); vTn = n;
+    if(uShadeP > 0.){ float l0 = max(dot(vec3(0., 0., 1.), uSunP), 0.25); c *= mix(1., clamp(max(dot(n, uSunP), 0.)/l0, 0.12, 1.8), uShadeP); }
+    if(uGlintP > 0.){ vec3 H = normalize(uSunP + vec3(0., 0., 1.)); vGl = uGlintP*pow(max(dot(n, H), 0.), uGlShinP); }
+  }
+#endif
   vCol = vec4(c, fade*uAlpha*max(0., 1. + uSpdBright*sk)*pow(uBrBright, gen));
   vCol.a *= spanP(uOpacR, float(id), 11.)*max(pmA(1, 1.), 0.);   // Transparenz je Partikel (von – bis) und Platz „Deckkraft“
 #ifdef STAMPS
@@ -6074,6 +6263,7 @@ void main(){
   if(uColMode==7) vCol.rgb = gradAt(0.5 + 0.5*z)*uColGain;          // Flugtiefe: auf dich zu = Ende des Gradienten
   vec4 P = project(pos, z);
   vCol.a *= smoothstep(0.08, 0.5, P.w);                      // kurz vor der Kamera ausblenden
+  if(uSurfP == 1) P.xy += (s.xy - 0.5)*2.*hgt*uHLiftP*0.06*P.w;   // was höher liegt, rückt leicht nach außen (Perspektive)
   gl_Position = P;
   gl_PointSize = spanP(uSizeR, float(id), 5.)*envAt(uEnvS, t)*uCamD/max(P.w,0.05)
                *max(0., 1. + uSpdSize*sk)*pow(uBrSize, gen)*max(pmA(0, 1.), 0.);
@@ -6096,6 +6286,8 @@ void main(){
     vRot += pmA(6, 0.)*6.2831853; }
   // sehr kleine Punkte flackern beim Wandern über das Pixelraster: mindestens 3 px groß zeichnen, Deckung entsprechend kleiner
   if(gl_PointSize < 3.){ vCol.a *= gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }
+  if(uSurfP == 1) gl_PointSize *= max(0.25, 1. + uHLiftP*0.8*hgt);                  // oben größer
+  if((uGlStarP > 0.5 || uGlGlowP > 0.) && vGl > 0.02){ vSc = mix(1., uGlSizeP, smoothstep(0.02, 0.4, vGl)); gl_PointSize = min(gl_PointSize*vSc, 256.); }
 }`;
 // Vorwärts-Advektion: jede Zelle wird als Punkt an ihr Ziel gezeichnet und auf die 4 Nachbarpixel verteilt
 // (addierend). Dadurch bleibt die Menge exakt erhalten; wo die Strömung zusammenläuft, staut sich der Inhalt.
@@ -6443,9 +6635,22 @@ void main(){
 
 const FS_PARTICLE = `
 precision highp float;
-uniform int uStyle, uLinOut;
-in vec4 vCol; in vec3 vStr; in float vRot; out vec4 o;
+uniform int uStyle, uLinOut; uniform float uTiltVisP, uGlStarP, uGlGlowP; uniform vec3 uSunColP;
+in vec4 vCol; in vec3 vStr; in float vRot; in vec3 vTn; in float vGl, vSc; out vec4 o;
 ${SHAPES_GLSL}
+vec2 tiltQP(vec2 q){                 // geneigtes Partikel von vorn gesehen: entlang der Neigung verkürzt
+  float l = length(vTn.xy); if(uTiltVisP <= 0. || l < 1e-4) return q;
+  vec2 u = vec2(vTn.x, -vTn.y)/l; return q + u*dot(q, u)*(mix(1., 1./max(vTn.z, 0.18), uTiltVisP) - 1.);
+}
+vec3 glintP(vec2 p, float inside){   // Glanzpunkt, Glow und (wahlweise) Lichtstern
+  if(vGl <= 0.) return vec3(0.);
+  vec3 g = uSunColP*vGl*inside;
+  if(uGlGlowP > 0.){ float r2 = dot(p, p); g += uSunColP*vGl*uGlGlowP*(0.55*exp(-r2*110.) + 0.45*exp(-r2*22.))*(1. - smoothstep(0.1, 0.25, r2))*smoothstep(0.02, 0.3, vGl); }
+  if(uGlStarP > 0.5){ vec2 a = abs(p)*2.; float cr = exp(-a.y*40.)*(1. - a.x) + exp(-a.x*40.)*(1. - a.y);
+    vec2 d = abs(vec2(p.x + p.y, p.x - p.y))*1.414; cr += 0.45*(exp(-d.y*40.)*(1. - d.x) + exp(-d.x*40.)*(1. - d.y));
+    g += uSunColP*vGl*max(cr, 0.)*smoothstep(0.02, 0.4, vGl); }
+  return g;
+}
 void main(){
 #ifdef COLPASS
   o = vCol; return;
@@ -6453,14 +6658,17 @@ void main(){
 #ifdef LINES
   o = vec4(uLinOut == 1 ? pow(max(vCol.rgb*vCol.a, 0.), vec3(2.2)) : vCol.rgb*vCol.a, vCol.a);
 #else
-  vec2 q = gl_PointCoord-0.5;
+  vec2 P0 = gl_PointCoord - 0.5, q = P0*vSc;                  // vSc > 1: Punkt für Stern/Glow vergrößert, Partikel bleibt gleich groß
+  float inb = step(abs(q.x), 0.5)*step(abs(q.y), 0.5);
+  q = tiltQP(q);
   if(vStr.z > 1.001){ vec2 dir = vec2(vStr.x, -vStr.y); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))*vStr.z); }   // quer zur Flugrichtung gestaucht
   else if(vRot != 0.){ vec2 dir = vec2(cos(vRot), -sin(vRot)); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); }
-  vec3 sh = shapeA(q, uStyle);
-  float a = sh.x;
+  vec3 sh = uStyle == 98 ? vec3(exp(-dot(q, q)*18.), 1., 0.) : shapeA(q, uStyle);      // 98: weicher Fleck für den Tropfen-Look
+  float a = sh.x*inb;
   vec3 col = (vCol.rgb*sh.y + sh.z)*vCol.a*a;
   // Licht linear aufsummieren (danach zurückgerechnet): ein einzelnes Partikel sieht genau gleich aus, Überlagerungen addieren sich wie Licht
   if(uLinOut == 1) col = pow(max(col, 0.), vec3(2.2));
+  col += glintP(P0, a > 0.02 ? 1. : 0.);
   o = vec4(col, vCol.a*a);     // Alpha = Deckung (für „Durchmischen“)
 #endif
 }`;
@@ -6819,7 +7027,7 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow', 'flowS', 'flowH', 'elH', 'elHbL', 'elHbT', 'elHbM', 'pcT', 'pTrB', 'pFresh', 'aeA', 'aeB']) free(R[k]);
+    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow', 'flowS', 'flowH', 'elH', 'elHbL', 'elHbT', 'elHbM', 'pcT', 'pTrB', 'pFresh', 'aeA', 'aeB', 'pH', 'pHbL', 'pHbT', 'pHbM', 'pRepF', 'pCohF']) free(R[k]);
     for (const k in R) if (/^glw\d+[LTM]$/.test(k)) free(R[k]);
     R.elHt = null;
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
@@ -7044,6 +7252,14 @@ const SYS_PRESETS = {
     pColMode: '0', pCol: '#c9ff6a', pImg: 0, pJitter: { lo: 0.1, hi: 0.2 }, pFollow: { lo: 0.2, hi: 0.5 } },
   'Konfetti (bunt, fällt)': { mPart: true, pDyn: 0.1, pSrc: '1', pThr: 0.2, pEmit: 0.4, pNum: 13, pLife: { lo: 3, hi: 6 }, pStyle: '10', pRot: 'spin', pSize: { lo: 3, hi: 6 }, pDeck: { lo: 1, hi: 1 },
     pMix: 'over', pColMode: '10', pMass: { lo: 0.8, hi: 1.6 }, pStartV: 'cam', pStartK: 1.5, pStartSpread: 60, pGrav: 0.6, pDragQ: 2 },
+  'Tropfen (bleiben, fließen ineinander)': { mPart: true, pLifeMode: 'stay', pNum: 11, pStyle: 'drop', pSize: { lo: 12, hi: 20 }, pDeck: { lo: 1, hi: 1 }, pMix: 'over',
+    pRep: 0.2, pCoh: 0.6, pCalm: 0.08, pColMode: '13', pDropThr: 0.8, pDropShine: 0.7, pDyn: 0 },
+  'Glitzerstaub (bleibt, Sonne spiegelt sich)': { mPart: true, pLifeMode: 'stay', pNum: 13, pStyle: '3', pSize: { lo: 3, hi: 6 }, pDeck: { lo: 0.8, hi: 1 }, pMix: 'screen',
+    pRep: 0.4, pColMode: '0', pCol: '#5a4a6e', pGlint: 3, pGlSrc: 'dir', pGlTilt: 40, pGlSpin: 0.5, pGlSharp: 0.6, pGlStar: true, pGlSize: 3, pGlGlow: 1, pDyn: 0.3 },
+  'Raster (wie LED-Punkte, zurück an den Platz)': { mPart: true, pLifeMode: 'stay', pInit: '3', pNum: 12, pStyle: '0', pSize: { lo: 5, hi: 5 }, pDeck: { lo: 1, hi: 1 },
+    pHome: 1, pFollow: { lo: 1, hi: 1 }, pColMode: '4', pDyn: 0 },
+  'Auf dem Wasser (Oberfläche, Hang, Glitzern)': { mPart: true, pLifeMode: 'stay', pNum: 12, pStyle: '12', pRot: 'rnd', pSize: { lo: 6, hi: 10 }, pDeck: { lo: 1, hi: 1 },
+    pMix: 'over', pRep: 0.5, pHSrc: 'pres', pHGain: 2, pHSlide: 0.5, pHLift: 0.6, pGlint: 2.5, pGlTilt: 50, pGlGlow: 1.2, pColMode: '0', pCol: '#2c5a6e', pDyn: 0 },
   'Fontäne (Punktquelle, Schwerkraft)': { mPart: true, pDyn: 0.35, pSrc: '13', pEmPos: { x: 0, y: -0.7 }, pEmRad: 0.02, pEmit: 0.6, pNum: 15, pLife: { lo: 2, hi: 3.5 }, pStyle: '0',
     pSize: { lo: 1, hi: 2.2 }, pColMode: '1', pMass: { lo: 1, hi: 2 }, pStartV: 'dir', pStartDir: { x: 0, y: 1 }, pStartSpd: { lo: 1.3, hi: 1.9 }, pStartSpread: 40, pGrav: 1, pDragQ: 0.3 },
 };
@@ -8858,7 +9074,7 @@ var previews, pipView;          // var ohne Startwert: der Aufbau der Regler lä
 // x, y, w in Bildschirmpunkten relativ zur linken oberen Ecke des Bildes; die Höhe folgt dem Seitenverhältnis.
 var pvWins = null, pvEls = [], pvActive = 0;
 const LS_PVW = 'fluidkamera.pvWins';
-const PV_LIST = [1, 5, 2, 3, 7, 6, 11, 4, 9, 10, 12];
+const PV_LIST = [1, 5, 2, 3, 7, 6, 11, 4, 10, 12];
 function pvInit() {
   if (pvWins) return pvWins;
   try { const a = JSON.parse(localStorage.getItem(LS_PVW) || 'null'); pvWins = Array.isArray(a) ? a.filter(p => p && PV_NAMES[p.v] && p.w > 0) : []; } catch (e) { pvWins = []; }
@@ -9320,6 +9536,22 @@ function elSurface() {
   const sig = params.elHSoft / 100 * h;
   R.elHt = sig >= 0.6 ? softBlur('elHb', R.elH, sig) : R.elH;
   if (blurStats.elHb) blurStats.elHb.used = sig >= 0.6;
+}
+function partSurface() {
+  const src = EL_HSRC.indexOf(params.pHSrc);
+  if (src <= 0 || !R) return null;
+  const w = R.simW, h = R.simH;
+  if (!R.pH || R.pH.w !== w || R.pH.h !== h) { free(R.pH); R.pH = target(w, h); }
+  const pw = params.mPress && params.pressMode !== '0';
+  use(P.elHeight); i1('uSrc', src); f1('uGain', params.pHGain);
+  tex('uPres', pw ? R.wave.read : R.pres.read); f1('uPresK', pw ? 1.5 / (R.simH * R.simH) : 1.5 / R.simH);
+  tex('uDye', R.dye.read); tex('uHeatT', R.heat.read); tex('uFireT', R.fire ? R.fire.read : R.heat.read); tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH);
+  bindInput('uInSel', '0');
+  draw(R.pH);
+  const sig = params.pHSoft / 100 * h;
+  const t = sig >= 0.6 ? softBlur('pHb', R.pH, sig) : R.pH;
+  if (blurStats.pHb) blurStats.pHb.used = sig >= 0.6;
+  return t;
 }
 function elStep(dt, now) {
   const n = EL.n, N = n * n;
@@ -9887,10 +10119,10 @@ function expoSync() {
   if (!expoEl) return;
   for (const r of expoEl.querySelectorAll('.es')) {
     const k = r.dataset.k, on = !!params['expo' + k], v = params['expoK' + k], mod = EXPO_SRC.find(x => x[0] === k)[2];
-    r.classList.toggle('on', on);
+    r.classList.toggle('on', on); r.style.display = k === 'El' ? 'none' : '';      // Dauerpartikel sind jetzt ein Partikelsystem
     r.querySelector('.bar > div').style.width = (v / 3 * 100) + '%';
     r.querySelector('output').textContent = v.toFixed(2) + '×';
-    r.querySelector('i').textContent = on && mod && !params[mod] ? 'Diese Ebene ist ausgeschaltet – es kommt nichts an' : '';
+    r.querySelector('i').textContent = on && mod && !(mod === 'mPart' ? pAnyOn(params) : params[mod]) ? 'Diese Ebene ist ausgeschaltet – es kommt nichts an' : '';
   }
 }
 function mixSync() {
@@ -10404,7 +10636,22 @@ function step(now) {
   const dirZ = Math.sqrt(Math.max(0, 1 - params.pDir.x ** 2 - params.pDir.y ** 2)) * (params.pDir.back ? -1 : 1);
   if (PT) {
     const magOn = magParticles(dt);
-    const massOn = params.pMass.hi > 0;
+    const stay = params.pLifeMode === 'stay';
+    const ht = partSurface();                    // Höhe des Fluids (für Hang und Lage im Raum)
+    R.pHtCur = ht;
+    const forcesOn = params.pRep > 0 || params.pCoh > 0 || params.pHome > 0 || (!!ht && params.pHSlide !== 0);
+    const massOn = params.pMass.hi > 0 || forcesOn;     // eigene Geschwindigkeit (auch für Kräfte und den eigenen Platz)
+    if (PT.respawn) { PT.respawn = false;          // neu verteilen: alle Plätze leeren, sie entstehen sofort neu
+      for (const t of [PT.state.read, PT.state.write]) { bindTarget(t); gl.clearColor(-1, -1, 1, 0); gl.clear(gl.COLOR_BUFFER_BIT); } }
+    if (PT.stay !== stay) { PT.stay = stay; for (const t of [PT.state.read, PT.state.write]) { bindTarget(t); gl.clearColor(-1, -1, 1, 0); gl.clear(gl.COLOR_BUFFER_BIT); } }
+    // Dichte-Felder für Abstoßen und Zusammenhalt (wie bei den Dauerpartikeln)
+    let fRep = null, fCoh = null, rRep = 0, rCoh = 0;
+    if (params.pRep > 0 || params.pCoh > 0) {
+      const N = ptN(), sp = Math.sqrt(R.aspect / Math.max(N, 1)); rRep = sp * params.pRepRad; rCoh = rRep * params.pCohR;
+      fRep = elField('pRepF', 3 / rRep); fCoh = params.pCoh > 0 ? elField('pCohF', 3 / rCoh) : null;
+      if (!R.elTmp) R.elTmp = target(fRep.w, fRep.h);
+      elSplat(fRep, PT.state.read, PT.n, true, 0); if (fCoh) elSplat(fCoh, PT.state.read, PT.n, true, 0);
+    }
     if (massOn && !PT.vel) { const n = PT.n, z = new Float32Array(n * n * 4), mkV = () => wrapTarget(makeTex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, z), n, n, false);
       PT.vel = { read: mkV(), write: mkV(), swap() { const t = this.read; this.read = this.write; this.write = t; } }; }
     use(massOn ? P.pUpdateM : P.pUpdate); tex('uMV', PT.mv.read); f1('uMagOn', magOn ? 1 : 0); f1('uKeyedP', frameKeyed ? 1 : 0); tex('uState', PT.state.read); tex('uVel', R.vel.read); bindInput('uInSel', params.pIn); tex('uFlow', R.flow.read);
@@ -10433,7 +10680,14 @@ function step(now) {
       f2('uBrAt', ...sp(params.pBrAt)); f1('uBrProb', params.pBrProb); f2('uBrLife', ...sp(params.pBrLife)); };
     brU(); f1('uBrKickT', params.pBrKickT); pmBind('p');
     i1('uCount', ptN()); f1('uPush', params.pPush); f1('uInvDtCam', 1 / Math.max(dtCam, 1 / 240));
+    i1('uStay', stay ? 1 : 0); i1('uInitM', +params.pInit | 0); i1('uBoundP', params.bound | 0);
     if (massOn) {
+      tex('uRepF', fRep || PT.state.read); tex('uCohF', fCoh || fRep || PT.state.read); tex('uHt', ht || PT.state.read);
+      f2('uRepT', fRep ? 1 / fRep.w : 1, fRep ? 1 / fRep.h : 1); f2('uCohT', fCoh ? 1 / fCoh.w : 1, fCoh ? 1 / fCoh.h : 1); f2('uHT', ht ? 1 / ht.w : 1, ht ? 1 / ht.h : 1);
+      const NP = Math.max(ptN(), 1);
+      f1('uKRep', fRep ? params.pRep : 0); f1('uRRep', rRep); f1('uKCoh', fCoh ? params.pCoh : 0); f1('uRCoh', rCoh); f1('uTear', params.pTear);
+      f1('uF0Rep', fRep ? fRep.w * fRep.h / NP : 0); f1('uF0Coh', fCoh ? fCoh.w * fCoh.h / NP : 0);
+      f1('uHome', params.pHome); f1('uHSlide', ht ? params.pHSlide : 0); f1('uCalmT', forcesOn ? params.pCalm : 0);
       tex('uVelS', PT.vel.read); f2('uMassR', params.pMass.lo, params.pMass.hi); f1('uDragQ', params.pDragQ); f2('uGravV', 0, -params.pGrav);
       i1('uStartM', ['none', 'fluid', 'cam', 'dir', 'rnd', 'noise', 'out'].indexOf(params.pStartV)); f1('uStartK', params.pStartK);
       f2('uStartR', params.pStartSpd.lo, params.pStartSpd.hi); f1('uSpread', params.pStartSpread * RAD); f1('uTimeP', now % 1000);
@@ -10476,7 +10730,8 @@ function step(now) {
       PT.col = { read: mk(), write: mk(), swap() { const t = this.read; this.read = this.write; this.write = t; } };
     }
     // Licht linear mischen: Partikel in eine eigene Ebene linear aufsummieren, danach in Bildschirmwerte zurückrechnen
-    const linP = !!params.linMix && params.pMix !== 'over';
+    const drop = params.pStyle === 'drop';
+    const linP = !!params.linMix && params.pMix !== 'over' && !drop;
     if (linP && (!R.pLin || R.pLin.w !== R.pLayer.w || R.pLin.h !== R.pLayer.h)) {
       free(R.pLin); R.pLin = target(R.pLayer.w, R.pLayer.h); bindTarget(R.pLin); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
     if (!linP && R.pLin) { free(R.pLin); R.pLin = null; }
@@ -10496,8 +10751,18 @@ function step(now) {
       tex('uPrev', trail ? trail.state.write : PT.state.write);   // nach dem Tausch liegt dort der vorherige Zustand
       f1('uFrameDt', dt); f1('uSpdRef', params.pSpdRef); f1('uSpdSize', params.pSpdSize); f1('uSpdBright', params.pSpdBright); f1('uSpdStretch', params.pSpdStretch);
       { const ho = !trail && PT.headOn && PT.head; i1('uHeadOn', ho ? 1 : 0); tex('uHead', ho ? PT.head.read : PT.state.read); }
-      i1('uN', trail ? trail.n : PT.n); i1('uColMode', params.pColMode | 0); i1('uStyle', params.pStyle | 0); i1('uRotMode', ['up', 'dir', 'rnd', 'spin'].indexOf(params.pRot));
-      { const k = R.dyeH / 720 * (trail ? params.pTrailSize : 1); f2('uSizeR', params.pSize.lo * k, params.pSize.hi * k); } f1('uAlpha', gain * (trail ? params.pTrailAlpha : 1)); f1('uImg', params.pImg);
+      i1('uN', trail ? trail.n : PT.n); i1('uColMode', params.pColMode | 0); i1('uStyle', drop ? 98 : params.pStyle | 0); i1('uRotMode', ['up', 'dir', 'rnd', 'spin'].indexOf(params.pRot));
+      {   // Lage im Raum und Glitzern
+        const p = params, ht = R.pHtCur, gl0 = drop || trail || hist || colPass ? 0 : p.pGlint, surf = !!ht && !drop && !trail;
+        const sun = p.pGlSun, sz = Math.sqrt(Math.max(0.05, 1 - sun.x * sun.x - sun.y * sun.y)), src = ['rnd', 'speed', 'dir', 'pres', 'heat', 'curl', 'bright', 'ink'].indexOf(p.pGlSrc);
+        f1('uGlintP', gl0); i1('uGlSrcP', src); i1('uSurfP', surf ? 1 : 0); f1('uGlTiltP', p.pGlTilt * RAD); f1('uGlSpinP', p.pGlSpin);
+        f1('uGlShinP', 2 ** (3 + p.pGlSharp * 8)); f1('uGlGainP', p.pGlGain); f1('uGlStarP', p.pGlStar ? 1 : 0); f1('uGlSizeP', p.pGlSize); f1('uGlGlowP', gl0 > 0 ? p.pGlGlow : 0);
+        f1('uShadeP', gl0 > 0 || surf ? p.pShade : 0); f1('uTiltVisP', gl0 > 0 || surf ? p.pTiltVis : 0); f1('uHLiftP', surf ? p.pHLift : 0); f1('uPresKP', 1.5 / R.simH);
+        gl.uniform3f(cur.u.uSunP, sun.x, sun.y, sz); col('uSunColP', p.pGlCol);
+        const tt = surf ? ht : p.pGlSrc === 'heat' ? R.heat.read : p.pGlSrc === 'curl' ? (R.curl || R.pres.read) : R.pres.read;
+        tex('uTiltT', tt); f2('uTiltTx', 1 / tt.w, 1 / tt.h);
+      }
+      { const k = R.dyeH / 720 * (trail ? params.pTrailSize : 1) * (drop ? 2.4 : 1); f2('uSizeR', params.pSize.lo * k, params.pSize.hi * k); } f1('uAlpha', gain * (trail ? params.pTrailAlpha : 1)); f1('uImg', params.pImg);
       env('uEnvA', params.pEnvA); env('uEnvS', params.pEnvS); env('uEnvV', params.pEnvV); env('uEnvSt', params.pEnvSt); f2('uDriftR', params.pDrift.lo, params.pDrift.hi);
       f1('uTwinkle', params.pTwinkle); f1('uTime', now % 1000); f1('uSimH', R.simH);
       tex('uTemp', PT.temp.read); f1('uTempBright', trail ? 0 : params.pTempBright); f1('uTempGain', params.pTempGain);
@@ -10507,7 +10772,7 @@ function step(now) {
       f1('uZDir', trail ? 0 : dirZ * 2);
       f1('uSpace', params.pSpace ? 1 : 0); f1('uFog', params.pFog); f2('uSpaceR', params.pSpaceSpd.lo, params.pSpaceSpd.hi);
       f1('uTrailLife', trail ? params.pTrail : 0); f1('uZSpread', trail ? 0 : params.pZSpread);
-      i1('uLinOut', linP && !colPass && !hist ? 1 : 0); f2('uOpacR', params.pDeck.lo, params.pDeck.hi);
+      i1('uLinOut', linP && !colPass && !hist ? 1 : 0); f2('uOpacR', params.pDeck.lo, params.pDeck.hi); i1('uStayV', params.pLifeMode === 'stay' ? 1 : 0);
       bindTarget(colPass ? PT.col.write : hist ? R.hist : dst || pT);
       gl.bindVertexArray(vaoEmpty);
       const cnt = trail ? trail.n * trail.n : ptN();
@@ -10558,6 +10823,18 @@ function step(now) {
       draw(R.pTrB.write); R.pTrB.swap();
       use(P.trailOut); tex('uT', R.pTrB.read); tex('uIn', R.pFresh); f1('uHead', params.pTrailHead); draw(pT);
       gl.enable(gl.BLEND);
+    } else if (drop) {
+      // Tropfen: weiche Flecken aufsummieren (Gewicht + Farbe), dann als gewölbte, glänzende Oberfläche schattieren
+      if (!R.pFresh || R.pFresh.w !== pT.w || R.pFresh.h !== pT.h) { free(R.pFresh); R.pFresh = target(pT.w, pT.h); }
+      bindTarget(R.pFresh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE);
+      drawParticles(false, 1, false, null, false, R.pFresh);
+      gl.disable(gl.BLEND);
+      const sig = Math.max(0.6, (params.pSize.lo + params.pSize.hi) * 0.5 * pT.h / 720 * 0.4), dk = Math.max(0.05, (params.pDeck.lo + params.pDeck.hi) * 0.5);
+      use(P.pDrop); tex('uF', R.pFresh); f2('uTx', 1 / R.pFresh.w, 1 / R.pFresh.h); f2('uLight', -0.45, 0.6);
+      f1('uThr', params.pDropThr); f1('uSoft', params.pDropSoft); f1('uShine', params.pDropShine); f1('uBright', 1); f1('uFilm', params.pFilm);
+      f1('uSig', sig); f1('uW', 1 / dk); i1('uFilmOn', params.pColMode === '13' ? 1 : 0);
+      draw(pT); gl.enable(gl.BLEND);
     } else {
       bindTarget(pT); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       setLayerBlend(params.pMix);
