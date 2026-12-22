@@ -88,6 +88,12 @@
   #tabs button.live::after { content: ''; position: absolute; top: -2px; right: -2px; width: 6px; height: 6px; border-radius: 50%; background: #5fe08a; border: 1.5px solid var(--bg, #0d0f13); }
   #tabs button.on.live::after { background: #0b3d1e; }
   .tabOff { display: none !important; }
+  .subOff { display: none !important; }
+  #subTabs { display: flex; flex-wrap: wrap; gap: 3px; margin: 10px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  #subTabs button { padding: 3px 9px; font-size: 12px; border-radius: 6px; background: transparent; border: 1px solid transparent; color: var(--dim); position: relative; }
+  #subTabs button:hover { color: var(--text); background: #1a1f28; }
+  #subTabs button.on { color: var(--text); border-color: var(--line); background: #1a2130; font-weight: 600; }
+  #subTabs button.live::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #5fe08a; margin-right: 5px; vertical-align: 1px; }
   #sysBar { margin: 10px 0 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #12161d; display: flex; flex-direction: column; gap: 7px; }
   #sysBar .sysChips { display: flex; flex-wrap: wrap; gap: 5px; }
   #sysBar .sysChips button { padding: 4px 10px; border-radius: 14px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
@@ -100,6 +106,7 @@
   #sysBar .sysAct button.arm { background: #6b1f1f; border-color: #a33; color: #fff; }
   #sysBar input.sysName { width: 150px; padding: 3px 8px; font-size: 12.5px; }
   #groups.flat summary { cursor: default; }
+  #groups.flat details.modcard > summary { cursor: pointer; }
   #groups.flat summary::before { display: none; }
   #tabPre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 8px; font-size: 12px; color: var(--dim); }
   #tabPre span { flex: 1 1 100%; }
@@ -311,7 +318,7 @@
     <nav id="tabs"></nav>
   </div>
 
-  <div class="btns">
+  <div class="btns" style="display:none">
     <button id="bReset" title="Fluid und Partikel leeren">Leeren</button>
     <button id="bShot" title="Aktuelles Bild als PNG speichern">Foto</button>
     <button id="bFull">Vollbild</button>
@@ -611,7 +618,6 @@ const GROUPS = [
   ['Ansicht', true, [
     S_('view', 'Ansicht', [['0', 'Komposition (alle aktiven Module)'], ['4', 'Nur Partikel'], ['1', 'Kamera (freigestellt)'],
       ['2', 'Optical Flow'], ['3', 'Fluid-Geschwindigkeit'], ['6', 'Wärme'], ['7', 'Druck'], ['9', 'Nur Elemente (Tropfen, Gitter …)'], ['10', 'Nur Zeitversatz / Stroboskop'], ['11', 'Magnetfeld'], ['12', 'Installations-Vorschau (im Raum)'], ['5', 'Tiefenkamera einstellen (Tiefenbild)']], '0'),
-    C_('mirror', 'Spiegeln', true),
     R_('viewGain', 'Prüf-Ansichten verstärken (Flow, Geschwindigkeit, Wärme, Druck)', 0.1, 20, 0.1, 1, '×', 1),
     S_('pvCmap', 'Prüf-Ansichten einfärben', [['std', 'Richtung als Farbton / Vorzeichen warm–kalt'], ['inferno', 'Glut (schwarz – rot – gelb)'],
       ['viridis', 'Viridis (blau – grün – gelb)'], ['turbo', 'Regenbogen (Turbo)'], ['ice', 'Eis (schwarz – blau – weiß)'], ['gray', 'Grau']], 'std'),
@@ -646,6 +652,7 @@ const GROUPS = [
   ]],
   '§Eingang',
   ['Quelle (Kamera, Tiefenkamera, Video, Testbild)', true, [
+    C_('mirror', 'Spiegeln', true),
     S_('srcKind', 'Quelle', [['cam', 'Kamera (Webcam)'], ['rs', 'Tiefenkamera (RealSense)'], ['video', 'Video-Datei'], ['test', 'Testbild (Animation)'], ['ramp', 'Prüfverlauf (zeigt Abstufungen)'], ['drops', 'Tropfen & Klang (statt Kamera)']], 'cam'),
     B_('bCamRestart', 'Kamera starten / neu starten', () => startCamera(camChoice())),
     B_('bVideoPick', 'Video-Datei wählen …', () => $('file').click()),
@@ -1110,8 +1117,9 @@ const GROUPS = [
     S_('pRot', 'Ausrichtung der Form', [['dir', 'In Flugrichtung'], ['up', 'Aufrecht'], ['rnd', 'Zufällig je Partikel'], ['spin', 'Drehen sich']], 'dir'),
     R_('pRotLag', 'Ausrichtung: Trägheit (beruhigt Zittern und Drehen)', 0, 2, 0.01, 0.2, ' s', 2),
     N_('pSize', 'Größe', 0.5, 80, 0.5, 1.9, 3.1, ' px', 1),
-    R_('pAlpha', 'Deckkraft', 0, 2, 0.005, 0.35, '', 3),
-    N_('pOpac', 'Transparenz: Deckkraft je Partikel (von – bis, 1 = deckend)', 0, 1, 0.01, 1, 1, '', 2),
+    N_('pDeck', 'Deckkraft (von – bis: je Partikel zufällig)', 0, 2, 0.005, 0.35, 0.35, '', 3),
+    R_('pDyn', 'Dynamik (automatische Belichtung: dichte Stellen und Spuren brennen nicht aus, Abstufungen bleiben)', 0, 1, 0.01, 0.6),
+    R_('pWhite', 'Lichter (0 = Farbe halten, 1 = Dichtes läuft wie Licht nach Weiß)', 0, 1, 0.01, 0),
     S_('pMix', 'Partikel untereinander überlagern', [['add', 'Addieren (Licht – viele werden hell bis weiß)'], ['screen', 'Aufhellen (Screen – hell, brennt nicht aus)'],
       ['avg', 'Durchmischen mit Transparenz (Farben bleiben)'], ['over', 'Überdecken (deckend wie Farbe, keine Aufhellung)'], ['max', 'Hellstes bleibt (Maximum)']], 'add'),
     E_('pEnvS', 'Größe über die Lebenszeit', { a: 1, b: 1, g: 1 }, 5),
@@ -1693,7 +1701,20 @@ function adv(p, f) {
   if (p.advSep) return { mode: p[ADV_KEYS[f][0]] | 0, k: p[ADV_KEYS[f][1]] };
   return { mode: p.advMode | 0, k: p.advK };
 }
-function migrateSmall(st) { return migrateCount(migrateTilt(migrateFlowCut(migrateAdv(migrateSmall0(st))))); }
+function migrateSmall(st) { return migrateTrail(migrateDyn(migrateDeck(migrateCount(migrateTilt(migrateFlowCut(migrateAdv(migrateSmall0(st)))))))); }
+function migrateTrail(st) {            // die Karte „Spuren“ gibt es nicht mehr: Nachziehen wird zum Echo (Nachleuchten)
+  if (+st.pTrail > 0) { const t = +st.pTrail; st = { ...st, pTrail: 0 }; if (!st.mEcho) st = { ...st, mEcho: true, echoMode: '0', echoDecay: t, echoBlend: '0' }; }
+  return st;
+}
+function migrateDyn(st) { if (!('pDyn' in st) && ('mPart' in st || 'pDeck' in st || 'pAlpha' in st)) st = { ...st, pDyn: 0 }; return st; }   // ältere Presets: wie bisher
+function migrateDeck(st) {             // „Deckkraft“ und „Deckkraft je Partikel“ sind jetzt ein Bereich
+  if (!('pDeck' in st) && ('pAlpha' in st || 'pOpac' in st || 'mPart' in st)) {
+    const a = 'pAlpha' in st ? +st.pAlpha : 0.35, o = st.pOpac && typeof st.pOpac.lo === 'number' ? st.pOpac : { lo: 1, hi: 1 };
+    st = { ...st, pDeck: { lo: +(a * o.lo).toFixed(4), hi: +(a * o.hi).toFixed(4) } }; delete st.pAlpha; delete st.pOpac;
+    if (Array.isArray(st.mods)) st.mods = st.mods.map(m => m.tgt === 'pAlpha' ? { ...m, tgt: 'pDeck' } : m);
+  }
+  return st;
+}
 function migrateCount(st) {
   if ('pCount' in st && !('pNum' in st)) { const n = +st.pCount || 256; st = { ...st, pNum: 2 * Math.log2(n) }; delete st.pCount; }
   return st;
@@ -2104,7 +2125,7 @@ function setControl0(id, v) {
     params[id] = c.value; c.render(); return;
   }
   if (c.type === 'env') {
-    c.value = v && typeof v.a === 'number' ? ((v.m || 0) === 5 ? { m: 5, a: v.a, b: v.b, g: 1, t: v.t ?? 0.5, c: v.c ?? (v.a + v.b) / 2, k1: v.k1 || 0, k2: v.k2 || 0 }
+    c.value = v && typeof v.a === 'number' ? ((v.m || 0) === 6 ? { m: 6, a: v.a, b: v.b, g: 1, t: v.t ?? 0.5, c: v.c ?? (v.a + v.b) / 2, ra: !!v.ra, rm: !!v.rm, rb: !!v.rb } : (v.m || 0) === 5 ? { m: 5, a: v.a, b: v.b, g: 1, t: v.t ?? 0.5, c: v.c ?? (v.a + v.b) / 2, k1: v.k1 || 0, k2: v.k2 || 0 }
       : { a: v.a, b: v.b, g: v.g || 1, m: v.m || 0, i: v.i ?? 0.5, o: v.o ?? 0.5 }) : clone(c.def);
     params[id] = c.value; c.render(true); return;
   }
@@ -2315,7 +2336,7 @@ function buildPad(c, row) {
 }
 
 // Verlauf über die Lebenszeit: Startwert, Endwert und Kurve (Gamma 1 = linear, > 1 = Änderung erst spät, < 1 = früh)
-const SHORT_LABEL = {"pvAuto": "Vorschau beim Öffnen", "bandLupe": "Stufen-Lupe (dunkel ×16)", "scSpace": "Raum (Größe)", "scEnergy": "Energie (Anstöße)", "scFlow": "Strömung (Mittragen)", "scVisc": "Zähigkeit", "scTurb": "Turbulenz", "scLight": "Licht", "scLife": "Dauer", "testTex": "Testbild: Struktur", "rsPreset": "Tiefe: Voreinstellung", "dropLvlSat": "Lautstärke färbt mit", "dropCamIn": "Tropfen als Kamerabild", "sndGap": "Abstand der Schläge", "sndSize": "Laut → größere Tropfen", "sndPush": "Laut → stärkerer Stoß", "flowSilThr": "Silhouette: Schwelle", "flowLevels": "Flow-Eingang: Tonwerte", "flowInG": "Flow-Eingang: Mitten", "flowNorm": "Helligkeit ausgleichen", "flowGate": "Feine Stufen nur sicher", "flowFill": "Lücken füllen", "flowFillOut": "Grobe Stufen nutzen", "flowHold": "Nachhalten", "flowHist": "Verteilung des Tempos", "flowVecN": "Pfeile: Anzahl", "forceMode": "Übertragung aufs Feld", "velCap": "Tempo-Grenze", "advSep": "Felder einzeln", "velAdvMode": "Art (Geschwindigkeit)", "viscLaw": "Zähigkeit nach Tempo", "heatLevels": "Heizen: Tonwerte", "motionLevels": "Bewegung: Schwelle", "fireLevels": "Form: Tonwerte", "fireMotLevels": "Bewegung: Schwelle", "fireSpark": "Zünden", "fireFuelFade": "Brennstoff verfliegt", "spkGain": "Funken: Empfindlichkeit", "spkVel": "Startrichtung aus", "spkVelK": "Start: Anteil Tempo", "spkNoiseS": "Start: Rauschgröße", "spkKick": "Start: Streuung", "spkEjCone": "Wurf: Fächer", "spkVar": "Unterschiede", "spkKeep": "Grundrichtung halten", "spkTail": "Spur: Nachleuchten", "fireK1": "Temperatur der Flamme", "fireStretch": "Zungen: Länge", "fireDetLife": "Zungen: erneuern alle", "fireShine": "Feuerschein", "magFlOrbit": "Fluid: umströmen", "magFlCurl": "Fluid: ablenken", "magPAttr": "Partikel: anziehen", "magPCurl": "Partikel: Bahnen krümmen", "magPMut": "Untereinander: anziehen", "magPCharge": "Umgekehrte Ladung", "magPDamp": "Reibung", "magPEnv": "Wirkung · Lebenszeit", "compCap": "Verdichten: Lichter weich", "inkSat": "Sättigung nach Dichte", "grad2Src": "2. Verlauf nach", "grad2Gain": "2. Richtung: Stärke", "grad3Gain": "3. Richtung: Stärke", "pSysBlend": "Mischen mit davor", "pSrcGain": "Empfindlichkeit", "pOpac": "Deckkraft je Partikel", "pMix": "Überlagerung untereinander", "pEnvA": "Helligkeit · Lebenszeit", "pSpdStretch": "Streckung nach Tempo", "pEnvSt": "Streckung · Lebenszeit", "pTrailBl": "Überlagerung der Spur", "pTrailHead": "Kopf der Spur", "pSpace": "Partikel im Raum", "pMass": "Gewicht (Trägheit)", "pPush": "Kamera schiebt an", "pStartV": "Startschwung", "pStartK": "Startschwung: Anteil", "pDragQ": "Luftwiderstand", "pEnvV": "Flug-Tempo · Lebenszeit", "pEnvF": "Fluid-Folgen · Lebenszeit", "pEnvAt": "Sog · Lebenszeit", "pEnvHold": "Startfarbe → Ortsfarbe · Lebenszeit", "pEnvH": "Farbton · Lebenszeit", "pEnvSat": "Sättigung · Lebenszeit", "pEnvS": "Größe · Lebenszeit", "pGrad2Src": "2. Verlauf nach", "pGrad2Gain": "2. Richtung: Stärke", "pGrad2": "2. Partikel-Gradient", "echoLineQ": "Linien: Zwischenpunkte", "pBrEnd": "Ast endet bei Teilung", "pBrProb": "Ast-Wahrscheinlichkeit", "pBrAngle": "Winkel", "pTempRate": "Wärme aufnehmen", "pTempGain": "Leuchtkraft (Wärme)", "elSizeSpace": "Größere: mehr Platz", "elMix": "Überlagerung untereinander", "elOpac": "Deckkraft je Element", "elCohR": "Zusammenhalt: Reichweite", "elTear": "Strömung reißt", "elHome": "Zurück an den Platz", "elCalm": "Ruhe (gegen Flimmern)", "elShade": "Licht und Schatten", "expoIn": "Eingang", "dlIn": "Eingang", "expoTone": "Lichter weich", "dlStep": "Abstand der Kopien", "dlNow": "Aktuelles Bild zeigen", "dlRes": "Auflösung", "tFade": "Alte Schichten verblassen", "bgSpeed": "Verlauf: Tempo", "origDisp": "Kamerabild verzerren", "fluidClear": "Dunkles durchsichtig", "instMap": "Bild verteilen", "instPitch": "LED-Wand: Pixel", "outP3K": "P3: Farben dehnen", "outPix": "LED-Raster", "outPixN": "LED-Raster: Pixel", "hdrMix": "HDR-Mischung", "lutGrad": "Verlaufs-Map: Gradient", "lutGradKeep": "Originalfarben", "blurQ": "Weichzeichnen: Qualität", "bufHi": "16 Bit speichern", "advMaxB": "Mittragen: max. Schritte", "advMaxF": "Vorwärts: max. Durchgänge", "diffMax": "Zerfließen: max. Durchgänge", "blurMax": "Weichzeichnen: max.", "waveMax": "Wellen: max. Schritte", "pTrailIn": "Spur-Eingang: Stärke", "pTrailLv": "Spur-Eingang: Tonwerte", "pTrailGam": "Spur-Eingang: Gamma", "elGlGlow": "Glitzern: Glow", "elTiltVis": "Neigung sichtbar", "elHSlide": "Hangabtrieb", "elHLift": "Höhe hebt an", "elGlSrc": "Neigung nach", "elGlSize": "Stern/Glow: Größe", "elGlSharp": "Reflex: Schärfe", "pSysAmt": "Anteil des Systems", "pEnvJ": "Unruhe · Lebenszeit", "elGlTilt": "Neigung: max. Winkel", "elGlSpin": "Taumeln"};
+const SHORT_LABEL = {"pvAuto": "Vorschau beim Öffnen", "bandLupe": "Stufen-Lupe (dunkel ×16)", "scSpace": "Raum (Größe)", "scEnergy": "Energie (Anstöße)", "scFlow": "Strömung (Mittragen)", "scVisc": "Zähigkeit", "scTurb": "Turbulenz", "scLight": "Licht", "scLife": "Dauer", "testTex": "Testbild: Struktur", "rsPreset": "Tiefe: Voreinstellung", "dropLvlSat": "Lautstärke färbt mit", "dropCamIn": "Tropfen als Kamerabild", "sndGap": "Abstand der Schläge", "sndSize": "Laut → größere Tropfen", "sndPush": "Laut → stärkerer Stoß", "flowSilThr": "Silhouette: Schwelle", "flowLevels": "Flow-Eingang: Tonwerte", "flowInG": "Flow-Eingang: Mitten", "flowNorm": "Helligkeit ausgleichen", "flowGate": "Feine Stufen nur sicher", "flowFill": "Lücken füllen", "flowFillOut": "Grobe Stufen nutzen", "flowHold": "Nachhalten", "flowHist": "Verteilung des Tempos", "flowVecN": "Pfeile: Anzahl", "forceMode": "Übertragung aufs Feld", "velCap": "Tempo-Grenze", "advSep": "Felder einzeln", "velAdvMode": "Art (Geschwindigkeit)", "viscLaw": "Zähigkeit nach Tempo", "heatLevels": "Heizen: Tonwerte", "motionLevels": "Bewegung: Schwelle", "fireLevels": "Form: Tonwerte", "fireMotLevels": "Bewegung: Schwelle", "fireSpark": "Zünden", "fireFuelFade": "Brennstoff verfliegt", "spkGain": "Funken: Empfindlichkeit", "spkVel": "Startrichtung aus", "spkVelK": "Start: Anteil Tempo", "spkNoiseS": "Start: Rauschgröße", "spkKick": "Start: Streuung", "spkEjCone": "Wurf: Fächer", "spkVar": "Unterschiede", "spkKeep": "Grundrichtung halten", "spkTail": "Spur: Nachleuchten", "fireK1": "Temperatur der Flamme", "fireStretch": "Zungen: Länge", "fireDetLife": "Zungen: erneuern alle", "fireShine": "Feuerschein", "magFlOrbit": "Fluid: umströmen", "magFlCurl": "Fluid: ablenken", "magPAttr": "Partikel: anziehen", "magPCurl": "Partikel: Bahnen krümmen", "magPMut": "Untereinander: anziehen", "magPCharge": "Umgekehrte Ladung", "magPDamp": "Reibung", "magPEnv": "Wirkung · Lebenszeit", "compCap": "Verdichten: Lichter weich", "inkSat": "Sättigung nach Dichte", "grad2Src": "2. Verlauf nach", "grad2Gain": "2. Richtung: Stärke", "grad3Gain": "3. Richtung: Stärke", "pSysBlend": "Mischen mit davor", "pSrcGain": "Empfindlichkeit", "pOpac": "Deckkraft je Partikel", "pMix": "Überlagerung untereinander", "pEnvA": "Helligkeit · Lebenszeit", "pSpdStretch": "Streckung nach Tempo", "pEnvSt": "Streckung · Lebenszeit", "pTrailBl": "Überlagerung der Spur", "pTrailHead": "Kopf der Spur", "pSpace": "Partikel im Raum", "pMass": "Gewicht (Trägheit)", "pPush": "Kamera schiebt an", "pStartV": "Startschwung", "pStartK": "Startschwung: Anteil", "pDragQ": "Luftwiderstand", "pEnvV": "Flug-Tempo · Lebenszeit", "pEnvF": "Fluid-Folgen · Lebenszeit", "pEnvAt": "Sog · Lebenszeit", "pEnvHold": "Startfarbe → Ortsfarbe · Lebenszeit", "pEnvH": "Farbton · Lebenszeit", "pEnvSat": "Sättigung · Lebenszeit", "pEnvS": "Größe · Lebenszeit", "pGrad2Src": "2. Verlauf nach", "pGrad2Gain": "2. Richtung: Stärke", "pGrad2": "2. Partikel-Gradient", "echoLineQ": "Linien: Zwischenpunkte", "pBrEnd": "Ast endet bei Teilung", "pBrProb": "Ast-Wahrscheinlichkeit", "pBrAngle": "Winkel", "pTempRate": "Wärme aufnehmen", "pTempGain": "Leuchtkraft (Wärme)", "elSizeSpace": "Größere: mehr Platz", "elMix": "Überlagerung untereinander", "elOpac": "Deckkraft je Element", "elCohR": "Zusammenhalt: Reichweite", "elTear": "Strömung reißt", "elHome": "Zurück an den Platz", "elCalm": "Ruhe (gegen Flimmern)", "elShade": "Licht und Schatten", "expoIn": "Eingang", "dlIn": "Eingang", "expoTone": "Lichter weich", "dlStep": "Abstand der Kopien", "dlNow": "Aktuelles Bild zeigen", "dlRes": "Auflösung", "tFade": "Alte Schichten verblassen", "bgSpeed": "Verlauf: Tempo", "origDisp": "Kamerabild verzerren", "fluidClear": "Dunkles durchsichtig", "instMap": "Bild verteilen", "instPitch": "LED-Wand: Pixel", "outP3K": "P3: Farben dehnen", "outPix": "LED-Raster", "outPixN": "LED-Raster: Pixel", "hdrMix": "HDR-Mischung", "lutGrad": "Verlaufs-Map: Gradient", "lutGradKeep": "Originalfarben", "blurQ": "Weichzeichnen: Qualität", "bufHi": "16 Bit speichern", "advMaxB": "Mittragen: max. Schritte", "advMaxF": "Vorwärts: max. Durchgänge", "diffMax": "Zerfließen: max. Durchgänge", "blurMax": "Weichzeichnen: max.", "waveMax": "Wellen: max. Schritte", "pTrailIn": "Spur-Eingang: Stärke", "pTrailLv": "Spur-Eingang: Tonwerte", "pTrailGam": "Spur-Eingang: Gamma", "elGlGlow": "Glitzern: Glow", "elTiltVis": "Neigung sichtbar", "elHSlide": "Hangabtrieb", "elHLift": "Höhe hebt an", "elGlSrc": "Neigung nach", "elGlSize": "Stern/Glow: Größe", "elGlSharp": "Reflex: Schärfe", "pSysAmt": "Anteil des Systems", "pDyn": "Dynamik", "pWhite": "Lichter: Farbe ↔ Weiß", "pDeck": "Deckkraft", "pEnvJ": "Unruhe · Lebenszeit", "elGlTilt": "Neigung: max. Winkel", "elGlSpin": "Taumeln"};
 // Bezeichnungen kompakt: eine Zeile; Erklärungen in Klammern (und lange Namen) wandern in den Tooltip
 function compactLabels() {
   const strip = t => { let x = t.replace(/\s*\([^()]*\)/g, '').trim(); const y = x.replace(/\s+–\s+[^–]*$/, ''); return y.length >= 8 ? y : x; };
@@ -2399,39 +2420,49 @@ function envShape(t, g, m) {
   if (m === 4) { const ki = Math.floor(g / 100 + 0.001) / 99, ko = (g % 100) / 99, A = t ** (1 + 5 * ki), B = 1 - (1 - t) ** (1 + 5 * ko), w = t * t * (3 - 2 * t); return A + (B - A) * w; }
   return Math.pow(t, g);
 }
-const envZ = e => (e.m || 0) === 5 ? Math.round(Math.min(1, Math.max(0, e.t)) * 1023) + Math.round((Math.max(-1, Math.min(1, e.k1)) + 1) * 63) * 1024 + Math.round((Math.max(-1, Math.min(1, e.k2)) + 1) * 63) * 131072
+const envZ = e => (e.m || 0) === 6 ? Math.round(Math.min(1, Math.max(0, e.t)) * 1023) + (e.ra ? 1024 : 0) + (e.rm ? 2048 : 0) + (e.rb ? 4096 : 0)
+  : (e.m || 0) === 5 ? Math.round(Math.min(1, Math.max(0, e.t)) * 1023) + Math.round((Math.max(-1, Math.min(1, e.k1)) + 1) * 63) * 1024 + Math.round((Math.max(-1, Math.min(1, e.k2)) + 1) * 63) * 131072
   : (e.m || 0) === 4 ? Math.round((e.i ?? 0.5) * 99) * 100 + Math.round((e.o ?? 0.5) * 99) : e.g;   // mehrere Werte als eine (ganze) Zahl
 const envBend = (u, k) => Math.pow(Math.min(1, Math.max(0, u)), 2 ** (-k * 2.5));
+const hermJ = (p0, p1, m0, m1, u) => { const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * p1 + (u3 - u2) * m1; };
 function envVal(t, v) {                     // Wert des Verlaufs zur Zeit t (0 … 1) – für alle Arten
+  if ((v.m || 0) === 6) {
+    const tm = Math.min(0.999, Math.max(0.001, v.t)), c = v.c, s0 = (c - v.a) / tm, s1 = (v.b - c) / (1 - tm);
+    const mA = v.ra ? 0 : s0, mB = v.rb ? 0 : s1, mL = v.rm ? (s0 * s1 <= 0 ? 0 : 2 * s0 * s1 / (s0 + s1)) : s0, mR = v.rm ? mL : s1;
+    return t < tm ? hermJ(v.a, c, mA * tm, mL * tm, t / tm) : hermJ(c, v.b, mR * (1 - tm), mB * (1 - tm), (t - tm) / (1 - tm));
+  }
   if ((v.m || 0) === 5) { const tm = Math.min(0.999, Math.max(0.001, v.t));
     return t < tm ? v.a + (v.c - v.a) * envBend(t / tm, v.k1) : v.c + (v.b - v.c) * envBend((t - tm) / (1 - tm), v.k2); }
   return v.a + (v.b - v.a) * envShape(t, envZ(v), v.m || 0);
 }
 // ältere Verläufe (Kurve, S-Kurve, Glocke …) als drei Punkte mit Biegung annähern
 function envToPts(v) {
-  if ((v.m || 0) === 5) return v;
+  if ((v.m || 0) === 6) return v;
+  if ((v.m || 0) === 5) return { m: 6, a: v.a, b: v.b, g: 1, t: v.t, c: v.c, ra: Math.abs(v.k1) > 0.1, rm: Math.abs(v.k1) > 0.1 || Math.abs(v.k2) > 0.1, rb: Math.abs(v.k2) > 0.1 };
   const m = v.m || 0, lg = Math.log(v.g || 1) / Math.log(8);
   const t = m === 2 ? 0.5 + 0.45 * lg : m === 3 ? 0.04 + 0.2 * (lg + 1) : 0.5, c = envVal(t, v);
   const fit = (y0, y1, ym) => { if (Math.abs(y1 - y0) < 1e-4) return 0; const r = Math.min(0.999, Math.max(0.001, (ym - y0) / (y1 - y0)));
     return Math.max(-1, Math.min(1, -Math.log2(Math.log(r) / Math.log(0.5)) / 2.5)); };
   const a = envVal(0, v), b = envVal(1, v);          // Glocke und „zulaufend“ enden wieder beim Startwert
-  return { m: 5, a: +a.toFixed(3), b: +b.toFixed(3), g: 1, t: +t.toFixed(3), c: +c.toFixed(3), k1: +fit(a, c, envVal(t / 2, v)).toFixed(3), k2: +fit(c, b, envVal(t + (1 - t) / 2, v)).toFixed(3) };
+  const R0 = { 0: [0, 0, 0], 1: [1, 1, 1], 2: [1, 1, 1], 3: [0, 0, 1], 4: [1, 1, 1] }[m] || [0, 0, 0];
+  const lin = m === 0 && Math.abs(Math.log2(v.g || 1)) < 0.05;
+  return { m: 6, a: +a.toFixed(3), b: +b.toFixed(3), g: 1, t: +t.toFixed(3), c: +c.toFixed(3), ra: !lin && !!R0[0], rm: !lin && (m === 0 ? true : !!R0[1]), rb: !lin && !!R0[2] };
 }
 function envMix(a, b, k) {
-  if ((a.m || 0) !== 5 && (b.m || 0) !== 5) return { a: lerp(a.a, b.a, k), b: lerp(a.b, b.b, k), g: lerp(a.g, b.g, k), m: k < 0.5 ? a.m || 0 : b.m || 0, i: lerp(a.i ?? 0.5, b.i ?? 0.5, k), o: lerp(a.o ?? 0.5, b.o ?? 0.5, k) };
-  const A = envToPts(a), B = envToPts(b);
-  return { m: 5, g: 1, ...Object.fromEntries(['a', 'b', 't', 'c', 'k1', 'k2'].map(q => [q, lerp(A[q], B[q], k)])) };
+  if ((a.m || 0) < 5 && (b.m || 0) < 5) return { a: lerp(a.a, b.a, k), b: lerp(a.b, b.b, k), g: lerp(a.g, b.g, k), m: k < 0.5 ? a.m || 0 : b.m || 0, i: lerp(a.i ?? 0.5, b.i ?? 0.5, k), o: lerp(a.o ?? 0.5, b.o ?? 0.5, k) };
+  const A = envToPts(a), B = envToPts(b), M = k < 0.5 ? A : B;
+  return { m: 6, g: 1, ra: M.ra, rm: M.rm, rb: M.rb, ...Object.fromEntries(['a', 'b', 't', 'c'].map(q => [q, lerp(A[q], B[q], k)])) };
 }
-// Verlauf über die Lebenszeit: drei Punkte – Start, Mitte (wann und wie hoch), Ende – und je Strecke eine Biegung.
-// Punkte ziehen; auf einer Strecke hoch/runter ziehen biegt sie; Doppelklick = Standard.
+// Verlauf über die Lebenszeit: drei Punkte – Start, Mitte (wann und wie hoch), Ende. Jeder Punkt ist rund (weicher Übergang)
+// oder eckig (gerade Strecken): ein Klick auf den Punkt schaltet um. Ziehen verschiebt; Doppelklick = Standard.
 function buildEnv(c, row) {
   c.value = clone(c.def); params[c.id] = c.value;
   const label = document.createElement('label'); const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = c.label;
   const out = document.createElement('output'); label.append(nm, out);
   const box = document.createElement('div'); box.className = 'env';
-  const W = 520, H = 104, L = 14, Rr = W - 14, T = 10, B = H - 11;
+  const W = 520, H = 104, L = 16, Rr = W - 16, T = 12, B = H - 12;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'envcv'; box.appendChild(cv);
-  cv.title = 'Punkte ziehen: Start, Mitte (wann und wie hoch), Ende. Auf einer Strecke hoch/runter ziehen: biegen. Doppelklick: Standard.';
+  cv.title = 'Punkte ziehen: Start, Mitte (wann und wie hoch), Ende. Klick auf einen Punkt: rund ↔ eckig. Doppelklick: Standard.';
   const cx = cv.getContext('2d');
   const X = t => L + t * (Rr - L), Y = v => B - Math.min(1, Math.max(0, v / c.max)) * (B - T);
   const fmt = v => v >= 10 ? v.toFixed(0) : v.toFixed(2);
@@ -2446,9 +2477,11 @@ function buildEnv(c, row) {
     cx.strokeStyle = '#5fb3ff'; cx.lineWidth = 3.5; cx.beginPath();
     for (let i = 0; i <= 120; i++) { const t = i / 120; cx[i ? 'lineTo' : 'moveTo'](X(t), Y(envVal(t, v))); }
     cx.stroke();
-    const dot = (t, y, r, fill) => { cx.beginPath(); cx.arc(X(t), Y(y), r, 0, 7); cx.fillStyle = fill; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = '#5fb3ff'; cx.stroke(); };
-    dot(0, P.a, 8, '#f1f3f6'); dot(1, P.b, 8, '#f1f3f6'); dot(P.t, P.c, 9, '#ffd36b');
-    for (const [t0, t1] of [[0, P.t], [P.t, 1]]) { const tm = (t0 + t1) / 2; cx.beginPath(); cx.arc(X(tm), Y(envVal(tm, v)), 4, 0, 7); cx.fillStyle = '#5fb3ff'; cx.fill(); }
+    // rund = Kreis, eckig = Quadrat
+    const dot = (t, y, round, fill) => { const x = X(t), yy = Y(y), r = 9; cx.beginPath();
+      if (round) cx.arc(x, yy, r, 0, 7); else cx.rect(x - r * 0.85, yy - r * 0.85, r * 1.7, r * 1.7);
+      cx.fillStyle = fill; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = '#5fb3ff'; cx.stroke(); };
+    dot(0, P.a, P.ra, '#f1f3f6'); dot(1, P.b, P.rb, '#f1f3f6'); dot(P.t, P.c, P.rm, '#ffd36b');
     out.textContent = `${fmt(P.a)} → ${fmt(P.c)} bei ${Math.round(P.t * 100)} % → ${fmt(P.b)}`;
   };
   let drag = null;
@@ -2456,20 +2489,24 @@ function buildEnv(c, row) {
   cv.addEventListener('pointerdown', e => {
     const q = at(e), P = envToPts(c.value), d = (t, y) => Math.hypot(q.x - X(t), q.y - Y(y));
     const cand = [['a', d(0, P.a)], ['b', d(1, P.b)], ['m', d(P.t, P.c)]].sort((u, w) => u[1] - w[1])[0];
-    drag = cand[1] < 22 ? { k: cand[0] } : { k: q.x < X(P.t) ? 'k1' : 'k2', y0: q.y, k0: q.x < X(P.t) ? P.k1 : P.k2,
-      dir: q.x < X(P.t) ? Math.sign(P.c - P.a) : Math.sign(P.b - P.c) };
-    c.value = { ...P }; cv.setPointerCapture(e.pointerId); move(e);
+    // nahe an einem Punkt: diesen greifen; sonst springt der nächste Punkt hierher (Start/Ende nur senkrecht)
+    const k = cand[1] < 26 ? cand[0] : (q.x < X(0.08) ? 'a' : q.x > X(0.92) ? 'b' : 'm');
+    drag = { k, x0: q.x, y0: q.y, moved: cand[1] >= 26 };
+    c.value = { ...P }; cv.setPointerCapture(e.pointerId); if (drag.moved) move(e);
   });
   const move = e => {
     if (!drag) return; const q = at(e), v = c.value;
+    if (!drag.moved && Math.hypot(q.x - drag.x0, q.y - drag.y0) < 4) return;
+    drag.moved = true;
     const val = +Math.min(c.max, Math.max(0, (B - q.y) / (B - T) * c.max)).toFixed(3);
     if (drag.k === 'a') v.a = val; else if (drag.k === 'b') v.b = val;
-    else if (drag.k === 'm') { v.c = val; v.t = +Math.min(0.97, Math.max(0.03, (q.x - L) / (Rr - L))).toFixed(3); }
-    else v[drag.k] = +Math.max(-1, Math.min(1, drag.k0 + (drag.y0 - q.y) / 70 * (drag.dir || 1))).toFixed(3);
+    else { v.c = val; v.t = +Math.min(0.97, Math.max(0.03, (q.x - L) / (Rr - L))).toFixed(3); }
     params[c.id] = c.value; c.render(); morph = null;
   };
   cv.addEventListener('pointermove', move);
-  cv.addEventListener('pointerup', () => { if (drag) saveLast(); drag = null; });
+  cv.addEventListener('pointerup', () => {
+    if (drag && !drag.moved) { const f = { a: 'ra', b: 'rb', m: 'rm' }[drag.k]; c.value[f] = !c.value[f]; params[c.id] = c.value; c.render(); }   // Klick: rund ↔ eckig
+    if (drag) saveLast(); drag = null; });
   cv.addEventListener('dblclick', () => { setControl(c.id, c.def); saveLast(); });
   row.append(label, box); c.render();
 }
@@ -2532,7 +2569,10 @@ const TAB_TIP = { ctl: 'Gesamt: Skalierer für alles (Zeit, Raum, Energie, Strö
 const FOLD_TABS = new Set(['fluid', 'all']);   // nur hier lassen sich Karten zuklappen; sonst stehen alle offen
 const TAB_OF_SEC = { 'Gesamt': 'ctl', 'Eingang': 'cam', 'Fluid-Physik': 'fluid', 'Bild (Tinte)': 'ink', 'Partikel': 'part', 'Dauerpartikel': 'el',
   'Belichtung & Zeit': 'time', 'Zusammensetzen': 'out' };
-const TAB_OF_CARD = { 'Optical Flow': 'flow', 'Antrieb': 'flow', 'Wärme, Auftrieb & Wind': 'fire', 'Feuer': 'fire', 'Ansicht': 'out' };
+const TAB_OF_CARD = { 'Optical Flow': 'flow', 'Antrieb': 'flow', 'Wärme, Auftrieb & Wind': 'fire', 'Feuer': 'fire', 'Ansicht': 'hide', 'Partikel 3 · Spuren': 'hide',
+  '3D-Kamera': 'time', 'Zeit-Raum': 'time' };
+// Reihenfolge der Karten in „Ausgabe“ (das Mischen zuerst)
+const OUT_ORDER = ['Ebenen mischen', 'Belichtung & HDR', 'Farb-Look', 'Installation', 'Auflösung'];
 const LS_TAB = 'fluidkamera.tab';
 let curTab = 'cam';
 try { const t = localStorage.getItem(LS_TAB); if (t && TABS.some(([k]) => k === t)) curTab = t; } catch (e) {}
@@ -2611,12 +2651,12 @@ function setTab(k, quiet) {
   $('groups').classList.toggle('flat', flat);
   for (const el of $('groups').children) {
     if (el.classList.contains('section')) { el.classList.toggle('tabOff', !all); continue; }
-    el.classList.toggle('tabOff', !all && el.dataset.tab !== k);
+    el.classList.toggle('tabOff', el.dataset.tab === 'hide' || (!all && el.dataset.tab !== k));
     if (el.tagName !== 'DETAILS') continue;
     if (flat && el.dataset.tab === k && !el.open) { el._forced = true; el._quiet = true; el.open = true; }      // offen stehen lassen
     else if (!flat && el._forced) { el._forced = false; if (el.open) { el._quiet = true; el.open = false; } }  // in „Alle“/Fluid wieder wie vorher
   }
-  tabBarSync();
+  tabBarSync(); subTabsSync();
   if (!quiet && booted) {                 // die erste offene Karte des Reiters zeigt ihre Ausgabe nebenher
     const d = [...$('groups').children].find(el => el.tagName === 'DETAILS' && el.open && el.pv && !el.classList.contains('tabOff') && !el.classList.contains('gone'));
     if (d) cardPreview(d);
@@ -2625,13 +2665,39 @@ function setTab(k, quiet) {
 }
 // Punkt am Reiter: dort ist etwas eingeschaltet
 function tabDots() {
+  if ($('subTabs')) subTabsSync();
   const live = {};
   for (const el of $('groups').children) if (el.tagName === 'DETAILS' && el.classList.contains('modcard') && !el.classList.contains('off') && !el.classList.contains('gone')) {
     const cb = el.querySelector('summary > input.switch'); if (cb && cb.checked) live[el.dataset.tab] = true; }
   for (const b of $('tabs').children) b.classList.toggle('live', !!live[b.dataset.tab]);
 }
+// Unter-Reiter: in Reitern mit vielen Karten steht oben eine Leiste, darunter nur die gewählte Karte
+var curSub = {}; try { curSub = JSON.parse(localStorage.getItem('fluidkamera.sub') || '{}') || {}; } catch (e) {}
+const subTitle = t => t.replace(/^(Partikel|Dauerpartikel) (\d+ )?· /, '').replace(/\s*\(.*$/, '').trim();
+function subTabsSync() {
+  const k = curTab, G = $('groups');
+  let bar = $('subTabs');
+  if (!bar) { bar = document.createElement('nav'); bar.id = 'subTabs';
+    bar.addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; curSub[curTab] = b.dataset.t;
+      try { localStorage.setItem('fluidkamera.sub', JSON.stringify(curSub)); } catch (er) {}
+      subTabsSync(); const d = [...$('groups').children].find(el => el.tagName === 'DETAILS' && !el.classList.contains('subOff') && !el.classList.contains('tabOff'));
+      if (d && d.pv && booted) cardPreview(d); $('panel').scrollTop = 0; }); }
+  const cards = [...G.children].filter(el => el.tagName === 'DETAILS' && el.dataset.tab === k && !el.classList.contains('gone'));
+  for (const el of G.children) el.classList.remove('subOff');
+  if (FOLD_TABS.has(k) || cards.length < 3) { bar.classList.add('tabOff'); return; }
+  bar.classList.remove('tabOff');
+  const ttl = d => d.querySelector('summary').textContent.trim();
+  let sel = cards.find(d => ttl(d) === curSub[k]) || cards[0];
+  bar.innerHTML = cards.map(d => { const cb = d.querySelector('summary > input.switch');
+    return `<button data-t="${ttl(d).replace(/"/g, '&quot;')}" class="${d === sel ? 'on' : ''}${cb && cb.checked ? ' live' : ''}">${subTitle(ttl(d))}</button>`; }).join('');
+  for (const d of cards) if (d !== sel) d.classList.add('subOff');
+  if (bar.nextElementSibling !== cards[0] && bar !== cards[0].previousElementSibling) G.insertBefore(bar, cards[0]);
+}
 // Karte sichtbar machen (z. B. wenn eine Funktion sie von woanders aus öffnet)
-function revealCard(d) { if (d && d.dataset.tab && curTab !== 'all' && curTab !== d.dataset.tab) setTab(d.dataset.tab); }
+function revealCard(d) {
+  if (d && d.dataset.tab && curTab !== 'all' && curTab !== d.dataset.tab) setTab(d.dataset.tab);
+  if (d && d.classList.contains('subOff')) { curSub[curTab] = d.querySelector('summary').textContent.trim(); subTabsSync(); }
+}
 function buildUI() {
   previews = []; pipView = null;
   const root = $('groups');
@@ -2640,14 +2706,18 @@ function buildUI() {
     if (typeof g === 'string') { const h = document.createElement('div'); h.className = 'section'; h.textContent = g.slice(1); secTab = tabOfSection(g.slice(1)); h.dataset.tab = secTab; root.appendChild(h); continue; }
     const [title, open, list, mod, modDef, follows] = g;
     const d = document.createElement('details'); d.open = open; d.className = 'card'; d.dataset.tab = tabOfCard(title, secTab);
-    const s = document.createElement('summary'); s.textContent = title; d.appendChild(s);
-    s.addEventListener('click', e => { if (d.open && $('groups').classList.contains('flat')) e.preventDefault(); });
+    const dTitle = title.replace(/^(Partikel|Dauerpartikel) \d+ · /, '$1 · ');      // ohne Nummer (die Unter-Reiter zeigen den Namen)
+    const s = document.createElement('summary'); s.textContent = dTitle; d.appendChild(s);
+    // offene Reiter: Karten bleiben auf; ein Klick auf den Titel einer Karte mit Schalter schaltet sie ein oder aus
+    s.addEventListener('click', e => { if (!(d.open && $('groups').classList.contains('flat'))) return;
+      e.preventDefault();
+      const cb = s.querySelector('input.switch'); if (cb && e.target !== cb && !e.target.closest('input, button, select, label')) cb.click(); });
     const body = document.createElement('div'); body.className = 'grid';
     if (mod) {
       // Modul: oben als Schalter wählbar; die Karte gibt es nur, solange das Modul aktiv ist
       d.classList.add('modcard');
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'switch'; cb.title = title + ' ein/aus';
-      s.textContent = ''; s.append(cb, title);
+      s.textContent = ''; s.append(cb, dTitle);
       const mc = { id: mod, type: 'module', def: modDef, value: modDef, el: cb, sync() {
         cb.checked = mc.value; d.classList.toggle('off', !mc.value);
         (followers[mod] || []).forEach(f => f.classList.toggle('gone', !mc.value)); } };
@@ -3333,8 +3403,19 @@ float snoise(vec3 v){
 // Verzweigung: die Partikel sind in Bäumen angeordnet (Heap: Knoten k hat die Kinder 2k+1 und 2k+2).
 // Ein totes Kind prüft seine Eltern: alt genug, noch nicht für diese Geburt geprüft, Zufall passt -> entsteht dort.
 const ENV_GLSL = `
+float hermE(float p0, float p1, float m0, float m1, float u){ float u2 = u*u, u3 = u2*u;
+  return (2.*u3 - 3.*u2 + 1.)*p0 + (u3 - 2.*u2 + u)*m0 + (-2.*u3 + 3.*u2)*p1 + (u3 - u2)*m1; }
 float envAt(vec4 e, float t){
   t = clamp(t, 0., 1.);
+  if(e.w > 2500.){                                  // drei Punkte: Start, Mitte (wann, wie hoch), Ende – jeder Punkt rund oder eckig
+    int zi = int(e.z + 0.5);
+    float tm = clamp(float(zi & 1023)/1023., 0.001, 0.999), c = e.w - 3000.;
+    bool ra = (zi & 1024) != 0, rm = (zi & 2048) != 0, rb = (zi & 4096) != 0;
+    float s0 = (c - e.x)/tm, s1 = (e.y - c)/(1. - tm);
+    float mA = ra ? 0. : s0, mB = rb ? 0. : s1;
+    float mL = rm ? (s0*s1 <= 0. ? 0. : 2.*s0*s1/(s0 + s1)) : s0, mR = rm ? mL : s1;
+    return t < tm ? hermE(e.x, c, mA*tm, mL*tm, t/tm) : hermE(c, e.y, mR*(1. - tm), mB*(1. - tm), (t - tm)/(1. - tm));
+  }
   if(e.w > 500.){                                   // drei Punkte: Start → Mitte (wann, wie hoch) → Ende, jede Strecke gebogen
     int zi = int(e.z + 0.5);
     float tm = clamp(float(zi & 1023)/1023., 0.001, 0.999), k1 = float((zi >> 10) & 127)/63. - 1., k2 = float((zi >> 17) & 127)/63. - 1., c = e.w - 1000.;
@@ -5235,6 +5316,18 @@ void main(){
 }`,
   trailOut: `uniform sampler2D uT, uIn; uniform float uHead;
 void main(){ o = texture(uT, vUv) + texture(uIn, vUv)*uHead; }`,
+  // Belichtung messen: hellster Wert je Block (Modus 1: Echo ohne die frische Ebene)
+  aeMax: `uniform sampler2D uSrc, uSub; uniform int uK, uMode;
+void main(){
+  ivec2 b = ivec2(gl_FragCoord.xy)*uK, sz = textureSize(uSrc, 0); float m = 0.;
+  for(int y = 0; y < 8; y++) for(int x = 0; x < 8; x++){
+    if(x >= uK || y >= uK) continue;
+    ivec2 q = min(b + ivec2(x, y), sz - 1); vec3 c = texelFetch(uSrc, q, 0).rgb;
+    if(uMode == 1) c = max(c - texelFetch(uSub, q, 0).rgb, 0.);
+    m = max(m, max(c.r, max(c.g, c.b)));
+  }
+  o = vec4(m, 0., 0., 1.);
+}`,
   // weitere Partikelsysteme übereinander (vormultipliziert: rgb, Deckung)
   pStack: `uniform sampler2D uBase, uLay; uniform int uMode;
 void main(){
@@ -5245,7 +5338,10 @@ void main(){
   else if(uMode==4) o = vec4(max(b.rgb - l.rgb, 0.), b.a);                           // subtrahieren: zieht Licht ab
   else o = max(b, l);                                                                // Hellstes bleibt
 }`,
-  pComp: `uniform sampler2D uPart, uGlow, uEcho; uniform float uGlowAmt, uEchoAmt, uAmtS, uEchoExp; uniform int uPBlend, uEchoMode, uAvg;
+  pComp: `uniform sampler2D uPart, uGlow, uEcho; uniform float uGlowAmt, uEchoAmt, uAmtS, uEchoExp, uDyn, uWhite, uAeP, uAeE; uniform int uPBlend, uEchoMode, uAvg;
+// Dynamik: Helligkeit logarithmisch zusammendrücken (Farbton bleibt) – schwache Spuren und dichte Stellen bleiben unterscheidbar
+vec3 dynC(vec3 p){ if(uDyn <= 0.) return p; float m = max(p.r, max(p.g, p.b)); if(m <= 1e-6) return p;
+  float a = exp2(uDyn*9.) - 1.; return p*(log2(1. + a*m)/log2(1. + a))/m; }
 void main0();
 void main(){ main0(); o *= uAmtS; }
 void main0(){
@@ -5266,12 +5362,14 @@ void main0(){
     vec3 e = texture(uEcho,vUv).rgb;
     // 1: Echo enthält die frische Ebene schon (nur der Nachhall zählt), 2: Standbilder kommen dazu, 3: Maximum
     vec3 x = uEchoMode==1 ? max(e - p, 0.) : e;
-    ec = (1. - exp(-x*uEchoExp))*uEchoAmt;
+    ec = (1. - exp(-x*uAeE*uEchoExp))*uEchoAmt;
   }
   p += texture(uGlow,vUv).rgb*uGlowAmt;
+  p *= uAeP;                       // Belichtung (automatisch, siehe aeMeasure; Regler „Dynamik“)
   float pm = max(p.r,max(p.g,p.b));
   float a = 1.-exp(-pm);
-  p *= a/max(pm,1e-4);            // weich begrenzen: dichte Partikel behalten ihre Farbe statt weiß auszubrennen
+  // weich begrenzen: Farbe halten (dichte Partikel behalten ihre Farbe) oder wie Licht (Dichtes läuft nach Weiß)
+  p = mix(p*a/max(pm,1e-4), 1. - exp(-p), uWhite);
   if(uEchoMode == 3) p = max(p, ec); else p += ec;
   a = max(a, clamp(max(ec.r, max(ec.g, ec.b)), 0., 1.));
   o = uPBlend==3 ? vec4(0.,0.,0.,a) : vec4(p,a);
@@ -5685,7 +5783,7 @@ vec3 bgAt(vec2 uv){
   float n = 0.5 + 0.38*snoise(vec3(q, uBgT)) + 0.16*snoise(vec3(q*2.3 + 7.1, uBgT*1.6 + 3.));
   return texture(uBgGrad, vec2(clamp(n, 0., 1.)*(1023./1024.) + 0.5/1024., 0.5)).rgb*uBgBright;
 }
-uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKind, uEchoMode, uPartOn, uPartMode, uExpoOn, uElOn, uElMode; uniform float uEchoExp;
+uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKind, uEchoMode, uPartOn, uPartMode, uExpoOn, uElOn, uElMode; uniform float uEchoExp, uDynE, uAeE0;
 uniform sampler2D uEl, uDl; uniform float uElAmt, uDlAmt; uniform int uDlOn, uDlMode, uLutOn; uniform highp sampler3D uLut; uniform float uLutAmt, uLutN;
 uniform float uCamAmt, uFluidAmt, uFluidClear, uEchoAmt, uEchoTintOn, uPartAmt, uExpoAmt, uExpoTone, uExpoOnly;
 uniform int uHdr, uStage, uLinM; uniform float uDensP, uDensE, uDensX;
@@ -5777,7 +5875,7 @@ void main(){
     if(uEchoKind==1) e = max(e - texture(uPLayer, vUv).rgb, 0.);     // Nachleuchten enthält die frische Ebene: nur der Nachhall
     if(uEchoTintOn > 0.5) e = uEchoTint*(dot(e, LUM)/max(dot(uEchoTint, LUM), 0.05));
     // wie Licht belichtet, je Farbkanal (nicht auf eine Farbe mit Transparenz gestaucht): Abstufungen und Farben bleiben
-    vec3 x = dens(Lin(e), uDensE)*uEchoExp;
+    vec3 x = dens(Lin(e)*uAeE0, uDensE)*uEchoExp;
     vec3 y = uHdr==1 ? x : 1. - exp(-x);
     vec4 s = vec4(y, clamp(max(y.r, max(y.g, y.b)), 0., 1.));
     c = blendL(c, s.rgb, s.a, uEchoAmt, uEchoMode);
@@ -6481,7 +6579,7 @@ function tex(name, t) {
 const f1 = (n, a) => gl.uniform1f(cur.u[n], a);
 const f2 = (n, a, b) => gl.uniform2f(cur.u[n], a, b);
 const i1 = (n, a) => gl.uniform1i(cur.u[n], a);
-const env = (n, e) => gl.uniform4f(cur.u[n], e.a, e.b, envZ(e), (e.m || 0) === 5 ? 1000 + e.c : e.m || 0);
+const env = (n, e) => gl.uniform4f(cur.u[n], e.a, e.b, envZ(e), (e.m || 0) === 6 ? 3000 + e.c : (e.m || 0) === 5 ? 1000 + e.c : e.m || 0);
 function col(n, hex) {
   const v = parseInt(hex.slice(1), 16);
   gl.uniform3f(cur.u[n], (v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255);
@@ -6721,7 +6819,7 @@ function alloc() {
   const dyeW = Math.round(dyeH * aspect);
   const simH = +params.simRes, simW = Math.round(simH * aspect);
   if (R) {
-    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow', 'flowS', 'flowH', 'elH', 'elHbL', 'elHbT', 'elHbM', 'pcT', 'pTrB', 'pFresh']) free(R[k]);
+    for (const k of ['curlT', 'magS', 'magBL', 'magBT', 'magBM', 'aeL', 'ae', 'hdr', 'brt', 'blmAL', 'blmAT', 'blmAM', 'blmBL', 'blmBT', 'blmBM', 'glwL', 'glwT', 'glwM', 'hgt', 'hgtL', 'hgtT', 'hgtM', 'curlB', 'mixT', 'final', 'vHist', 'magF', 'magD', 'frameTmp', 'dl', 'el', 'elF', 'elRep', 'elCohF', 'elTmp', 'rsM', 'maskPrev', 'rsDbg', 'hist', 't3d', 'frame', 'frameD', 'surfL', 'comp', 'pc', 'dye', 'dyeHat', 'fire', 'fireHat', 'fireUV', 'fireL', 'fglL', 'fglT', 'fglM', 'echo', 'expo', 'pLayer', 'glowA', 'glowB', 'vel', 'velHat', 'curl', 'div', 'pres', 'res', 'heat', 'wave', 'flow', 'flowS', 'flowH', 'elH', 'elHbL', 'elHbT', 'elHbM', 'pcT', 'pTrB', 'pFresh', 'aeA', 'aeB']) free(R[k]);
     for (const k in R) if (/^glw\d+[LTM]$/.test(k)) free(R[k]);
     R.elHt = null;
     R.mg.forEach(m => { free(m.p); free(m.rhs); free(m.r); });
@@ -6877,11 +6975,36 @@ function sysRunAll(section, now, rdt) {
 function sysMakePc(sy) {
   const r = sy.res || (sy.res = {}), v = params;
   if (!r.pc || r.pc.w !== R.dyeW || r.pc.h !== R.dyeH) { free(r.pc); r.pc = target(R.dyeW, R.dyeH); }
+  const now = performance.now() / 1000, d = v.pDyn ?? 0;
+  const aeP = aeMeasure(r, 'aeP', R.pLayer, null, d, now), aeE = v.mEcho && echoOn ? aeMeasure(r, 'aeE', R.echo.read, v.echoMode === '1' ? null : R.pLayer, d, now) : 1;
   use(P.pComp); tex('uPart', R.pLayer); tex('uGlow', v.pGlow > 0 && R.glowRes ? R.glowRes : R.pLayer); tex('uEcho', R.echo.read);
   f1('uGlowAmt', v.pGlow > 0 ? v.pGlow : 0); i1('uPBlend', 0);
   i1('uEchoMode', v.mEcho && echoOn ? (v.echoBlend === '1' ? 3 : v.echoMode === '1' ? 2 : 1) : 0); f1('uEchoAmt', v.echoAmt); f1('uEchoExp', v.echoExp ?? 1);
-  i1('uAvg', v.pMix === 'avg' ? 1 : v.pMix === 'over' || v.pMix === 'screen' ? 2 : 0); f1('uAmtS', v.pSysAmt ?? 1);
+  i1('uAvg', v.pMix === 'avg' ? 1 : v.pMix === 'over' || v.pMix === 'screen' ? 2 : 0); f1('uAmtS', v.pSysAmt ?? 1); f1('uDyn', d); f1('uWhite', v.pWhite ?? 0);
+  f1('uAeP', aeP); f1('uAeE', aeE);
   draw(r.pc);
+}
+// Automatische Belichtung je System (Regler „Dynamik“): ein paar Mal je Sekunde die Spitzen der Ebene messen (Maximum je
+// Block, dann 90 %-Wert) und so belichten, dass dichte Stellen nicht ausbrennen; Dynamik 0 = aus (wie bisher)
+function aeMeasure(r, key, src, sub, d, now) {
+  const st = r[key] || (r[key] = { v: 1, t: -1 });
+  if (d <= 0) { st.v = 1; return 1; }
+  if (now - st.t >= 0.25 && src) {
+    const dt = st.t < 0 ? 1 : Math.min(1, now - st.t); st.t = now;
+    const w1 = Math.ceil(src.w / 8), h1 = Math.ceil(src.h / 8), w2 = Math.ceil(w1 / 4), h2 = Math.ceil(h1 / 4);
+    const A = sizedTarget('aeA', w1, h1), B = sizedTarget('aeB', w2, h2);
+    use(P.aeMax); tex('uSrc', src); tex('uSub', sub || src); i1('uK', 8); i1('uMode', sub ? 1 : 0); draw(A);
+    use(P.aeMax); tex('uSrc', A); tex('uSub', A); i1('uK', 4); i1('uMode', 0); draw(B);
+    const buf = aeMeasure.buf && aeMeasure.buf.length >= w2 * h2 * 4 ? aeMeasure.buf : (aeMeasure.buf = new Float32Array(w2 * h2 * 4));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, B.fbo); gl.readPixels(0, 0, w2, h2, gl.RGBA, gl.FLOAT, buf);
+    const vals = []; for (let i = 0; i < w2 * h2; i++) { const x = buf[i * 4]; if (x > 2e-3) vals.push(x); }
+    if (vals.length >= 4) {
+      vals.sort((a, b) => a - b); const p90 = vals[Math.floor(vals.length * 0.9)];
+      const want = Math.min(2, Math.max(1 / 800, 0.45 / p90));      // die hellen 10 % knapp unter halber Kraft: Ebenen addieren sich, ohne auszubrennen
+      st.v = Math.exp(Math.log(st.v) + (Math.log(want) - Math.log(st.v)) * (1 - Math.exp(-dt / 0.5)));   // weich nachführen
+    }
+  }
+  return Math.pow(st.v, d);
 }
 // System 1 für die Komposition (sein Speicher und seine Werte, auch wenn gerade ein anderes gewählt ist)
 function sysPeek0() {
@@ -6905,23 +7028,23 @@ function sysStack(base) {
 // Vorlagen für ein System (über den Standardwerten)
 const G_STOPS = a => a.map(([p, c]) => ({ p, c }));
 const SYS_PRESETS = {
-  'Funken (schwer, Glut, fliegen nach)': { mPart: true, pSrc: '1', pThr: 0.2, pEmit: 0.45, pEmitG: 1.5, pNum: 14, pLife: { lo: 0.6, hi: 1.8 }, pStyle: '4', pSize: { lo: 1.2, hi: 2.8 },
-    pAlpha: 0.9, pMix: 'add', pSpdStretch: 2, pColMode: '1', pGradSrc: '1', pGrad: G_STOPS([[0, '#fff6dc'], [0.2, '#ffd06a'], [0.5, '#ff6a18'], [0.8, '#9a1a04'], [1, '#2a0400']]),
+  'Funken (schwer, Glut, fliegen nach)': { mPart: true, pDyn: 0.45, pWhite: 0.5, pSrc: '1', pThr: 0.2, pEmit: 0.45, pEmitG: 1.5, pNum: 14, pLife: { lo: 0.6, hi: 1.8 }, pStyle: '4', pSize: { lo: 1.2, hi: 2.8 },
+    pDeck: { lo: 0.9, hi: 0.9 }, pMix: 'add', pSpdStretch: 2, pColMode: '1', pGradSrc: '1', pGrad: G_STOPS([[0, '#fff6dc'], [0.2, '#ffd06a'], [0.5, '#ff6a18'], [0.8, '#9a1a04'], [1, '#2a0400']]),
     pEnvA: { m: 5, a: 1, b: 0, g: 1, t: 0.25, c: 0.85, k1: 0, k2: 0.3 }, pEnvS: { m: 5, a: 1, b: 0.4, g: 1, t: 0.5, c: 0.8, k1: 0, k2: 0 },
     pMass: { lo: 0.3, hi: 1.2 }, pStartV: 'cam', pStartK: 2, pStartSpread: 40, pGrav: 0.25, pDragQ: 1.5, pFollow: { lo: 0.6, hi: 1 }, pGlow: 0.6 },
-  'Rauch (leicht, steigt, weich)': { mPart: true, pSrc: '1', pThr: 0.15, pEmit: 0.35, pNum: 15, pLife: { lo: 3, hi: 6 }, pStyle: '1', pSize: { lo: 6, hi: 14 }, pAlpha: 0.08,
+  'Rauch (leicht, steigt, weich)': { mPart: true, pDyn: 0.3, pSrc: '1', pThr: 0.15, pEmit: 0.35, pNum: 15, pLife: { lo: 3, hi: 6 }, pStyle: '1', pSize: { lo: 6, hi: 14 }, pDeck: { lo: 0.08, hi: 0.08 },
     pMix: 'screen', pColMode: '0', pCol: '#8d939e', pImg: 0, pEnvS: { m: 5, a: 0.4, b: 2, g: 1, t: 0.5, c: 1.3, k1: 0.3, k2: 0 },
     pEnvA: { m: 5, a: 0, b: 0, g: 1, t: 0.2, c: 1, k1: 0.4, k2: -0.2 }, pDir: { x: 0, y: 1, back: false }, pDrift: { lo: 0.06, hi: 0.15 }, pJitter: { lo: 0.03, hi: 0.06 } },
-  'Staub (schwebt, glitzert)': { mPart: true, pSrc: '12', pEmit: 0.25, pNum: 14, pLife: { lo: 6, hi: 12 }, pStyle: '2', pSize: { lo: 0.8, hi: 1.8 }, pTwinkle: 0.7,
+  'Staub (schwebt, glitzert)': { mPart: true, pDyn: 0.3, pSrc: '12', pEmit: 0.25, pNum: 14, pLife: { lo: 6, hi: 12 }, pStyle: '2', pSize: { lo: 0.8, hi: 1.8 }, pTwinkle: 0.7,
     pColMode: '0', pCol: '#fff1d6', pImg: 0, pFollow: { lo: 0.3, hi: 0.7 }, pMass: { lo: 0.5, hi: 1.5 }, pJitter: { lo: 0.01, hi: 0.03 },
     pEnvA: { m: 5, a: 0, b: 0, g: 1, t: 0.5, c: 1, k1: 0.4, k2: -0.4 } },
-  'Schnee (fällt, taumelt)': { mPart: true, pSrc: '14', pEmPos: { x: 0, y: 0.98 }, pEmRad: 0.5, pEmit: 0.35, pNum: 14, pLife: { lo: 8, hi: 14 }, pStyle: '0', pSize: { lo: 1.5, hi: 3.5 },
+  'Schnee (fällt, taumelt)': { mPart: true, pDyn: 0.25, pSrc: '14', pEmPos: { x: 0, y: 0.98 }, pEmRad: 0.5, pEmit: 0.35, pNum: 14, pLife: { lo: 8, hi: 14 }, pStyle: '0', pSize: { lo: 1.5, hi: 3.5 },
     pColMode: '0', pCol: '#f3f7ff', pImg: 0, pMass: { lo: 0.6, hi: 1.2 }, pGrav: 0.12, pJitter: { lo: 0.04, hi: 0.1 }, pFollow: { lo: 0.5, hi: 1 } },
-  'Glühwürmchen (Leuchtpunkte)': { mPart: true, pSrc: '4', pThr: 0.1, pEmit: 0.15, pNum: 11, pLife: { lo: 4, hi: 8 }, pStyle: '4', pSize: { lo: 2, hi: 4 }, pTwinkle: 1, pGlow: 1,
+  'Glühwürmchen (Leuchtpunkte)': { mPart: true, pDyn: 0.4, pWhite: 0.3, pSrc: '4', pThr: 0.1, pEmit: 0.15, pNum: 11, pLife: { lo: 4, hi: 8 }, pStyle: '4', pSize: { lo: 2, hi: 4 }, pTwinkle: 1, pGlow: 1,
     pColMode: '0', pCol: '#c9ff6a', pImg: 0, pJitter: { lo: 0.1, hi: 0.2 }, pFollow: { lo: 0.2, hi: 0.5 } },
-  'Konfetti (bunt, fällt)': { mPart: true, pSrc: '1', pThr: 0.2, pEmit: 0.4, pNum: 13, pLife: { lo: 3, hi: 6 }, pStyle: '10', pRot: 'spin', pSize: { lo: 3, hi: 6 }, pAlpha: 1,
+  'Konfetti (bunt, fällt)': { mPart: true, pDyn: 0.1, pSrc: '1', pThr: 0.2, pEmit: 0.4, pNum: 13, pLife: { lo: 3, hi: 6 }, pStyle: '10', pRot: 'spin', pSize: { lo: 3, hi: 6 }, pDeck: { lo: 1, hi: 1 },
     pMix: 'over', pColMode: '10', pMass: { lo: 0.8, hi: 1.6 }, pStartV: 'cam', pStartK: 1.5, pStartSpread: 60, pGrav: 0.6, pDragQ: 2 },
-  'Fontäne (Punktquelle, Schwerkraft)': { mPart: true, pSrc: '13', pEmPos: { x: 0, y: -0.7 }, pEmRad: 0.02, pEmit: 0.6, pNum: 15, pLife: { lo: 2, hi: 3.5 }, pStyle: '0',
+  'Fontäne (Punktquelle, Schwerkraft)': { mPart: true, pDyn: 0.35, pSrc: '13', pEmPos: { x: 0, y: -0.7 }, pEmRad: 0.02, pEmit: 0.6, pNum: 15, pLife: { lo: 2, hi: 3.5 }, pStyle: '0',
     pSize: { lo: 1, hi: 2.2 }, pColMode: '1', pMass: { lo: 1, hi: 2 }, pStartV: 'dir', pStartDir: { x: 0, y: 1 }, pStartSpd: { lo: 1.3, hi: 1.9 }, pStartSpread: 40, pGrav: 1, pDragQ: 0.3 },
 };
 // Werte eines Systems setzen (gewähltes System: über die Regler)
@@ -6958,7 +7081,7 @@ function sysBar() {
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i;
       if (a === 'sel') sysSelect(i);
-      else if (a === 'new') sysAdd({ mPart: true }, null);
+      else if (a === 'new') sysAdd({ mPart: true, pDyn: 0.35 }, null);
       else if (a === 'dup') sysAdd(sysSnap(), SYS.list[SYS.cur].name + ' (Kopie)');
       else if (a === 'up') sysMove(SYS.cur, -1); else if (a === 'down') sysMove(SYS.cur, 1);
       else if (a === 'ren') sysRename(SYS.cur);
@@ -7105,6 +7228,11 @@ $('file').addEventListener('change', async e => {
 // ---------------------------------------------------------------- Bedienung
 
 buildUI();
+{ // Ausgabe: Karten in der gewünschten Reihenfolge (das Mischen zuerst), an der Stelle der ersten
+  const G = $('groups'), out = [...G.children].filter(el => el.tagName === 'DETAILS' && el.dataset.tab === 'out');
+  const rank = d => { const t = d.querySelector('summary').textContent; const i = OUT_ORDER.findIndex(o => t.startsWith(o)); return i < 0 ? 99 : i; };
+  if (out.length) { const mark = document.createComment('out'); G.insertBefore(mark, out[0]);
+    for (const d of out.sort((a, b) => rank(a) - rank(b))) G.insertBefore(d, mark); mark.remove(); } }
 compactLabels();
 sysBar();
 buildTabs();
@@ -10369,7 +10497,7 @@ function step(now) {
       f1('uFrameDt', dt); f1('uSpdRef', params.pSpdRef); f1('uSpdSize', params.pSpdSize); f1('uSpdBright', params.pSpdBright); f1('uSpdStretch', params.pSpdStretch);
       { const ho = !trail && PT.headOn && PT.head; i1('uHeadOn', ho ? 1 : 0); tex('uHead', ho ? PT.head.read : PT.state.read); }
       i1('uN', trail ? trail.n : PT.n); i1('uColMode', params.pColMode | 0); i1('uStyle', params.pStyle | 0); i1('uRotMode', ['up', 'dir', 'rnd', 'spin'].indexOf(params.pRot));
-      { const k = R.dyeH / 720 * (trail ? params.pTrailSize : 1); f2('uSizeR', params.pSize.lo * k, params.pSize.hi * k); } f1('uAlpha', params.pAlpha * gain * (trail ? params.pTrailAlpha : 1)); f1('uImg', params.pImg);
+      { const k = R.dyeH / 720 * (trail ? params.pTrailSize : 1); f2('uSizeR', params.pSize.lo * k, params.pSize.hi * k); } f1('uAlpha', gain * (trail ? params.pTrailAlpha : 1)); f1('uImg', params.pImg);
       env('uEnvA', params.pEnvA); env('uEnvS', params.pEnvS); env('uEnvV', params.pEnvV); env('uEnvSt', params.pEnvSt); f2('uDriftR', params.pDrift.lo, params.pDrift.hi);
       f1('uTwinkle', params.pTwinkle); f1('uTime', now % 1000); f1('uSimH', R.simH);
       tex('uTemp', PT.temp.read); f1('uTempBright', trail ? 0 : params.pTempBright); f1('uTempGain', params.pTempGain);
@@ -10379,7 +10507,7 @@ function step(now) {
       f1('uZDir', trail ? 0 : dirZ * 2);
       f1('uSpace', params.pSpace ? 1 : 0); f1('uFog', params.pFog); f2('uSpaceR', params.pSpaceSpd.lo, params.pSpaceSpd.hi);
       f1('uTrailLife', trail ? params.pTrail : 0); f1('uZSpread', trail ? 0 : params.pZSpread);
-      i1('uLinOut', linP && !colPass && !hist ? 1 : 0); f2('uOpacR', params.pOpac.lo, params.pOpac.hi);
+      i1('uLinOut', linP && !colPass && !hist ? 1 : 0); f2('uOpacR', params.pDeck.lo, params.pDeck.hi);
       bindTarget(colPass ? PT.col.write : hist ? R.hist : dst || pT);
       gl.bindVertexArray(vaoEmpty);
       const cnt = trail ? trail.n * trail.n : ptN();
@@ -10511,11 +10639,17 @@ function step(now) {
   i1('uHgtOn', reliefOn ? 1 : 0); tex('uHgt', reliefOn ? R.hgtB : R.dye.read);
   draw(layered ? R.comp : null);
   const S0 = sysPeek0(); let partAll = showPart;
+  {  // Belichtung von System 1 messen (vor dem Zusammensetzen, damit dabei kein anderes Ziel gebunden ist)
+    const r0 = SYS.list[0].res || (SYS.list[0].res = {}), d0 = S0.v.pDyn ?? 0, nw = performance.now() / 1000;
+    S0.aeP = showPart ? aeMeasure(r0, 'aeP', S0.pLayer, null, d0, nw) : 1;
+    S0.aeE = showPart && S0.v.mEcho ? aeMeasure(r0, 'aeE', S0.echo.read, S0.v.echoMode === '1' ? null : S0.pLayer, d0, nw) : 1;
+  }
   if (layered) {
     if (showPart) {                           // Partikel-Ebene mit Glow (ohne Echo: das ist eine eigene Ebene)
       use(P.pComp); tex('uPart', S0.pLayer); tex('uGlow', S0.v.pGlow > 0 && S0.glowRes ? S0.glowRes : S0.pLayer); tex('uEcho', S0.echo.read);
       f1('uGlowAmt', S0.v.pGlow > 0 ? S0.v.pGlow : 0); i1('uPBlend', 0); f1('uEchoAmt', 0); i1('uEchoMode', 0); i1('uAvg', S0.v.pMix === 'avg' ? 1 : S0.v.pMix === 'over' || S0.v.pMix === 'screen' ? 2 : 0);
-      f1('uAmtS', S0.v.pSysAmt ?? 1);
+      f1('uAmtS', S0.v.pSysAmt ?? 1); f1('uDyn', S0.v.pDyn ?? 0); f1('uWhite', S0.v.pWhite ?? 0);
+      f1('uAeP', S0.aeP); f1('uAeE', 1);
       draw(R.pc);
     }
     partAll = !!sysStack(showPart);           // weitere Partikelsysteme darüber
@@ -10554,7 +10688,7 @@ function step(now) {
     f1('uFluidAmt', P_.mInk && view === 0 && !only && !tOnly ? P_.fluidAmt : 0); i1('uFluidMode', P_.fluidBlend | 0); f1('uFluidClear', P_.fluidClear);
     i1('uExpoOn', expoOn && !tOnly ? 1 : 0); f1('uExpoAmt', P_.expoAmt); f1('uExpoTone', P_.expoTone ? 1 : 0); f1('uExpoOnly', P_.expoOnly ? 1 : 0);
     i1('uEchoOn', echoOn ? 1 : 0); i1('uEchoKind', S0.v.echoBlend === '1' ? 3 : S0.v.echoMode === '1' ? 2 : 1);
-    i1('uEchoMode', S0.v.echoLBlend | 0); f1('uEchoAmt', S0.v.echoAmt); f1('uEchoExp', S0.v.echoExp ?? 1);
+    i1('uEchoMode', S0.v.echoLBlend | 0); f1('uEchoAmt', S0.v.echoAmt); f1('uEchoExp', S0.v.echoExp ?? 1); f1('uDynE', S0.v.pDyn ?? 0); f1('uAeE0', S0.aeE ?? 1);
     const tint = S0.v.echoTint === 'own' ? hexToRgb(S0.v.echoCol) : S0.v.echoTint[0] === 'p' ? pal.cols[+S0.v.echoTint[1] - 1] : null;
     f1('uEchoTintOn', tint ? 1 : 0); gl.uniform3fv(cur.u.uEchoTint, tint || [1, 1, 1]);
     i1('uPartOn', partOn ? 1 : 0); i1('uPartMode', P_.partBlend | 0); f1('uPartAmt', P_.partAmt);

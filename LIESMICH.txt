@@ -123,6 +123,19 @@ Wenn es nicht startet
 
 Neu in dieser Version
 ---------------------
+- Partikel: „Dynamik“ = automatische Belichtung je System. Ein paar Mal je Sekunde werden die hellsten Stellen gemessen
+  (Partikel und Echo getrennt) und so belichtet, dass dichte Stellen und Spuren nicht ausbrennen – die Abstufungen bleiben.
+  „Lichter“: 0 = Farbe halten, 1 = Dichtes läuft wie Licht nach Weiß. Ältere Presets: Dynamik 0 (wie bisher) – zum
+  Ausprobieren hochziehen; neue Systeme starten mit 0,6.
+- Lebenszeit-Kurven: drei Punkte (Start, Mitte, Ende) ziehen; ein Klick auf einen Punkt schaltet rund (weich, Kreis) ↔
+  eckig (gerade, Quadrat). Doppelklick = Standard. Ältere Kurven sehen aus wie vorher.
+- Eine Deckkraft: „Deckkraft“ und „Deckkraft je Partikel“ sind jetzt ein Bereich (von – bis); ältere Presets umgerechnet.
+- Die Karte „Spuren“ ist weg (das Echo macht dasselbe besser); Presets mit Spuren bekommen stattdessen ein Echo.
+- Unter-Reiter: Reiter mit mehreren Karten (Partikel, Dauerpartikel, Kamera, Tinte, Zeit, Ausgabe) zeigen oben eine
+  Leiste und darunter nur die gewählte Karte. Ein Klick auf den Titel einer Karte mit Schalter schaltet sie ein/aus.
+- Ausgabe: zuerst „Ebenen mischen“, dann HDR, Farb-Look, Installation, Auflösung. 3D-Kamera und Zeit-Raum stehen bei „Zeit“.
+  Die Karte „Ansicht“ ist weg; „Spiegeln“ steht in der Karte „Quelle“. Die Knöpfe Leeren/Foto/Vollbild/Präsentation/
+  Ausblenden sind weg (Tasten bleiben: H = Regler aus/an, P = Präsentation; Vollbild-Symbol unten links im Bild).
 - Behoben: „Link-Fehler … MAX_TEXTURE_IMAGE_UNITS(16)“ auf dem Mac. Die Partikel mit Gewicht brauchten 17 Texturen
   gleichzeitig; jetzt höchstens 15 (die Quelle für „Entstehen bei“ teilt sich eine Textur).
 - Mehrere Partikelsysteme (Reiter „Partikel“, Leiste oben): ＋ neues System, ⧉ kopieren, ↑ ↓ Reihenfolge, ✎ umbenennen
