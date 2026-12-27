@@ -121,8 +121,13 @@ Wenn es nicht startet
 5. Python neu einrichten: den versteckten Ordner .venv löschen (Finder: Cmd+Shift+Punkt zeigt ihn)
    und --setup-only erneut ausführen.
 
-Neu in dieser Version (v87)
+Neu in dieser Version (v88)
 ---------------------------
+- Partikel, Form „Punkt“: Regler „Schärfe“ (0 = sehr weich, 0,5 = wie bisher, 1 = harte Kante). Die Größe bleibt von
+  0,5 bis 1 gleich, die Kante ist auch bei 1 sauber geglättet. Sehr kleine Punkte (wenige Pixel) bleiben fast gleich.
+
+Neu in v87
+----------
 - Steuern lassen (∿) ist jetzt einfach: Klick auf ∿ neben einem Regler -> „hängt ab von …“ wählen. Dann zwei Punkte
   ziehen: blau = Wert bei wenig (kalt, leise, langsam), orange = Wert bei viel (heiß, laut, schnell). Dazu „folgt träge“.
   Kurve, Auslöser, Versatz usw. stehen unter „Mehr …“. Geht jetzt an fast allen Reglern, nicht nur bei Partikeln.

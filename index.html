@@ -1202,9 +1202,10 @@ const GROUPS = [
     V_('pvPart', 'Nur die Partikel ansehen', () => 4),
   ], 'mPart', false],
   ['Partikel 2 · Form & Größe', false, [
-    S_('pStyle', 'Form', [['drop', 'Tropfen (fließen ineinander)'], ['0', 'Punkt (weich)'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
+    S_('pStyle', 'Form', [['drop', 'Tropfen (fließen ineinander)'], ['0', 'Punkt'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
       ['7', 'Funke (sechs Strahlen)'], ['5', 'Ring'], ['15', 'Blase'], ['6', 'Stern'], ['8', 'Herz'], ['14', 'Blüte'], ['13', 'Tropfen (Spitze nach hinten)'],
       ['9', 'Raute'], ['10', 'Quadrat'], ['11', 'Dreieck'], ['12', 'Sechseck']], '0'),
+    R_('pSharp', 'Schärfe (0 = weich, 1 = harte Kante)', 0, 1, 0.01, 0.5),
     S_('pRot', 'Ausrichtung der Form', [['dir', 'In Flugrichtung'], ['up', 'Aufrecht'], ['rnd', 'Zufällig je Partikel'], ['spin', 'Drehen sich']], 'dir'),
     R_('pRotLag', 'Ausrichtung: Trägheit (beruhigt Zittern und Drehen)', 0, 2, 0.01, 0.2, ' s', 2),
     N_('pSize', 'Größe', 0.5, 80, 0.5, 1.9, 3.1, ' px', 1),
@@ -1417,7 +1418,7 @@ const GROUPS = [
   ], 'mEl', false],
   ['Dauerpartikel 2 · Form & Größe', false, [
     S_('elLook', 'Darstellung', [['drop', 'Tropfen (fließen ineinander)'], ['dot', 'Punkte'], ['glow', 'Leuchtpunkte (addieren sich)'], ['ring', 'Blasen (Ringe)'],
-      ...[['0', 'Punkt (weich)'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
+      ...[['0', 'Punkt'], ['3', 'Kugel (glänzend)'], ['1', 'Rauch (sehr weich)'], ['4', 'Glühen (Kern und Hof)'], ['2', 'Glitzer (Kreuz)'],
       ['7', 'Funke (sechs Strahlen)'], ['5', 'Ring'], ['15', 'Blase'], ['6', 'Stern'], ['8', 'Herz'], ['14', 'Blüte'], ['13', 'Tropfen (Spitze nach hinten)'],
       ['9', 'Raute'], ['10', 'Quadrat'], ['11', 'Dreieck'], ['12', 'Sechseck']].map(([v, n]) => ['s' + v, 'Form: ' + n])], 'drop'),
     S_('elRot', 'Ausrichtung der Form', [['rnd', 'Zufällig je Element'], ['up', 'Aufrecht'], ['dir', 'In Bewegungsrichtung']], 'rnd'),
@@ -3080,7 +3081,7 @@ const RELEVANT = {
   flowVecN: p => p.flowVec !== 'off', flowVecK: p => p.flowVec !== 'off', flowVecCol: p => p.flowVec !== 'off',
   flowSilDur: p => p.flowMethod === '2' || p.flowMethod === '3', flowSilThr: p => p.flowMethod === '2' || p.flowMethod === '3',
   flowIters: p => p.flowMethod === '0' || p.flowMethod === '3', flowWin: p => p.flowMethod === '0' || p.flowMethod === '3',
-  elRot: p => /^s/.test(p.elLook), elPulse: p => p.elSizeBy === 'pulse', elSizeSpace: p => p.elSizeBy === 'rnd' && p.elRep > 0 && p.elSize.hi > p.elSize.lo, pRot: p => !['0', '1', '4', '3'].includes(p.pStyle),
+  pSharp: p => p.pStyle === '0', elRot: p => /^s/.test(p.elLook), elPulse: p => p.elSizeBy === 'pulse', elSizeSpace: p => p.elSizeBy === 'rnd' && p.elRep > 0 && p.elSize.hi > p.elSize.lo, pRot: p => !['0', '1', '4', '3'].includes(p.pStyle),
   pRotLag: p => (p.pRot === 'dir' && !['0', '1', '4', '3'].includes(p.pStyle)) || p.pSpdStretch > 0,
   elImg: p => p.elCol === 'camtint', elGradSrc: p => EL_GRADM.includes(p.elCol), elGrad: p => EL_GRADM.includes(p.elCol) && p.elGradSrc === '1',
   inkCol: p => p.inkColBy === 'one' || (p.inkColBy === 'src' && INK_K.indexOf(p.inkIn) > 0 && p.inkIn !== 'part' && p.inkIn !== 'none'), inkColBy: p => p.inkIn !== 'none',
@@ -6581,6 +6582,15 @@ float sdHex(vec2 p, float r){ const vec3 k = vec3(-0.866025404, 0.5, 0.577350269
   p -= vec2(clamp(p.x, -k.z*r, k.z*r), r); return length(p)*sign(p.y); }
 float sdEgg(vec2 p, float r1, float r2, float h){ p.x = abs(p.x); float b = (r1 - r2)/h, a = sqrt(1. - b*b), k = dot(p, vec2(-b, a));
   if(k < 0.) return length(p) - r1; if(k > a*h) return length(p - vec2(0., h)) - r2; return dot(p, vec2(a, b)) - r1; }
+uniform float uSharpD;             // Schärfe des Punkts: 0 = Mitte des Reglers, −0,5 = ganz weich, +0,5 = harte Kante
+// Punkt: die Größe (halbe Helligkeit bei r = 0,325) bleibt beim Schärfen gleich, nur der Übergang wird schmaler – nie schmaler als ein Bildpunkt (sonst Treppen)
+float dotA(vec2 q, float d){
+  if(uSharpD < 0.){ float px = 1./max(max(length(dFdx(q)), length(dFdy(q))), 1e-4);                      // Durchmesser in Bildpunkten
+    float k = -2.*uSharpD*clamp((px - 3.)/9., 0., 1.); return pow(smoothstep(0.5, 0.15*(1. - k), d), 1. + k); }
+  vec2 n = d > 1e-4 ? q/d : vec2(1., 0.); float fw = length(vec2(dot(dFdx(q), n), dot(dFdy(q), n)));
+  float w = min(0.175, max(0.175*(1. - 2.*uSharpD), 0.6*fw));
+  return smoothstep(0.325 + w, 0.325 - w, d);
+}
 vec3 shapeA(vec2 q, int st){
   float d = length(q);
   if(st==1){ float a = 1. - clamp(d*2., 0., 1.); return vec3(a*a, 1., 0.); }                                  // Rauch
@@ -6604,7 +6614,7 @@ vec3 shapeA(vec2 q, int st){
   else if(st==12) sd = sdHex(q, 0.42);                                           // Sechseck
   else if(st==13) sd = sdEgg(vec2(q.y, 0.15 - q.x), 0.27, 0.02, 0.55);          // Tropfen: Spitze nach hinten
   else if(st==14){ float an = atan(q.y, q.x); sd = (d - (0.3 + 0.15*cos(5.*an)))*0.75; res.y = 0.7 + 0.3*smoothstep(0.03, 0.18, d); }   // Blüte
-  else { return vec3(smoothstep(0.5, 0.15, d), 1., 0.); }                         // Punkt (weich)
+  else return vec3(dotA(q, d), 1., 0.);                                           // Punkt (Schärfe einstellbar)
   float fw = max(fwidth(sd), 1e-4);
   res.x = clamp(0.5 - sd/fw, 0., 1.);                                            // Kante über eine Pixelbreite geglättet
   return res;
@@ -11488,7 +11498,7 @@ function step(now) {
       tex('uPrev', trail ? trail.state.write : PT.state.write);   // nach dem Tausch liegt dort der vorherige Zustand
       f1('uFrameDt', dt); f1('uSpdRef', params.pSpdRef); f1('uSpdSize', params.pSpdSize); f1('uSpdBright', params.pSpdBright); f1('uSpdStretch', params.pSpdStretch);
       { const ho = !trail && PT.headOn && PT.head; i1('uHeadOn', ho ? 1 : 0); tex('uHead', ho ? PT.head.read : PT.state.read); }
-      i1('uN', trail ? trail.n : PT.n); i1('uColMode', params.pColMode | 0); i1('uStyle', drop ? 98 : params.pStyle | 0); i1('uRotMode', ['up', 'dir', 'rnd', 'spin'].indexOf(params.pRot));
+      i1('uN', trail ? trail.n : PT.n); i1('uColMode', params.pColMode | 0); i1('uStyle', drop ? 98 : params.pStyle | 0); f1('uSharpD', params.pSharp - 0.5); i1('uRotMode', ['up', 'dir', 'rnd', 'spin'].indexOf(params.pRot));
       {   // Lage im Raum und Glitzern
         const p = params, ht = R.pHtCur, gl0 = drop || trail || hist || colPass ? 0 : p.pGlint, surf = !!ht && !drop && !trail;
         const sun = p.pGlSun, sz = Math.sqrt(Math.max(0.05, 1 - sun.x * sun.x - sun.y * sun.y)), src = ['rnd', 'speed', 'dir', 'pres', 'heat', 'curl', 'bright', 'ink'].indexOf(p.pGlSrc);
