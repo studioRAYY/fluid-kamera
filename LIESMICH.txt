@@ -121,8 +121,28 @@ Wenn es nicht startet
 5. Python neu einrichten: den versteckten Ordner .venv löschen (Finder: Cmd+Shift+Punkt zeigt ihn)
    und --setup-only erneut ausführen.
 
-Neu in dieser Version
----------------------
+Neu in dieser Version (v85)
+---------------------------
+- Jeder Partikel-Wert ist fest oder abhängig: Knopf ∿ neben dem Regler. Darin: die Kurve über die Lebenszeit (= vom
+  Alter abhängig) und „+ Abhängigkeit von …“: Quelle → Kurve → Bereich, je Partikel ausgewertet.
+  Quellen je Partikel: Alter, Tempo, Stoß, Zufall, eigene Temperatur, Gedränge (Nachbarn).
+  Quellen am Ort: Strömung, Scherung, Wirbel, Druck, Wärme, Feuer, Tinte, Kamera, Person, Nähe zur Person, Tiefe,
+  Höhe der Oberfläche, Lage im Bild. Global: Klang, Zeit, Makros, MIDI – mit „Versatz je Partikel“ als Welle durchs Bild.
+  Gedächtnis: „Nachlauf“ (folgt träge, glüht nach) oder „Auslöser“ (blitzt bei einer Schwelle auf, klingt ab, Erholung).
+  Neue Ziele: Glitzern, Neigung, Leuchthof, Gewicht, Abstoßen, Zusammenhalt, Altern, Sterben, Wärme abgeben, Fluid schieben.
+  Der Unterreiter „Abhängigkeiten“ zeigt alle auf einen Blick (höchstens 8 je System).
+- Neue Verhalten (Partikel → Bewegung): Schwarm (eigenes Tempo, Ausrichten), Schleimpilz (Partikel folgen ihrer
+  gemeinsamen Spur, Adernetze; Person lockt oder vertreibt), „Wirkt zurück aufs Fluid“: Schiebt Fluid, Heizt Luft, Färbt Tinte.
+- Berechnungen korrigiert: Unruhe wirkt jetzt über das Gewicht (schwere Partikel zittern weniger), dazu „Torkeln“ (weiche
+  Unruhe statt Zittern). Partikel-Temperatur kann „wie Glut“ abkühlen (erst schnell, dann langes Nachglühen). Der Skalierer
+  „Licht“ wirkt wieder auf die Deckkraft. Die Quelle „Temperatur des Partikels“ funktioniert auch ohne die Wärme-Regler.
+  „Tempo des Partikels“ ohne Ausreißer am Bildrand. Bleibende Partikel bieten „Alter“ nicht mehr an.
+- Neue Presets „v85 · …“: Meeresleuchten, Schleimpilz-Netz, Fischschwarm, Glimmer im Wasser, Glut-Funken, Thermisches
+  Zittern, Lavalampe, Blasen, Klangwelle (braucht Mikrofon), Sand im Wasser, Pigmente. Die gleichen gibt es als
+  Vorlagen für ein einzelnes Partikelsystem.
+
+Davor
+-----
 - Dauerpartikel und Partikel sind eins: Jedes Partikelsystem kann jetzt „bleiben“ (Entstehung → „Partikel …“): feste
   Anzahl, übers Bild verteilt, keine Lebenszeit. Dazu (für alle Partikel):
   Bewegung → „Kräfte untereinander und Platz“: Abstoßen, Zusammenhalt (mit Zerreißen), zurück an den eigenen Platz, Ruhe.
