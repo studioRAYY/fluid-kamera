@@ -121,8 +121,27 @@ Wenn es nicht startet
 5. Python neu einrichten: den versteckten Ordner .venv löschen (Finder: Cmd+Shift+Punkt zeigt ihn)
    und --setup-only erneut ausführen.
 
-Neu in dieser Version (v86)
+Neu in dieser Version (v87)
 ---------------------------
+- Steuern lassen (∿) ist jetzt einfach: Klick auf ∿ neben einem Regler -> „hängt ab von …“ wählen. Dann zwei Punkte
+  ziehen: blau = Wert bei wenig (kalt, leise, langsam), orange = Wert bei viel (heiß, laut, schnell). Dazu „folgt träge“.
+  Kurve, Auslöser, Versatz usw. stehen unter „Mehr …“. Geht jetzt an fast allen Reglern, nicht nur bei Partikeln.
+  Was gerade gesteuert wird, steht oben in der Leiste „∿ gesteuert“ (Klick springt hin), unter dem Regler im Klartext
+  und als oranges Band am Regler.
+- Presets je Bereich: oben in Kamera, Optical Flow, Fluid, Feuer, Tinte und Partikel. Ändert nur diesen Bereich.
+  ‹ › blättert, ↶ macht rückgängig, ＋ speichert die eigene Einstellung (steht mit in „Meine Presets.json“).
+- Tinte ist eine Seite: Woher sie kommt, Farbe, Tonwerte, Relief, Farbharmonie untereinander.
+  Neu „Was erzeugt Tinte?“: Kamera, Maske, Umriss, Tiefe, überall gleichmäßig, wolkig, Bewegung, Partikel, Strömung,
+  Wärme, Feuer oder nichts. Dazu die Farbe der neuen Tinte.
+- Tonwerte als Histogramm mit Raster: Schwarz, Mitte (Gamma) und Weiß ziehen (Tinte, Tinten-Eingang, Kamera).
+- Abgeschaltete Module rechnen nirgends mehr mit: Wärme, Druck, Druckwellen, Tinte und Magnetfeld werden auf 0 gesetzt.
+  Braucht eine Einstellung ein abgeschaltetes Modul, steht ein Hinweis daneben.
+- Partikel-Glow: „Glow ab Helligkeit“ mit „Übergang“.
+- Zeit-Raum (3D) und 3D-Kamera sind weg. Partikel „mit Tiefe (3D)“ haben zusätzlich z; die Kamera steht fest von vorn,
+  bei Tiefe 0 liegt alles genau wie in 2D.
+
+Neu in v86
+----------
 - „Aus anderem Preset übernehmen …“ gibt es jetzt nur noch an einer Stelle: im Reiter Presets. Ein Dialog: links das
   Preset (mit Suche), rechts ankreuzen, welche Bereiche (Kamera, Optical Flow, Fluid, Partikel …) übernommen werden –
   mit Anzeige, wie viele Einstellungen anders sind. Bei mehreren Partikelsystemen: alle Systeme des Presets oder nur

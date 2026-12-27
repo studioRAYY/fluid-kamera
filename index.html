@@ -78,12 +78,48 @@
   button.primary { background: #1f4f80; border-color: #2f6fae; color: #fff; }
   button.primary:hover { background: #276099; }
   button.sign { padding: 0; width: 22px; line-height: 18px; font-weight: 700; }
-  button.depbtn { padding: 0; width: 22px; line-height: 18px; margin-left: 3px; color: var(--muted); }
-  button.depbtn.on { background: #173a33; border-color: #3fbf9a; color: #bff5e3; }
-  button.depbtn.open { outline: 1px solid #3fbf9a; }
-  .deppanel { grid-column: 1 / -1; display: grid; gap: 8px; margin: -2px 0 6px; padding: 8px 10px; border: 1px solid #24443c; border-left: 3px solid #3fbf9a; border-radius: 8px; background: #0e1614; }
-  .deppanel .dph { font-size: 11px; color: #9fd8c6; letter-spacing: .02em; }
+  button.depbtn { padding: 0; width: 15px; line-height: 18px; margin-left: 1px; background: none; border: none; color: var(--dim); opacity: .35; font-size: 14px; flex: none; }
+  button.depbtn:hover { opacity: 1; background: none; color: #ffb347; }
+  button.depbtn.on { opacity: 1; color: #ffb347; font-weight: 700; }
+  button.depbtn.open { opacity: 1; color: #fff; }
+  .deppanel { grid-column: 1 / -1; display: grid; gap: 10px; margin: -2px 0 6px; padding: 10px; border: 1px solid #4a3a20; border-left: 3px solid #ffb347; border-radius: 8px; background: #15120c; }
+  .deppanel .dph { font-size: 12.5px; color: #ffd9a0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .deppanel .dph button { padding: 0 8px; }
   .deppanel .dpadd { display: flex; flex-wrap: wrap; gap: 6px; }
+  .modinfo { grid-column: 1 / -1; font-size: 11px; line-height: 1.3; color: #ffb347; margin-top: 2px; cursor: pointer; }
+  .needNote { font-size: 11.5px; color: #ffb347; margin-top: 4px; display: flex; gap: 8px; align-items: center; }
+  .needNote button { padding: 1px 8px; font-size: 11.5px; }
+  .modinfo.off { color: var(--dim); text-decoration: line-through; }
+  .modband { position: absolute; height: 4px; border-radius: 2px; background: #ffb347; opacity: .75; pointer-events: none; }
+  .row.ctrld input[type=range] { opacity: .45; }
+  .sb { display: grid; gap: 8px; }
+  .sb + .sb { border-top: 1px dashed #4a3a20; padding-top: 10px; }
+  .sb.off { opacity: .55; }
+  .sb .sl { display: grid; grid-template-columns: 88px 1fr auto; gap: 8px; align-items: center; font-size: 12px; color: var(--dim); }
+  .sb .sl select { margin: 0; min-width: 0; color: var(--text); }
+  .sb .sl input[type=range] { margin: 0; --fill: #ffb347; }
+  .sb .sl output { color: var(--text); font-variant-numeric: tabular-nums; min-width: 58px; text-align: right; }
+  .sb .sl input[type=number] { width: 74px; background: #0d1016; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; box-sizing: border-box; }
+  .sb canvas.way { width: 100%; height: 62px; display: block; border-radius: 6px; border: 1px solid var(--line); background: #0d1016; cursor: ew-resize; touch-action: none; }
+  .sb .ends { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+  .sb .ends label { display: flex; align-items: center; gap: 5px; color: #8fc4ff; min-width: 0; }
+  .sb .ends label:last-child { color: #ffb347; }
+  .sb .ends input { width: 66px; background: #0d1016; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; box-sizing: border-box; text-align: right; }
+  .sb .sf { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+  .sb .sf button { padding: 2px 8px; font-size: 12px; }
+  .sb .sf .hint { color: var(--dim); font-size: 11.5px; }
+  .sb .mg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #0f1218; }
+  .sb .mg .ml { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dim); min-width: 0; }
+  .sb .mg .ml select, .sb .mg .ml input { width: 100%; box-sizing: border-box; min-width: 0; }
+  .sb .mg input[type=number] { background: #0d1016; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; }
+  .sb .mg .mcurve { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+  .sb .mg canvas { width: 100%; height: 150px; border-radius: 6px; border: 1px solid var(--line); touch-action: none; cursor: crosshair; }
+  .sb .mg .inrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+  #modBar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 5px 0 1px; font-size: 11.5px; color: var(--dim); max-height: 74px; overflow-y: auto; }
+  #modBar:empty { display: none; }
+  #modBar button { padding: 1px 8px; font-size: 11.5px; border-radius: 10px; border: 1px solid #5a4520; background: #1d170c; color: #ffd9a0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #modBar button:hover { border-color: #ffb347; color: #fff; }
+  #modBar button b { color: #fff; font-weight: 600; }
   .deppanel > .row { margin: 0; }
   button.sign.on { background: #4a2f78; border-color: var(--crazy); color: #fff; }
   button.sign.bip.on { background: #1f3a5c; border-color: var(--accent); color: #fff; }
@@ -197,13 +233,19 @@
   .row.pv button { padding: 3px 8px; }
   .row.pv button.on { background: #1f4f80; border-color: #2f6fae; color: #fff; }
   canvas.fhist { height: 96px; }
+  canvas.lv { width: 100%; aspect-ratio: 16 / 9; display: block; border: 1px solid var(--line); border-radius: 6px; background: #0a0d12; cursor: grab; touch-action: none; margin-top: 4px; }
+  .lvNum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 7px; margin-top: 5px; font-size: 12px; color: var(--dim); }
+  .lvNum label { display: inline-flex !important; align-items: center; gap: 4px; color: var(--dim) !important; }
+  .lvNum input { width: 44px; background: #0d1016; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; text-align: right; box-sizing: border-box; }
+  .lvNum button { padding: 2px 8px; font-size: 12px; }
+  .lvNum .inf { flex-basis: 100%; font-size: 11px; min-height: 14px; }
+  .lvHide { display: none !important; }
   .fhInfo { font-size: 11px; color: var(--dim); margin-top: 3px; min-height: 14px; }
   canvas.hist { cursor: ew-resize; touch-action: none; width: 100%; height: 80px; display: block; border-radius: 4px; border: 1px solid var(--line); background: #000; }
   .palette { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin: 2px 0 4px; }
   .palette .sw { width: 30px; height: 22px; border-radius: 4px; border: 1px solid var(--line); }
   .palette .sw.dark { width: 18px; }
   .palette .swg { flex: 1; min-width: 80px; height: 22px; border-radius: 4px; border: 1px solid var(--line); }
-  .row.modded > label .name::after { content: ' ∿'; color: #ffb347; }
   .modmark { position: absolute; width: 4px; height: 14px; border-radius: 2px; background: #ffb347; pointer-events: none; box-shadow: 0 0 4px #ffb347aa; }
   .row { position: relative; }
   .modtop { display: flex; gap: 8px; margin-bottom: 4px; }
@@ -216,10 +258,13 @@
   .modbox .mm i { display: block; height: 100%; width: 0; background: #ffb347; }
   .modbox .mm b { position: absolute; top: 0; height: 100%; left: 0; width: 0; background: #ffb34766; }
   .modbox .inrow { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; }
-  .flowPre { grid-column: 1 / -1; display: grid; gap: 6px; margin: 2px 0 10px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #0f1218; }
-  .flowPre .fpLab { font-size: 12px; color: var(--muted, #9aa6b8); }
-  .flowPre .fpRow { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
-  .flowPre select, .flowPre input { min-width: 0; box-sizing: border-box; background: #0d1016; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; }
+  .areaBar { margin: 10px 0 4px; padding: 8px 10px; border: 1px solid #2c4a68; border-radius: 10px; background: #111a24; display: grid; gap: 7px; }
+  .areaBar .abT { font-size: 12px; color: #a9cdf2; }
+  .areaBar .abR { display: flex; gap: 5px; align-items: center; }
+  .areaBar .abR select, .areaBar .abR input { flex: 1; min-width: 0; margin: 0; }
+  .areaBar .abR button { padding: 4px 9px; flex: none; }
+  .areaBar .abR button:disabled { opacity: .35; cursor: default; }
+  .areaBar .abR button.arm { background: #6b1f1f; border-color: #a33; color: #fff; }
   .modbox .mh button { padding: 2px 8px; }
   .modbox .mg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 4px 10px 10px; }
   .modbox .ml { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dim); }
@@ -338,6 +383,7 @@
     <div id="curPreset"></div>
     <p id="status">Starte …</p>
     <nav id="tabs"></nav>
+    <div id="modBar"></div>
   </div>
 
   <div class="btns" style="display:none">
@@ -425,6 +471,7 @@ const Q_ = (id, label, def) => ({ id, label, type: 'quad', def });
 const U_ = (id, label, def) => ({ id, label, type: 'surf', def });        // mehrere Flächen (je vier Ecken) im Raumfoto
 const Z_ = (id, label) => ({ id, label, type: 'palette' });
 const H_ = (id, label) => ({ id, label, type: 'hist' });
+const LV_ = (id, label, lv) => ({ id, label, type: 'levels', lv });     // Histogramm mit Raster und Griffen: Schwarz, Mitte, Weiß
 const FH_ = (id, label) => ({ id, label, type: 'flowhist' });
 const L_ = label => ({ id: '_l' + label, label, type: 'heading' });
 // Ausgabe ansehen: nebenher (Bild im Bild) oder ganz; v() liefert die Ansicht
@@ -435,6 +482,12 @@ const N_ = (id, label, min, max, step, lo, hi, unit = '', digits = 2) => ({ id, 
 const scaleName = L => (L < 1 ? Math.round(L * 100) + ' cm' : (L < 10 ? L.toFixed(1).replace('.0', '') : Math.round(L)) + ' m') + ' – ' +
   (L < 0.1 ? 'Reagenzglas' : L < 0.4 ? 'Wasserglas' : L < 2.5 ? 'Aquarium' : L < 15 ? 'Becken' : L < 80 ? 'See' : 'Ozean');
 const INPUTS = [['def', 'wie bei der Kamera eingestellt'], ['0', 'Kamerabild komplett'], ['1', 'Maske × Kamerabild'], ['2', 'Nur die Maske'], ['3', 'Tiefenbild (nah = hell)'], ['4', 'Tiefenbild × Maske'], ['5', 'Kamerabild × Maske × Tiefe']];
+// Was Tinte erzeugt: Kamera/Maske/Tiefe (Eingang wie überall) oder etwas ganz ohne Kamera
+const INK_SRC = [['def', 'Kamera: wie bei der Kamera eingestellt'], ['0', 'Kamera: ganzes Bild'], ['1', 'Kamera: nur die Person (Maske × Bild)'], ['5', 'Kamera × Maske × Tiefe'],
+  ['2', 'Maske: Fläche der Person'], ['edge', 'Maske: nur der Umriss der Person'], ['3', 'Tiefe (nah = viel)'], ['4', 'Tiefe, nur auf der Person'],
+  ['flat', 'Überall gleichmäßig (ohne Kamera)'], ['cloud', 'Überall, wolkig und wandernd (ohne Kamera)'], ['motion', 'Bewegung (Optical Flow)'], ['part', 'Partikel (wo welche sind, in ihrer Farbe)'],
+  ['speed', 'Strömung des Fluids (wo es schnell fließt)'], ['heat', 'Wärme'], ['fire', 'Feuer'], ['none', 'Nichts (nur Tropfen und „Partikel färben Tinte“)']];
+const INK_K = ['', 'flat', 'cloud', 'motion', 'part', 'edge', 'speed', 'heat', 'fire', 'none'];
 // Mischarten der Ebenen (Werte = Code im Shader). „Nur in ruhigen Bereichen“ gibt es nur für das Kamerabild.
 const BLENDS = [['0', 'Normal (deckend)'], ['1', 'Addieren (Licht)'], ['2', 'Aufhellen (Screen)'], ['3', 'Multiplizieren'], ['6', 'Ineinanderkopieren (Overlay)'],
   ['7', 'Weiches Licht'], ['8', 'Nur Helleres (Maximum)'], ['9', 'Nur Dunkleres (Minimum)'], ['4', 'Differenz'], ['11', 'Subtrahieren (zieht Licht ab)'], ['10', 'Schatten (dunkelt ab)']];
@@ -447,7 +500,6 @@ const MIX = [
   { n: 'Zeitversatz', on: 'mDelay', amt: 'dlAmt', bl: 'dlBlend', tex: () => R.dl },
 
   { n: 'Feuer', on: 'mFire', amt: 'fireAmt', bl: 'fireBlend', tex: () => R.fireL },
-  { n: 'Zeit-Raum', on: 'mTime', amt: 'tAmt', bl: 'tBlend', tex: () => R.t3d },
   { n: 'Belichtung', on: 'mExpo', amt: 'expoAmt', bl: null, tex: () => R.expo && R.expo.read },
   { n: 'Echo', on: 'mEcho', amt: 'echoAmt', bl: 'echoLBlend', tex: () => R.echo && R.echo.read },
   { n: 'Partikel', on: 'mPart', amt: 'partAmt', bl: 'partBlend', tex: () => R.pc },
@@ -673,7 +725,7 @@ const GROUPS = [
     R_('mac3', 'Makro 3', 0, 1, 0.001, 0, '', 3), R_('mac4', 'Makro 4', 0, 1, 0.001, 0, '', 3),
     B_('bMacReset', '↺ Nur die Makros auf 0', () => { scReset(false, true); }),
   ]],
-  ['Modulationen (Quelle → Kurve → Regler) & MIDI', false, [
+  ['Modulationen & MIDI (was steuert was)', false, [
     M_('mods'),
   ]],
   '§Eingang',
@@ -691,6 +743,7 @@ const GROUPS = [
     V_('pvDepth', 'Tiefenbild zum Einstellen ansehen', () => 5),
     S_('rsDbgView', 'Tiefenbild zeigt', [['res', 'Ergebnis – nach Löcher füllen, Kante, Radius, Glättung, Dynamik'], ['raw', 'Rohdaten der Kamera (Löcher dunkelrot)']], 'res'),
     L_('Bild anpassen (gilt für alles, was das Kamerabild nutzt, auch den Optical Flow)'),
+    LV_('camLv', 'Tonwerte: Schwarz, Mitte und Weiß ziehen', { span: 'camLevels', g: 'camGamma', inv: true, src: 'cam', post: ['camContrast', 'camBright'] }),
     N_('camLevels', 'Tonwerte (Schwarzpunkt – Weißpunkt)', 0, 1, 0.005, 0, 1, '', 3),
     R_('camGamma', 'Mitten (Gamma)', 0.2, 5, 0.01, 1),
     R_('camBright', 'Helligkeit', -1, 1, 0.01, 0),
@@ -953,7 +1006,7 @@ const GROUPS = [
     R_('fireBuoy', 'Auftrieb (Richtung „oben“ wie bei Wärme)', 0, 6, 0.01, 1.6, '', 2, true),
     R_('fireTurb', 'Flackern der Strömung', 0, 4, 0.01, 1, '', 2, true),
     R_('fireTScale', 'Flackern: Größe der Wirbel', 0.01, 0.5, 0.005, 0.08, ' Bildh.', 3),
-    R_('fireWarm', 'Feuer gibt Wärme ab (für Karte „Wärme“, Partikel, Magnet, Modulation …)', 0, 3, 0.01, 1),
+    R_('fireWarm', 'Feuer gibt Wärme ab (braucht die Karte „Wärme“; Partikel spüren das Feuer auch direkt)', 0, 3, 0.01, 1),
     L_('Funken (eigene, unabhängig von den Partikeln)'),
     R_('spkAmt', 'Funken: Menge (0 = aus)', 0, 6, 0.01, 1, '', 2, true),
     S_('spkSrc', 'Funken entstehen, wo …', [['0', 'es heiß brennt'], ['1', 'der Rand der Flammen ist'], ['2', 'Brennstoff verbrennt'], ['3', 'Bewegung ist (Optical Flow)'],
@@ -1045,7 +1098,15 @@ const GROUPS = [
     B_('bHarmAll', 'Alle Ebenen auf die Harmonie stellen', () => harmonizeAll()),
   ]],
   ['Tinte (Fluid-Bild)', true, [
-    S_('inkIn', 'Eingang', INPUTS, 'def'),
+    L_('Woher die Tinte kommt'),
+    S_('inkIn', 'Was erzeugt Tinte?', INK_SRC, 'def'),
+    S_('inkColBy', 'Farbe der neuen Tinte', [['src', 'Wie die Quelle (Kamerabild, Partikel …)'], ['one', 'Eine Farbe'], ['cam', 'Farben des Kamerabilds an der Stelle'], ['dir', 'Nach Richtung der Strömung (Farbkreis)']], 'src'),
+    K_('inkCol', 'Tinten-Farbe', '#ffffff'),
+    R_('inkGain', 'Empfindlichkeit der Quelle', 0.05, 20, 0.01, 1, '×'),
+    R_('inkCloudS', 'Größe der Wolken', 0.02, 1, 0.005, 0.25, ' Bildh.', 3),
+    R_('inkCloudV', 'Wolken wandern', 0, 3, 0.01, 0.3),
+    LV_('inkInLv', 'Welche Helligkeiten werden Tinte? Schwarz, Mitte und Weiß ziehen', { b: 'inMin', w: 'inMax', g: 'inGamma', src: 'ink' }),
+    L_('Wie viel und wie lange'),
     R_('inject', 'Nachfüttern', 0, 8, 0.05, 1.2, ' /s'),
     R_('add', 'Tinte addieren', 0, 6, 0.05, 0, ' /s'),
     S_('addMode', 'Addieren: wie', [['norm', 'Helligkeit bleibt – Verblassen ändert nur die Länge der Spuren'], ['raw', 'Summe (wie früher) – Verblassen bremst auch die Helligkeit']], 'norm'),
@@ -1091,6 +1152,7 @@ const GROUPS = [
     R_('grad3Gain', '3. Richtung: Empfindlichkeit', 0.1, 10, 0.01, 1, '×'),
   ], 'mGrad', false],
   ['Tonwerte & Farbe', false, [
+    LV_('toneLv', 'Tonwerte der Tinte: Schwarz, Mitte und Weiß ziehen', { tone: true, g: 'showGamma', src: 'dye' }),
     R_('showScale', 'Verstärkung', 0, 10, 0.01, 1),
     R_('showOffset', 'Schwarzwert', 0, 1, 0.005, 0, '', 3),
     R_('showGamma', 'Gamma', 0.2, 5, 0.01, 1),
@@ -1126,7 +1188,7 @@ const GROUPS = [
     S_('pSrc', 'Entstehen bei', [['0', 'Helligkeit'], ['1', 'Bewegung (je schneller, desto mehr)'], ['2', 'Helligkeit und Bewegung'],
       ['3', 'Umriss der Person (ohne Maske: Kanten im Bild)'], ['4', 'Ganze Person (ohne Maske: helle Stellen)'],
       ['5', 'Bewegung des Fluids (je schneller die Strömung, desto mehr)'], ['6', 'Wirbel im Fluid'], ['7', 'Tinte (wo Tinte ist)'], ['8', 'Rand der Tinte (Kanten, Schlieren)'],
-      ['9', 'Wärme (Karte „Wärme“ oder Feuer)'], ['10', 'Überdruck (wo das Fluid gestaut wird)'], ['11', 'Unterdruck (wo das Fluid auseinanderläuft)'],
+      ['9', 'Wärme (Karte „Wärme“)'], ['10', 'Überdruck (wo das Fluid gestaut wird)'], ['11', 'Unterdruck (wo das Fluid auseinanderläuft)'],
       ['12', 'Überall gleichmäßig'], ['13', 'Punktquelle (Fontäne an einem Ort)'], ['14', 'Linie (waagerecht, z. B. vom Boden)'], ['15', 'Bildrand ringsum'],
       ['16', 'Ton: im Takt der Musik (Mikrofon, Band wie bei „Tropfen & Klang“)'], ['17', 'Klang-Grafik (aus Balken und Wellen – Karte „Klang-Grafik“)'],
       ['18', 'Feuer: wo es heiß brennt – Funken (braucht die Karte „Feuer“)']], '1'),
@@ -1167,6 +1229,8 @@ const GROUPS = [
     L_('Glow'),
     R_('pGlow', 'Glow', 0, 4, 0.01, 0),
     R_('pGlowSize', 'Glow-Radius', 0.5, 6, 0.1, 2, '', 1),
+    R_('pGlowThr', 'Glow ab Helligkeit', 0, 2, 0.01, 0),
+    R_('pGlowSoft', 'Glow: Übergang', 0, 2, 0.01, 0.3),
   ], null, false, 'mPart'],
   ['Partikel 3 · Spuren', false, [
     R_('pTrail', 'Spuren (Länge)', 0, 6, 0.05, 0, ' s'),
@@ -1191,8 +1255,8 @@ const GROUPS = [
     R_('pOrbit', 'Um die Person kreisen', 0, 2, 0.01, 0, '', 2, true),
     R_('pAttR', 'Reichweite Sog / Kreisen', 0.01, 0.4, 0.005, 0.1, ' Bildhöhe', 3),
     N_('pDrift', 'Flug-Tempo (− = rückwärts)', -2, 2, 0.005, 0, 0, '', 3),
-    C_('pSpace', 'Partikel im Raum: Zeit wird Tiefe (Blick über die 3D-Kamera)', false),
-    N_('pSpaceSpd', 'Tempo nach hinten (− = nach vorn)', -2, 2, 0.01, 0.25, 0.45, ' Bildh./s'),
+    C_('pSpace', 'Mit Tiefe (3D): Partikel haben zusätzlich eine z-Koordinate', false),
+    N_('pSpaceSpd', 'Tempo in die Tiefe (− = nach vorn)', -2, 2, 0.01, 0.25, 0.45, ' Bildh./s'),
     R_('pFog', 'Nebel nach hinten', 0, 4, 0.01, 0.6),
     R_('pZSpread', 'Tiefenstreuung', 0, 2, 0.01, 0),
     D_('pDir', 'Richtung', { x: 0, y: 0, back: false },
@@ -1334,7 +1398,7 @@ const GROUPS = [
     R_('pTempBright', 'Helligkeit nach Wärme', 0, 1, 0.01, 0),
     R_('pTempGain', 'Leuchtkraft bei voller Wärme', 0, 8, 0.05, 2, '×'),
   ], null, false, 'mPart'],
-  ['Partikel 9 · Abhängigkeiten (Quelle → Kurve → Eigenschaft, je Partikel)', false, [
+  ['Partikel 9 · Abhängigkeiten (was steuert was)', false, [
     M_('pmods'),
   ], null, false, 'mPart'],
   '§Dauerpartikel (Elemente – leben immer)',
@@ -1466,40 +1530,6 @@ const GROUPS = [
     B_('bDlClear', 'Gemerkte Bilder löschen', () => { dlClear = true; }),
   ], 'mDelay', false],
   '§Zusammensetzen',
-  ['3D-Kamera (Blick in den Raum)', false, [
-    R_('tYaw', 'Blickwinkel seitlich', 0, 80, 0.5, 30, '°', 1, true),
-    R_('tPitch', 'Blickwinkel oben/unten', 0, 80, 0.5, 15, '°', 1, true),
-    R_('tSpin', 'Kreisen', 0, 60, 0.5, 0, ' °/s', 1, true),
-  ]],
-  ['Zeit-Raum (3D aus Schichten)', false, [
-    C_('tOnly', 'Nur den 3D-Raum zeigen (flaches Bild ausblenden)', true),
-    S_('tMode', 'Darstellung', [['0', 'Glasplatten (Schichten hintereinander)'], ['1', 'Zeitskulptur (massiver Körper, beleuchtet)'],
-      ['2', 'Leuchtendes Volumen (durchscheinend)']], '1'),
-    S_('tSrc', 'Was wird zur Schicht', [['fluid', 'Fluid-Bild'], ['part', 'Partikel (mit Glow)'], ['both', 'Fluid + Partikel'], ['cam', 'Kamera-Eingang (unten wählen)']], 'fluid'),
-    S_('tIn', 'Kamera-Eingang', INPUTS, '2'),
-    S_('tLayers', 'Anzahl Schichten', [['16', '16'], ['32', '32'], ['48', '48'], ['64', '64'], ['96', '96']], '48'),
-    S_('tRes', 'Auflösung der Schichten (Höhe)', [['180', '180'], ['270', '270'], ['360', '360'], ['540', '540']], '270'),
-    R_('tEvery', 'Zeit pro Schicht', 0.01, 1, 0.005, 0.05, ' s', 3),
-    R_('tDepth', 'Tiefe des Stapels', 0, 3, 0.01, 1, ' Bildhöhen'),
-    S_('tDir', 'Älteres liegt', [['-1', 'hinten (in der Wand)'], ['1', 'vorne (kommt auf dich zu)']], '-1'),
-    N_('tThrR', 'Schwelle: von – bis (weicher Übergang)', 0, 1, 0.005, 0.15, 0.23, '', 3),
-    R_('tDensity', 'Dichte / Deckkraft', 0, 4, 0.01, 1),
-    R_('tFade', 'Ältere Schichten verblassen', 0, 1, 0.01, 0.6),
-    S_('tColor', 'Farbe', [['0', 'Wie aufgenommen'], ['1', 'Verlauf nach Alter'], ['2', 'Aufgenommen × Verlauf nach Alter']], '0'),
-    S_('tPal', 'Verlauf', [['own', 'Eigener (unten einstellen)'], ...HARM_GRADS], 'own'),
-    G_('tGrad', 'Verlauf nach Alter (links neu, rechts alt)', gradOf('Neon')),
-    R_('tGradRep', 'Wiederholungen des Verlaufs', 1, 32, 1, 1, '×', 0),
-    C_('tGradMir', 'Wiederholungen hin und zurück (weich, ohne harte Kante)', false),
-    R_('tLightAz', 'Lichtrichtung', 0, 360, 1, 135, '°', 0),
-    R_('tLightEl', 'Lichthöhe', 0, 90, 1, 40, '°', 0),
-    R_('tLight', 'Licht', 0, 3, 0.01, 1),
-    R_('tSpec', 'Glanz', 0, 3, 0.01, 0.6),
-    R_('tAmb', 'Umgebungslicht', 0, 1, 0.01, 0.3),
-    R_('tAO', 'Schatten in Vertiefungen', 0, 2, 0.01, 0.8),
-    K_('tLightCol', 'Lichtfarbe', '#ffffff'),
-    S_('tQual', 'Rechen-Auflösung', [['0.5', 'Halb (schnell)'], ['0.75', 'Dreiviertel'], ['1', 'Voll']], '0.5'),
-    B_('bTimeClear', 'Schichten leeren', () => { timeClear = true; }),
-  ], 'mTime', false],
   ['Ebenen mischen', true, [
     C_('linMix', 'Licht linear mischen (Ebenen und Partikel überlagern sich wie echtes Licht – weicher, ohne harte Säume)', true),
     S_('bgSrc', 'Hintergrund', [['own', 'Eigene Farbe'], ['harm', 'Harmonie: dunkle Grundfarbe'], ['grad', 'Farbverlauf, der langsam organisch wandert']], 'own'),
@@ -1517,8 +1547,6 @@ const GROUPS = [
     R_('fluidAmt', 'Fluid: Anteil', 0, 2, 0.01, 1),
     S_('fluidBlend', 'Fluid: Mischart', BLENDS, '0'),
     R_('fluidClear', 'Fluid: Dunkles wird durchsichtig', 0, 1, 0.01, 0),
-    R_('tAmt', 'Zeit-Raum (3D): Anteil', 0, 2, 0.01, 1),
-    S_('tBlend', 'Zeit-Raum (3D): Mischart', BLENDS, '0'),
     R_('expoAmt', 'Langzeitbelichtung: Anteil', 0, 2, 0.01, 1),
     R_('echoAmt', 'Partikel-Echo: Anteil', 0, 2, 0.01, 1),
     S_('echoLBlend', 'Partikel-Echo: Mischart', BLENDS, '1'),
@@ -1612,7 +1640,7 @@ const GROUPS = [
       ['fast', 'Schnell – weniger Stufen'], ['min', 'Minimal – eine Stufe, sehr grob']], 'auto'),
     S_('advQ', 'Qualität beim Mittragen (Advektion, Kamera-Verzerrung)', [['auto', 'Automatisch – so viele Teilschritte wie die Strömung braucht'],
       ['high', 'Hoch – mehr Teilschritte, noch genauer'], ['fast', 'Schnell – weniger Teilschritte'], ['min', 'Minimal – ein Schritt (wie früher)']], 'auto'),
-    C_('bufHi', 'Zeitversatz und Zeit-Raum mit 16 Bit speichern (feinere Abstufung, doppelter Grafikspeicher)', true),
+    C_('bufHi', 'Zeitversatz mit 16 Bit speichern (feinere Abstufung, doppelter Grafikspeicher)', true),
     L_('Höchstens so viele Durchgänge (automatisch bis zu dieser Grenze)'),
     R_('advMaxB', 'Mittragen (Advektion): Teilschritte der Rückverfolgung höchstens', 1, 32, 1, 8, '×', 0),
     R_('advMaxF', 'Mittragen vorwärts (Verteilen): Durchgänge höchstens', 1, 12, 1, 4, '×', 0),
@@ -2156,13 +2184,12 @@ function rebuildGradTex() {           // beide Gradienten: Tinte und Partikel (e
   const pg2 = R2(params.pGrad2, 'pGrad2');
   if (ink && ink2) build2D(grad2DTex, gradSamples(ink), gradSamples(ink2));
   if (part && pg2) build2D(pGrad2DTex, gradSamples(part), gradSamples(pg2));
-  const tg = R2(params.tPal && params.tPal !== 'own' ? harmStops(params.tPal) : params.tGrad, 'tGrad');
   const elg = R2(params.elGradSrc && params.elGradSrc[0] === 'h' ? harmStops(params.elGradSrc) : params.elGrad, 'elGrad');
   const svg = R2(params.svGrad, 'svGrad'), fg = params.fireGrad;
-  for (const id of ['grad', 'grad2', 'pGrad', 'pGrad2', 'elGrad', 'tGrad', 'svGrad', 'fireGrad', 'bgGrad']) {      // Balken zeigen den fertigen Verlauf
+  for (const id of ['grad', 'grad2', 'pGrad', 'pGrad2', 'elGrad', 'svGrad', 'fireGrad', 'bgGrad']) {      // Balken zeigen den fertigen Verlauf
     const c = controls[id]; if (c && c.bar && params[id]) c.bar.style.background = gradCSS(R2(params[id], id));
   }
-  for (const [stops, t] of [[params.bgGrad, bgGradTex], [ink, gradTex], [part, pGradTex], [tg, typeof tGradTex === 'undefined' ? null : tGradTex], [elg, typeof elGradTex === 'undefined' ? null : elGradTex], [svg, typeof svGradTex === 'undefined' ? null : svGradTex],
+  for (const [stops, t] of [[params.bgGrad, bgGradTex], [ink, gradTex], [part, pGradTex], [elg, typeof elGradTex === 'undefined' ? null : elGradTex], [svg, typeof svGradTex === 'undefined' ? null : svGradTex],
     [fg, typeof fireGradTex === 'undefined' ? null : fireGradTex]]) {
     if (!stops || !t) continue;
     // 1024 Farben (fein genug für viele Wiederholungen), in OKLab gemischt, als 16-Bit-Gleitkomma (keine 8-Bit-Stufen)
@@ -2383,8 +2410,7 @@ function rangeMenu(c, x, y) {
     ['Wert eintippen …', () => editValue(c)],
     ['Standardwert', () => { setControl(c.id, c.def); onChange(c.id); }],
     ...(MOD_NO.has(c.id) || SETUP.has(c.id) ? [] : [
-    ['Modulieren … (Quelle → Kurve → dieser Regler)', () => modNew(c.id)],
-    ['Mit dem Klang verbinden (Bässe)', () => modNew(c.id, 'audio')],
+    ['∿ Steuern lassen durch … (Klang, Zeit, Wärme …)', () => depOpen(c.id)],
     ['MIDI lernen (danach Regler am Controller bewegen)', () => modNew(c.id, 'midi')]]),
     ...((params.mods || []).some(m => m.tgt === c.id) ? [['Verbindungen dieses Reglers entfernen', () => modRemoveFor(c.id)]] : []),
   ];
@@ -2406,7 +2432,7 @@ function spanMenu(c, x, y) {
     ['Werte eintippen …', () => editSpan(c)],
     ['Standardwert', () => { setControl(c.id, c.def); onChange(c.id); }],
     ...(MOD_NO.has(c.id) || SETUP.has(c.id) ? [] : [
-    ['Modulieren … (Quelle → Kurve → dieser Bereich)', () => modNew(c.id)],
+    ['∿ Steuern lassen durch … (Klang, Zeit, Wärme …)', () => depOpen(c.id)],
     ['MIDI lernen', () => modNew(c.id, 'midi')]]),
     ...((params.mods || []).some(m => m.tgt === c.id) ? [['Verbindungen dieses Reglers entfernen', () => modRemoveFor(c.id)]] : []),
   ];
@@ -2497,7 +2523,7 @@ function buildPad(c, row) {
 }
 
 // Verlauf über die Lebenszeit: Startwert, Endwert und Kurve (Gamma 1 = linear, > 1 = Änderung erst spät, < 1 = früh)
-const SHORT_LABEL = {"pvAuto": "Vorschau beim Öffnen", "bandLupe": "Stufen-Lupe (dunkel ×16)", "scSpace": "Raum (Größe)", "scEnergy": "Energie (Anstöße)", "scFlow": "Strömung (Mittragen)", "scVisc": "Zähigkeit", "scTurb": "Turbulenz", "scLight": "Licht", "scLife": "Dauer", "testTex": "Testbild: Struktur", "rsPreset": "Tiefe: Voreinstellung", "dropLvlSat": "Lautstärke färbt mit", "dropCamIn": "Tropfen als Kamerabild", "sndGap": "Abstand der Schläge", "sndSize": "Laut → größere Tropfen", "sndPush": "Laut → stärkerer Stoß", "flowSilThr": "Silhouette: Schwelle", "flowLevels": "Flow-Eingang: Tonwerte", "flowInG": "Flow-Eingang: Mitten", "flowNorm": "Helligkeit ausgleichen", "flowGate": "Feine Stufen nur sicher", "flowFill": "Lücken füllen", "flowFillOut": "Grobe Stufen nutzen", "flowHold": "Nachhalten", "flowHist": "Verteilung des Tempos", "flowVecN": "Pfeile: Anzahl", "forceMode": "Übertragung aufs Feld", "velCap": "Tempo-Grenze", "advSep": "Felder einzeln", "velAdvMode": "Art (Geschwindigkeit)", "viscLaw": "Zähigkeit nach Tempo", "heatLevels": "Heizen: Tonwerte", "motionLevels": "Bewegung: Schwelle", "fireLevels": "Form: Tonwerte", "fireMotLevels": "Bewegung: Schwelle", "fireSpark": "Zünden", "fireFuelFade": "Brennstoff verfliegt", "spkGain": "Funken: Empfindlichkeit", "spkVel": "Startrichtung aus", "spkVelK": "Start: Anteil Tempo", "spkNoiseS": "Start: Rauschgröße", "spkKick": "Start: Streuung", "spkEjCone": "Wurf: Fächer", "spkVar": "Unterschiede", "spkKeep": "Grundrichtung halten", "spkTail": "Spur: Nachleuchten", "fireK1": "Temperatur der Flamme", "fireStretch": "Zungen: Länge", "fireDetLife": "Zungen: erneuern alle", "fireShine": "Feuerschein", "magFlOrbit": "Fluid: umströmen", "magFlCurl": "Fluid: ablenken", "magPAttr": "Partikel: anziehen", "magPCurl": "Partikel: Bahnen krümmen", "magPMut": "Untereinander: anziehen", "magPCharge": "Umgekehrte Ladung", "magPDamp": "Reibung", "magPEnv": "Wirkung · Lebenszeit", "compCap": "Verdichten: Lichter weich", "inkSat": "Sättigung nach Dichte", "grad2Src": "2. Verlauf nach", "grad2Gain": "2. Richtung: Stärke", "grad3Gain": "3. Richtung: Stärke", "pSysBlend": "Mischen mit davor", "pSrcGain": "Empfindlichkeit", "pOpac": "Deckkraft je Partikel", "pMix": "Überlagerung untereinander", "pEnvA": "Helligkeit · Lebenszeit", "pSpdStretch": "Streckung nach Tempo", "pEnvSt": "Streckung · Lebenszeit", "pTrailBl": "Überlagerung der Spur", "pTrailHead": "Kopf der Spur", "pSpace": "Partikel im Raum", "pMass": "Gewicht (Trägheit)", "pPush": "Kamera schiebt an", "pStartV": "Startschwung", "pStartK": "Startschwung: Anteil", "pDragQ": "Luftwiderstand", "pEnvV": "Flug-Tempo · Lebenszeit", "pEnvF": "Fluid-Folgen · Lebenszeit", "pEnvAt": "Sog · Lebenszeit", "pEnvHold": "Startfarbe → Ortsfarbe · Lebenszeit", "pEnvH": "Farbton · Lebenszeit", "pEnvSat": "Sättigung · Lebenszeit", "pEnvS": "Größe · Lebenszeit", "pGrad2Src": "2. Verlauf nach", "pGrad2Gain": "2. Richtung: Stärke", "pGrad2": "2. Partikel-Gradient", "echoLineQ": "Linien: Zwischenpunkte", "pBrEnd": "Ast endet bei Teilung", "pBrProb": "Ast-Wahrscheinlichkeit", "pBrAngle": "Winkel", "pTempRate": "Wärme aufnehmen", "pTempGain": "Leuchtkraft (Wärme)", "elSizeSpace": "Größere: mehr Platz", "elMix": "Überlagerung untereinander", "elOpac": "Deckkraft je Element", "elCohR": "Zusammenhalt: Reichweite", "elTear": "Strömung reißt", "elHome": "Zurück an den Platz", "elCalm": "Ruhe (gegen Flimmern)", "elShade": "Licht und Schatten", "expoIn": "Eingang", "dlIn": "Eingang", "expoTone": "Lichter weich", "dlStep": "Abstand der Kopien", "dlNow": "Aktuelles Bild zeigen", "dlRes": "Auflösung", "tFade": "Alte Schichten verblassen", "bgSpeed": "Verlauf: Tempo", "origDisp": "Kamerabild verzerren", "fluidClear": "Dunkles durchsichtig", "instMap": "Bild verteilen", "instPitch": "LED-Wand: Pixel", "outP3K": "P3: Farben dehnen", "outPix": "LED-Raster", "outPixN": "LED-Raster: Pixel", "hdrMix": "HDR-Mischung", "lutGrad": "Verlaufs-Map: Gradient", "lutGradKeep": "Originalfarben", "blurQ": "Weichzeichnen: Qualität", "bufHi": "16 Bit speichern", "advMaxB": "Mittragen: max. Schritte", "advMaxF": "Vorwärts: max. Durchgänge", "diffMax": "Zerfließen: max. Durchgänge", "blurMax": "Weichzeichnen: max.", "waveMax": "Wellen: max. Schritte", "pTrailIn": "Spur-Eingang: Stärke", "pTrailLv": "Spur-Eingang: Tonwerte", "pTrailGam": "Spur-Eingang: Gamma", "elGlGlow": "Glitzern: Glow", "elTiltVis": "Neigung sichtbar", "elHSlide": "Hangabtrieb", "elHLift": "Höhe hebt an", "elGlSrc": "Neigung nach", "elGlSize": "Stern/Glow: Größe", "elGlSharp": "Reflex: Schärfe", "pSysAmt": "Anteil des Systems", "pDyn": "Dynamik", "pWhite": "Lichter: Farbe ↔ Weiß", "pDeck": "Deckkraft", "pEnvJ": "Unruhe · Lebenszeit", "elGlTilt": "Neigung: max. Winkel", "elGlSpin": "Taumeln"};
+const SHORT_LABEL = {"inkIn": "Was erzeugt Tinte?", "showSoft": "Lichter weich", "harmDrift": "Farbkreis dreht", "harmSpread": "Farb-Abstand", "grad2Rep": "Wiederholungen", "gradRep": "Wiederholungen", "pvAuto": "Vorschau beim Öffnen", "bandLupe": "Stufen-Lupe (dunkel ×16)", "scSpace": "Raum (Größe)", "scEnergy": "Energie (Anstöße)", "scFlow": "Strömung (Mittragen)", "scVisc": "Zähigkeit", "scTurb": "Turbulenz", "scLight": "Licht", "scLife": "Dauer", "testTex": "Testbild: Struktur", "rsPreset": "Tiefe: Voreinstellung", "dropLvlSat": "Lautstärke färbt mit", "dropCamIn": "Tropfen als Kamerabild", "sndGap": "Abstand der Schläge", "sndSize": "Laut → größere Tropfen", "sndPush": "Laut → stärkerer Stoß", "flowSilThr": "Silhouette: Schwelle", "flowLevels": "Flow-Eingang: Tonwerte", "flowInG": "Flow-Eingang: Mitten", "flowNorm": "Helligkeit ausgleichen", "flowGate": "Feine Stufen nur sicher", "flowFill": "Lücken füllen", "flowFillOut": "Grobe Stufen nutzen", "flowHold": "Nachhalten", "flowHist": "Verteilung des Tempos", "flowVecN": "Pfeile: Anzahl", "forceMode": "Übertragung aufs Feld", "velCap": "Tempo-Grenze", "advSep": "Felder einzeln", "velAdvMode": "Art (Geschwindigkeit)", "viscLaw": "Zähigkeit nach Tempo", "heatLevels": "Heizen: Tonwerte", "motionLevels": "Bewegung: Schwelle", "fireLevels": "Form: Tonwerte", "fireMotLevels": "Bewegung: Schwelle", "fireSpark": "Zünden", "fireFuelFade": "Brennstoff verfliegt", "spkGain": "Funken: Empfindlichkeit", "spkVel": "Startrichtung aus", "spkVelK": "Start: Anteil Tempo", "spkNoiseS": "Start: Rauschgröße", "spkKick": "Start: Streuung", "spkEjCone": "Wurf: Fächer", "spkVar": "Unterschiede", "spkKeep": "Grundrichtung halten", "spkTail": "Spur: Nachleuchten", "fireK1": "Temperatur der Flamme", "fireStretch": "Zungen: Länge", "fireDetLife": "Zungen: erneuern alle", "fireShine": "Feuerschein", "magFlOrbit": "Fluid: umströmen", "magFlCurl": "Fluid: ablenken", "magPAttr": "Partikel: anziehen", "magPCurl": "Partikel: Bahnen krümmen", "magPMut": "Untereinander: anziehen", "magPCharge": "Umgekehrte Ladung", "magPDamp": "Reibung", "magPEnv": "Wirkung · Lebenszeit", "compCap": "Verdichten: Lichter weich", "inkSat": "Sättigung nach Dichte", "grad2Src": "2. Verlauf nach", "grad2Gain": "2. Richtung: Stärke", "grad3Gain": "3. Richtung: Stärke", "pSysBlend": "Mischen mit davor", "pSrcGain": "Empfindlichkeit", "pOpac": "Deckkraft je Partikel", "pMix": "Überlagerung untereinander", "pEnvA": "Helligkeit · Lebenszeit", "pSpdStretch": "Streckung nach Tempo", "pEnvSt": "Streckung · Lebenszeit", "pTrailBl": "Überlagerung der Spur", "pTrailHead": "Kopf der Spur", "pSpace": "Partikel im Raum", "pMass": "Gewicht (Trägheit)", "pPush": "Kamera schiebt an", "pStartV": "Startschwung", "pStartK": "Startschwung: Anteil", "pDragQ": "Luftwiderstand", "pEnvV": "Flug-Tempo · Lebenszeit", "pEnvF": "Fluid-Folgen · Lebenszeit", "pEnvAt": "Sog · Lebenszeit", "pEnvHold": "Startfarbe → Ortsfarbe · Lebenszeit", "pEnvH": "Farbton · Lebenszeit", "pEnvSat": "Sättigung · Lebenszeit", "pEnvS": "Größe · Lebenszeit", "pGrad2Src": "2. Verlauf nach", "pGrad2Gain": "2. Richtung: Stärke", "pGrad2": "2. Partikel-Gradient", "echoLineQ": "Linien: Zwischenpunkte", "pBrEnd": "Ast endet bei Teilung", "pBrProb": "Ast-Wahrscheinlichkeit", "pBrAngle": "Winkel", "pTempRate": "Wärme aufnehmen", "pTempGain": "Leuchtkraft (Wärme)", "elSizeSpace": "Größere: mehr Platz", "elMix": "Überlagerung untereinander", "elOpac": "Deckkraft je Element", "elCohR": "Zusammenhalt: Reichweite", "elTear": "Strömung reißt", "elHome": "Zurück an den Platz", "elCalm": "Ruhe (gegen Flimmern)", "elShade": "Licht und Schatten", "expoIn": "Eingang", "dlIn": "Eingang", "expoTone": "Lichter weich", "dlStep": "Abstand der Kopien", "dlNow": "Aktuelles Bild zeigen", "dlRes": "Auflösung", "tFade": "Alte Schichten verblassen", "bgSpeed": "Verlauf: Tempo", "origDisp": "Kamerabild verzerren", "fluidClear": "Dunkles durchsichtig", "instMap": "Bild verteilen", "instPitch": "LED-Wand: Pixel", "outP3K": "P3: Farben dehnen", "outPix": "LED-Raster", "outPixN": "LED-Raster: Pixel", "hdrMix": "HDR-Mischung", "lutGrad": "Verlaufs-Map: Gradient", "lutGradKeep": "Originalfarben", "blurQ": "Weichzeichnen: Qualität", "bufHi": "16 Bit speichern", "advMaxB": "Mittragen: max. Schritte", "advMaxF": "Vorwärts: max. Durchgänge", "diffMax": "Zerfließen: max. Durchgänge", "blurMax": "Weichzeichnen: max.", "waveMax": "Wellen: max. Schritte", "pTrailIn": "Spur-Eingang: Stärke", "pTrailLv": "Spur-Eingang: Tonwerte", "pTrailGam": "Spur-Eingang: Gamma", "elGlGlow": "Glitzern: Glow", "elTiltVis": "Neigung sichtbar", "elHSlide": "Hangabtrieb", "elHLift": "Höhe hebt an", "elGlSrc": "Neigung nach", "elGlSize": "Stern/Glow: Größe", "elGlSharp": "Reflex: Schärfe", "pSysAmt": "Anteil des Systems", "pDyn": "Dynamik", "pWhite": "Lichter: Farbe ↔ Weiß", "pDeck": "Deckkraft", "pEnvJ": "Unruhe · Lebenszeit", "elGlTilt": "Neigung: max. Winkel", "elGlSpin": "Taumeln"};
 // Bezeichnungen kompakt: eine Zeile; Erklärungen in Klammern (und lange Namen) wandern in den Tooltip
 function compactLabels() {
   const strip = t => { let x = t.replace(/\s*\([^()]*\)/g, '').trim(); const y = x.replace(/\s+–\s+[^–]*$/, ''); return y.length >= 8 ? y : x; };
@@ -2728,10 +2754,12 @@ const TAB_TIP = { ctl: 'Gesamt: Skalierer für alles (Zeit, Raum, Energie, Strö
   flow: 'Optical Flow: Bewegung erkennen, filtern und wie sie aufs Fluid übertragen wird (Antrieb)',
   fire: 'Feuer und Wärme (Auftrieb, Wind, Hitze aus Bewegung)' };
 const FOLD_TABS = new Set(['fluid', 'all']);   // nur hier lassen sich Karten zuklappen; sonst stehen alle offen
+const NO_SUB = new Set(['ink']);               // Tinte ist ein Ding: alle Karten untereinander, keine Unter-Reiter
+const INK_ORDER = ['Tinte (Fluid-Bild)', 'Tinte: Farbe', 'Tonwerte & Farbe', 'Relief', 'Farbharmonie'];
 const TAB_OF_SEC = { 'Gesamt': 'ctl', 'Eingang': 'cam', 'Fluid-Physik': 'fluid', 'Bild (Tinte)': 'ink', 'Partikel': 'part', 'Dauerpartikel': 'hide',
   'Belichtung & Zeit': 'time', 'Zusammensetzen': 'out' };
 const TAB_OF_CARD = { 'Optical Flow': 'flow', 'Antrieb': 'flow', 'Wärme, Auftrieb & Wind': 'fire', 'Feuer': 'fire', 'Ansicht': 'hide', 'Partikel 3 · Spuren': 'hide',
-  '3D-Kamera': 'time', 'Zeit-Raum': 'time' };
+  };
 // Reihenfolge der Karten in „Ausgabe“ (das Mischen zuerst)
 const OUT_ORDER = ['Ebenen mischen', 'Belichtung & HDR', 'Farb-Look', 'Installation', 'Auflösung'];
 const LS_TAB = 'fluidkamera.tab';
@@ -2891,7 +2919,7 @@ function subTabsSync() {
       if (d && d.pv && booted) cardPreview(d); $('panel').scrollTop = 0; }); }
   const cards = [...G.children].filter(el => el.tagName === 'DETAILS' && el.dataset.tab === k && !el.classList.contains('gone'));
   for (const el of G.children) el.classList.remove('subOff');
-  if (FOLD_TABS.has(k) || cards.length < 3) { bar.classList.add('tabOff'); return; }
+  if (FOLD_TABS.has(k) || NO_SUB.has(k) || cards.length < 3) { bar.classList.add('tabOff'); return; }
   bar.classList.remove('tabOff');
   const ttl = d => d.querySelector('summary').textContent.trim();
   let sel = cards.find(d => ttl(d) === curSub[k]) || cards[0];
@@ -2959,6 +2987,7 @@ function buildUI() {
         histCv.addEventListener('pointerdown', e => histPointer(e, 'down')); histCv.addEventListener('pointermove', e => { if (histDrag) histPointer(e, 'move'); });
         histCv.addEventListener('pointerup', e => histPointer(e, 'up')); histCv.addEventListener('dblclick', () => { setControl('pColScale', 1); setControl('pColOff', 0); setControl('pColG', 1); drawHist(null); saveLast(); });
         continue; }
+      if (c.type === 'levels') { row.classList.add('wide'); lvBuild(c, row); body.appendChild(row); continue; }
       if (c.type === 'flowhist') { row.classList.add('wide'); const lb = document.createElement('label'); lb.textContent = c.label;
         const cv = document.createElement('canvas'); cv.className = 'hist fhist'; cv.width = 512; cv.height = 130; const info = document.createElement('div'); info.className = 'fhInfo';
         row.append(lb, cv, info); body.appendChild(row); flowHistCv = cv; flowHistInfo = info;
@@ -3046,7 +3075,7 @@ const RELEVANT = {
   fireDetSize: p => p.fireDetail > 0, fireStretch: p => p.fireDetail > 0, fireDetLife: p => p.fireDetail > 0, fireFlick: p => p.fireDetail > 0,
   fireLevels: p => p.fireShape > 0, fireInGam: p => p.fireShape > 0, fireVGrad: p => p.fireShape > 0, fireEdge: p => p.fireShape > 0, fireIn: p => p.fireShape > 0,
   fireMotLevels: p => p.fireMotion > 0, fireMotGam: p => p.fireMotion > 0, motionLevels: p => p.motionHeat > 0, motionGam: p => p.motionHeat > 0,
-  gradMir: p => p.gradRep > 1, grad2Mir: p => p.grad2Rep > 1, pGradMir: p => p.pGradRep > 1 && P_GRADM.includes(p.pColMode), pGrad2Mir: p => p.pGrad2Rep > 1 && p.pGrad2Src !== '-1' && P_GRADM.includes(p.pColMode), elGradMir: p => p.elGradRep > 1, tGradMir: p => p.tGradRep > 1,
+  gradMir: p => p.gradRep > 1, grad2Mir: p => p.grad2Src !== '-1' && p.grad2Rep > 1, grad2Rep: p => p.grad2Src !== '-1', pGradMir: p => p.pGradRep > 1 && P_GRADM.includes(p.pColMode), pGrad2Mir: p => p.pGrad2Rep > 1 && p.pGrad2Src !== '-1' && P_GRADM.includes(p.pColMode), elGradMir: p => p.elGradRep > 1, tGradMir: p => p.tGradRep > 1,
   flowGate: p => p.flowMethod === '0' || p.flowMethod === '3', flowFill: p => p.flowMethod !== '1', flowFillOut: p => p.flowMethod === '0' || p.flowMethod === '3',
   flowVecN: p => p.flowVec !== 'off', flowVecK: p => p.flowVec !== 'off', flowVecCol: p => p.flowVec !== 'off',
   flowSilDur: p => p.flowMethod === '2' || p.flowMethod === '3', flowSilThr: p => p.flowMethod === '2' || p.flowMethod === '3',
@@ -3054,10 +3083,14 @@ const RELEVANT = {
   elRot: p => /^s/.test(p.elLook), elPulse: p => p.elSizeBy === 'pulse', elSizeSpace: p => p.elSizeBy === 'rnd' && p.elRep > 0 && p.elSize.hi > p.elSize.lo, pRot: p => !['0', '1', '4', '3'].includes(p.pStyle),
   pRotLag: p => (p.pRot === 'dir' && !['0', '1', '4', '3'].includes(p.pStyle)) || p.pSpdStretch > 0,
   elImg: p => p.elCol === 'camtint', elGradSrc: p => EL_GRADM.includes(p.elCol), elGrad: p => EL_GRADM.includes(p.elCol) && p.elGradSrc === '1',
+  inkCol: p => p.inkColBy === 'one' || (p.inkColBy === 'src' && INK_K.indexOf(p.inkIn) > 0 && p.inkIn !== 'part' && p.inkIn !== 'none'), inkColBy: p => p.inkIn !== 'none',
+  inkGain: p => ['motion', 'part', 'edge', 'speed', 'heat', 'fire'].includes(p.inkIn), inkCloudS: p => p.inkIn === 'cloud', inkCloudV: p => p.inkIn === 'cloud',
+  pGlowSize: p => p.pGlow > 0, pGlowThr: p => p.pGlow > 0, pGlowSoft: p => p.pGlow > 0 && p.pGlowThr > 0,
   addMode: p => p.add > 0, addCap: p => p.add > 0, compCap: p => p.compress > 0,
   pAbsorb: p => p.pColHold === 'absorb', pEnvHold: p => p.pColHold === 'blend',
   lutGrad: p => p.lutKind === 'gmap', lutGradKeep: p => p.lutKind === 'gmap',
   grad2Gain: p => p.grad2Src !== '-1', grad2Pal: p => p.grad2Src !== '-1', grad2: p => p.grad2Src !== '-1' && p.grad2Pal === 'own',
+  grad3Src: p => p.grad2Src !== '-1' || p.grad3Src !== '-1',
   grad3Fx: p => p.grad3Src !== '-1', grad3Amt: p => p.grad3Src !== '-1', grad3Gain: p => p.grad3Src !== '-1',
   pGrad2Src: p => P_GRADM.includes(p.pColMode), pGrad2Gain: p => p.pGrad2Src !== '-1' && P_GRADM.includes(p.pColMode),
   pGrad2: p => p.pGrad2Src !== '-1' && P_GRADM.includes(p.pColMode),
@@ -3126,8 +3159,6 @@ const RELEVANT = {
   origIn: p => p.mOrig, camOrder: p => p.mOrig, origAmt: p => p.mOrig, origMode: p => p.mOrig, origDisp: p => p.mOrig,
   fluidAmt: p => p.mInk, fluidBlend: p => p.mInk, fluidClear: p => p.mInk,
   expoAmt: p => p.mExpo,
-  tAmt: p => p.mTime, tBlend: p => p.mTime, tIn: p => p.tSrc === 'cam',
-  tPal: p => p.tColor !== '0', tGrad: p => p.tColor !== '0' && p.tPal === 'own',
   tLightAz: p => p.tMode === '1', tLightEl: p => p.tMode === '1', tLight: p => p.tMode === '1',
   tSpec: p => p.tMode === '1', tAmb: p => p.tMode === '1', tAO: p => p.tMode === '1', tLightCol: p => p.tMode === '1',
   echoAmt: p => p.mEcho && p.mPart, echoLBlend: p => p.mEcho && p.mPart,
@@ -3182,6 +3213,8 @@ function updateRelevance() {
   if (typeof fireMixSync === 'function') fireMixSync();
   { const cr = document.getElementById('camRow'); if (cr) cr.style.display = params.srcKind === 'cam' ? '' : 'none'; }
   if (typeof mixSync === 'function') mixSync();
+  if (typeof lvSync === 'function' && LVS) lvSync();
+  if (booted) needSync();
   if (histRow) histRow.style.display = P_GRADM.includes(params.pColMode) ? '' : 'none';
   try { depSync(); } catch (e) {}
   // Zwischenüberschrift ohne sichtbaren Regler darunter ausblenden
@@ -3194,7 +3227,7 @@ function updateRelevance() {
 function getState(withSetup = false) {
   const o = {};
   for (const id in controls) if (withSetup ? id !== 'view' : !SETUP.has(id)) o[id] = clone(typeof MOD !== 'undefined' && id in MOD.base ? MOD.base[id] : params[id]);
-  for (const k of ['mods', 'pmods', 'emods']) if (o[k]) o[k] = o[k].map(m => { const x = { ...m }; delete x._meter; delete x._cv; delete x._draw; delete x.open; return x; });
+  for (const k of ['mods', 'pmods', 'emods']) if (o[k]) o[k] = o[k].map(m => { const x = { ...m }; delete x._meter; delete x._cv; delete x._draw; delete x.open; delete x.more; return x; });
   return sysToState(o);
 }
 let morph = null;      // laufende Überblendung zwischen zwei Einstellungen
@@ -3251,7 +3284,7 @@ function rsSync() {               // nach einem geladenen Stand: Quelle angleich
 }
 function onChange(id) {
   if (booted && !SETUP.has(id) && !presetDirty && controls[id] && controls[id].type !== 'button') { presetDirty = true; showPreset(); }
-  if (!flowApplying && FLOW_KEYS.includes(id) && $('flowPreSel') && $('flowPreSel').value) flowPresetList('');   // von Hand verstellt: „aktuelle Einstellung“
+  areaTouched(id);                       // von Hand verstellt: Bereichs-Preset ist jetzt „geändert“
   morph = null;
   if (id === 'mPart' && typeof sysBar === 'function' && $('sysBar')) sysBar();
   updateRelevance();
@@ -3259,12 +3292,11 @@ function onChange(id) {
   if (['dlSrc', 'dlIn', 'dlMode', 'dlRes', 'mDelay'].includes(id)) dlClear = true;   // neue Quelle: neu belichten
   if (id.startsWith('harm')) updatePalette();
   if (id === 'srcKind') { applySource(params.srcKind, true); refreshPreviews(); }
-  if (id === 'bufHi') { dlClear = true; timeClear = true; }
+  if (id === 'bufHi') { dlClear = true; }
   if (id === 'outCS') applyOutCS();
   if (id === 'view') refreshPreviews();
-  if (id === 'gradPal' || id === 'grad2Pal' || id === 'pGradSrc' || id === 'tPal' || id === 'elGradSrc' || /Grad2?(Rep|Mir)$|^grad2?(Rep|Mir)$/.test(id)) rebuildGradTex();
+  if (id === 'gradPal' || id === 'grad2Pal' || id === 'pGradSrc' || id === 'elGradSrc' || /Grad2?(Rep|Mir)$|^grad2?(Rep|Mir)$/.test(id)) rebuildGradTex();
   if (id === 'mSndViz' && params.mSndViz && !AU.on) { AU.tried = true; startAudio(true); }
-  if (['mTime', 'tLayers', 'tRes', 'tSrc', 'tIn', 'tDir'].includes(id)) timeClear = true;
   if (id === 'simRes' || id === 'dyeRes' || id === 'flowRes') alloc();
   if (id === 'mPart' || (id === 'pNum' && (!PT || PT.n !== ptSide()))) allocParticles();
   if (id === 'elCount' || id === 'mEl') allocEl();
@@ -3285,12 +3317,13 @@ function onChange(id) {
   saveLast();
 }
 
-let timeClear = true;       // Zeit-Raum: Schichtenstapel neu beginnen
 let expoClear = true;       // Langzeitbelichtung neu beginnen (früh angelegt: der Start lädt schon Einstellungen)
 const LS_PRESETS = 'fluidkamera.presets', LS_LAST = 'fluidkamera.last';
 let userPresets = {};
 // Optical-Flow-Presets: nur die Einstellungen, wie die Bewegung im Kamerabild gemessen wird (nicht, wie stark sie antreibt)
 const LS_FLOW = 'fluidkamera.flowPresets';
+const LS_AREA = 'fluidkamera.areaPresets';
+let userArea = (() => { try { return JSON.parse(localStorage.getItem(LS_AREA) || '{}') || {}; } catch (e) { return {}; } })();
 let userFlow = (() => { try { return JSON.parse(localStorage.getItem(LS_FLOW) || '{}') || {}; } catch (e) { return {}; } })();
 const FLOW_KEYS = ['flowMethod', 'flowSilDur', 'flowSilThr', 'flowIn', 'flowLevels', 'flowInG', 'flowIters', 'flowWin', 'flowNorm', 'flowMed',
   'flowGate', 'flowFill', 'flowFillOut', 'flowConf', 'flowMax', 'flowTime', 'flowHold', 'flowBlur', 'flowCut', 'flowCutSoft'];
@@ -3306,23 +3339,6 @@ const FLOW_PRESETS = {
   'Wenig Rechenzeit (Normal-Flow)': { flowMethod: '1', flowBlur: 10, flowTime: 0.5 },
   'Ruhig stehen bleibt ruhig (starker Filter)': { flowMethod: '3', flowCut: 0.15, flowCutSoft: 0.2, flowTime: 0.55, flowHold: 0.2 },
 };
-let flowApplying = false;
-function flowPresetApply(v) {
-  const d = v[0] === 'b' ? FLOW_PRESETS[v.slice(2)] : userFlow[v.slice(2)]; if (!d) return;
-  flowApplying = true;
-  for (const k of FLOW_KEYS) if (controls[k]) { setControl(k, k in d ? d[k] : controls[k].def); onChange(k); }
-  flowApplying = false; updateRelevance(); saveLast();
-  statusEl.textContent = `Optical Flow: „${v.slice(2)}“`;
-}
-function flowPresetList(sel) {
-  const S = $('flowPreSel'); if (!S) return;
-  const keep = sel !== undefined ? sel : S.value;
-  S.innerHTML = '<option value="">– aktuelle Einstellung –</option>'
-    + '<optgroup label="Mitgeliefert">' + Object.keys(FLOW_PRESETS).map(n => `<option value="b:${n.replace(/"/g, '&quot;')}">${n}</option>`).join('') + '</optgroup>'
-    + (Object.keys(userFlow).length ? '<optgroup label="Eigene">' + Object.keys(userFlow).sort().map(n => `<option value="u:${n.replace(/"/g, '&quot;')}">${n}</option>`).join('') + '</optgroup>' : '');
-  S.value = [...S.options].some(o => o.value === keep) ? keep : '';
-  const del = $('flowPreDel'); if (del) del.disabled = !(S.value[0] === 'u');
-}
 // Feuer-Mischer: Flammen, Funken, Rauch und Feuerschein einzeln abmischen (Fader wie im großen Mischpult)
 var FX = [['fxFlame', 'Flammen', 'flame'], ['fxSpark', 'Funken', 'spark'], ['fxSmoke', 'Rauch', 'smoke'], ['fxShine', 'Schein', 'shine']];
 var FX_IDS = FX.flatMap(([k]) => [k, k + 'On']);
@@ -3367,28 +3383,6 @@ function fireMixSync() {
     st.classList.toggle('off', !on); st.querySelector('.mute').textContent = on ? 'AN' : 'AUS';
   }
 }
-function flowPresetBuild() {
-  const first = controls.flowMethod && controls.flowMethod.row; if (!first || $('flowPreSel')) return;
-  const box = document.createElement('div'); box.className = 'flowPre';
-  box.innerHTML = '<div class="fpLab">Flow-Einstellung (wie die Bewegung gemessen wird)</div>'
-    + '<div class="fpRow"><select id="flowPreSel" title="Fertige oder eigene Einstellung wählen (Pfeiltasten: durchblättern)"></select>'
-    + '<button id="flowPreDel" title="Eigene Einstellung löschen">Löschen</button></div>'
-    + '<div class="fpRow"><input id="flowPreName" type="text" placeholder="Name für die aktuelle Einstellung …"><button id="flowPreSave">Speichern</button></div>';
-  first.parentElement.insertBefore(box, first);
-  flowPresetList('');
-  $('flowPreSel').onchange = e => { if (e.target.value) flowPresetApply(e.target.value); flowPresetList(e.target.value); };
-  $('flowPreSave').onclick = () => {
-    const n = $('flowPreName').value.trim(); if (!n) { $('flowPreName').focus(); return; }
-    const d = {}; for (const k of FLOW_KEYS) if (k in params) d[k] = clone(params[k]);
-    userFlow[n] = d; lsSet(LS_FLOW, userFlow); saveFolder(); $('flowPreName').value = '';
-    flowPresetList('u:' + n); statusEl.textContent = `Flow-Einstellung „${n}“ gespeichert.`;
-  };
-  $('flowPreName').onkeydown = e => { if (e.key === 'Enter') $('flowPreSave').click(); e.stopPropagation(); };
-  $('flowPreDel').onclick = () => {
-    const v = $('flowPreSel').value; if (v[0] !== 'u') return;
-    delete userFlow[v.slice(2)]; lsSet(LS_FLOW, userFlow); saveFolder(); flowPresetList(''); statusEl.textContent = `Flow-Einstellung „${v.slice(2)}“ gelöscht.`;
-  };
-}
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 let saveTimer = 0;
@@ -3401,7 +3395,7 @@ const LAST_T = +lsGet(LS_LAST + '.t') || 0;        // und von wann
 let folderOk = false, folderTimer = 0;
 function folderData() {
   let ranges = {}; try { ranges = JSON.parse(localStorage.getItem(RANGES_KEY) || '{}'); } catch (e) {}
-  return { app: 'fluid-kamera', version: 11, saved: new Date().toISOString(), presets: userPresets, flowPresets: userFlow, ranges, current: getState(true) };
+  return { app: 'fluid-kamera', version: 11, saved: new Date().toISOString(), presets: userPresets, flowPresets: userFlow, areaPresets: userArea, ranges, current: getState(true) };
 }
 function saveFolder(now) {
   if (!FOLDER || !folderOk) return;
@@ -3421,7 +3415,9 @@ async function loadFolder() {
       const n = Object.keys(d.presets || {}).filter(k => !(k in userPresets)).length;
       userPresets = { ...userPresets, ...(d.presets || {}) };           // aus der Datei kommt dazu, was der Browser nicht kennt
       lsSet(LS_PRESETS, userPresets);
-      if (d.flowPresets) { userFlow = { ...userFlow, ...d.flowPresets }; lsSet(LS_FLOW, userFlow); flowPresetList(); }
+      if (d.flowPresets) { userFlow = { ...userFlow, ...d.flowPresets }; lsSet(LS_FLOW, userFlow); }
+      if (d.areaPresets) { for (const k in d.areaPresets) userArea[k] = { ...d.areaPresets[k], ...(userArea[k] || {}) }; lsSet(LS_AREA, userArea); }
+      areaLists();
       if (d.ranges) {
         let local = {}; try { local = JSON.parse(localStorage.getItem(RANGES_KEY) || '{}'); } catch (e) {}
         try { localStorage.setItem(RANGES_KEY, JSON.stringify({ ...d.ranges, ...local })); } catch (e) {}
@@ -3487,7 +3483,7 @@ function initPresets() {
     const v = e.target.value, name = v.slice(2);
     applyState(v[0] === 'u' ? userPresets[name] : BUILTIN[name], +$('morph').value);
     $('presetName').value = v[0] === 'u' ? name : '';
-    presetDirty = false; markPreset();
+    presetDirty = false; markPreset(); areaReset();
     if (morph) statusEl.textContent = `Blende über zu „${name}“ (${morph.T.toFixed(1)} s). Schalter und Auswahlen springen sofort.`;
   });
   $('bTake').onclick = takeOpen; $('bTakeUndo').onclick = takeUndoApply;
@@ -4759,7 +4755,7 @@ void main(){
 }`,
 
   // Tinte nach dem Mittragen: verdichten, verblassen, Kamerabild nachfüttern bzw. addieren
-  inkSrc: `uniform sampler2D uSrc, uVel; uniform int uInSel; uniform vec2 uVelTexel; uniform float uFull, uDt, uInject, uAdd, uFade, uCompress, uInMin, uInMax, uInGamma, uAddCap, uCompCap;
+  inkSrc: `uniform sampler2D uSrc, uVel, uSrcX; uniform int uSK, uCK, uProbeX; uniform vec3 uInkC; uniform float uGainX, uAspX, uCldS, uCldT, uKeyedX; uniform int uInSel; uniform vec2 uVelTexel; uniform float uFull, uDt, uInject, uAdd, uFade, uCompress, uInMin, uInMax, uInGamma, uAddCap, uCompCap;
 // weiche Weißgrenze: unterhalb bleibt alles, wie es ist; nahe der Grenze wächst die Tinte immer langsamer (nicht hart weiß)
 float room(vec3 r, float W){ float l = max(dot(max(r, 0.), vec3(0.299,0.587,0.114)), 0.)/W; return 1./(1. + l*l*l*l); }
 vec2 backOf(vec2 p){ return p - uDt*VEL(p)*uVelTexel; }
@@ -4774,11 +4770,26 @@ void main(){
     r *= J;
   }
   r *= uFade;
-  vec4 f = inputAt(uInSel, vUv);
-  float l = dot(f.rgb, vec3(0.299,0.587,0.114));
-  float l2 = pow(clamp((l-uInMin)/max(uInMax-uInMin,0.01),0.,1.), uInGamma);
-  vec3 c = f.rgb*(l2/max(l,1e-4));
-  float fa = f.a;                                     // je nach Eingang überall oder nur in der Maske
+  if(uSK == 9){ o = clamp(r, vec4(-16.), vec4(16.)); return; }     // nichts: nur Tropfen und Partikel färben
+  vec4 f = uSK == 4 ? vec4(texture(uSrcX, vUv).rgb*uGainX, 1.) : inputAt(uSK > 0 ? 0 : uInSel, vUv);
+  float l = dot(f.rgb, vec3(0.299,0.587,0.114)), x = l;
+  // Quellen ohne eigenes Bild: ein Wert 0 … 1 je Stelle
+  if(uSK == 1) x = 1.;
+  else if(uSK == 2){ vec3 q = vec3((vUv - 0.5)*vec2(uAspX, 1.)/uCldS, uCldT); x = clamp(0.5 + 0.6*snoise(q) + 0.3*snoise(q*2.1 + 7.3), 0., 1.); }
+  else if(uSK == 3){ vec3 m = texture(uSrcX, vUv).xyz; x = min(length(m.xy)*m.z*60.*uGainX, 1.); }
+  else if(uSK == 5){ vec2 e = vec2(0.004/uAspX, 0.004); vec2 g = vec2(shapeMask(texture(uFrame, vUv + vec2(e.x, 0.)), uKeyedX) - shapeMask(texture(uFrame, vUv - vec2(e.x, 0.)), uKeyedX),
+    shapeMask(texture(uFrame, vUv + vec2(0., e.y)), uKeyedX) - shapeMask(texture(uFrame, vUv - vec2(0., e.y)), uKeyedX)); x = min(length(g)*uGainX, 1.); }
+  else if(uSK == 6) x = 1. - exp(-length(velLin(uVel, vUv, uVelTexel))*uVelTexel.y*2.*uGainX);
+  else if(uSK == 7 || uSK == 8) x = 1. - exp(-max(texture(uSrcX, vUv).r, 0.)*uGainX);
+  if(uProbeX == 1){ o = vec4(vec3(x), uSK == 0 ? step(0.02, f.a) : 1.); return; }      // nur messen (Histogramm)
+  float l2 = pow(clamp((x-uInMin)/max(uInMax-uInMin,0.01),0.,1.), uInGamma);
+  bool own = uSK == 0 || uSK == 4;                    // Quelle hat eigene Farben
+  vec3 hu = f.rgb/max(l, 1e-4);
+  if(uCK == 1 || (uCK == 0 && !own)) hu = uInkC;
+  else if(uCK == 2){ vec3 cf = texture(uFrame, vUv).rgb; hu = own && uSK == 0 ? hu : cf; }
+  else if(uCK == 3){ vec2 v = velLin(uVel, vUv, uVelTexel); float a = atan(v.y, v.x)/6.2832; hu = 0.5 + 0.5*cos(6.2832*(a + vec3(0., 0.33, 0.67))); }
+  vec3 c = hu*l2;
+  float fa = uSK == 0 ? f.a : clamp(l2*3., 0., 1.);   // Kamera: je nach Eingang überall oder nur in der Maske; sonst: wo die Quelle etwas liefert
   r.rgb = mix(r.rgb, c, uInject*fa);
   r.rgb += c*fa*uAdd*room(r.rgb, uAddCap);
   o = clamp(r, vec4(-16.), vec4(16.));
@@ -4958,6 +4969,9 @@ void main(){
 void main(){ vec4 v = texture(uVel, vUv); float m = length(v.xy)/uCap; o = vec4(v.xy/pow(1. + m*m*m*m, 0.25), v.zw); }`,
   upCubic: `uniform sampler2D uSrc; uniform vec2 uSize;
 void main(){ o = texBicubic(uSrc, vUv, uSize); }`,
+  // Glow nur, wo es hell genug ist: unter der Schwelle nichts, über den Übergang weich bis voll
+  glowThr: `uniform sampler2D uSrc; uniform float uE, uThr, uSoft;
+void main(){ vec4 c = texture(uSrc, vUv); float b = max(c.r, max(c.g, c.b))*uE; o = c*smoothstep(uThr, uThr + uSoft, b); }`,
   scale: `uniform sampler2D uSrc; uniform float uK;
 void main(){ o = texture(uSrc,vUv)*uK; }`,
 
@@ -5588,7 +5602,7 @@ void main(){
 void main(){
   ivec2 ij = ivec2(gl_FragCoord.xy);
   vec4 s = texelFetch(uState, ij, 0);
-  if(s.w <= 0. || s.z >= s.w){ o = vec4(0.); return; }
+  if(s.w <= 0. || s.z >= s.w || (uHeatOn < 0.5 && uFireOn <= 0.)){ o = vec4(0.); return; }      // ohne Wärme und Feuer: genau 0
   float env = max(uHeatOn*texture(uHeat, s.xy).r, uFireOn*texture(uFireT, s.xy).r), T = texelFetch(uTemp, ij, 0).r;
   T = s.z <= 1.5*uDt ? env : mix(env, T, exp(-uRate*uDt));
   // Abkühlen: gleichmäßig (exponentiell) oder wie Glut – Strahlung ∝ T⁴: erst schnell dunkler, dann langes Nachglühen
@@ -6059,108 +6073,6 @@ void main(){
   o = vec4(c,1.);
 }`,
 
-  // Zeit-Raum: eine neue Schicht in den Stapel schreiben (Farbe 0..1, Alpha = Masse)
-  tWrite: `uniform sampler2D uFluid, uPart; uniform int uSrc, uInSel;
-void main(){
-  vec4 c = vec4(0.);
-  if(uSrc==0 || uSrc==2){ vec3 f = clamp(texture(uFluid,vUv).rgb, 0., 1.); c = vec4(f, max(f.r, max(f.g, f.b))); }
-  if(uSrc==1 || uSrc==2){ vec4 p = texture(uPart,vUv); vec3 pc = clamp(p.rgb/max(p.a,1e-3), 0., 1.);
-    c = vec4(mix(c.rgb, pc, p.a), max(c.a, p.a)); }
-  if(uSrc==3){ vec4 i = inputAt(uInSel, vUv); c = vec4(i.rgb, uInSel==2 ? i.a : max(i.r, max(i.g, i.b))*i.a); }
-  o = c;
-}`,
-
-  // Zeit-Raum zeichnen: Strahl durch den Schichtenstapel (x, y, Zeit = Tiefe)
-  tRender: `precision highp sampler3D;
-uniform sampler3D uVol; uniform sampler2D uTGrad;
-uniform mat3 uRot; uniform vec3 uLight, uLightCol;
-uniform float uAsp, uDepth, uDir, uHead, uN, uFrac, uThrLo, uThrHi, uDens, uFade, uLightK, uSpec, uAmb, uAO;
-uniform int uMode, uColor, uSteps;
-const float CAMD = 1.25;
-// Zeitalter a (0 = neueste Schicht) -> Koordinate im Ring der 3D-Textur
-float zOf(float a){ return fract((uHead - a + 0.5)/uN); }
-// Masse über der Schwelle (weich), ältere verblassen; Farbe wie aufgenommen oder nach Alter
-vec4 shade(vec4 v, float an){
-  v.a = smoothstep(uThrLo, max(uThrHi, uThrLo + 1e-3), v.a)*(1. - uFade*an);
-  if(uColor > 0){ vec3 g = texture(uTGrad, vec2(an*(255./256.) + 0.5/256., 0.5)).rgb; v.rgb = uColor==1 ? g : v.rgb*g*1.6; }
-  return v;
-}
-vec4 sampleAt(vec3 p){                       // p: Raum (x Bildbreiten*Seitenverhältnis, y, z Tiefe)
-  float age = clamp(p.z*uDir/max(uDepth,1e-4), 0., 1.)*(uN - 1.) - uFrac;
-  return shade(texture(uVol, vec3(p.x/uAsp + 0.5, p.y + 0.5, zOf(max(age, 0.)))), clamp(age/(uN - 1.), 0., 1.));
-}
-float dens(vec3 p){ return sampleAt(p).a; }
-bool box(vec3 ro, vec3 rd, vec3 lo, vec3 hi, out float t0, out float t1){
-  vec3 inv = 1./rd, a = (lo - ro)*inv, b = (hi - ro)*inv;
-  vec3 mn = min(a, b), mx = max(a, b);
-  t0 = max(max(mn.x, mn.y), max(mn.z, 0.)); t1 = min(min(mx.x, mx.y), mx.z);
-  return t1 > t0;
-}
-void main(){
-  vec3 P = vec3((vUv.x - 0.5)*uAsp, vUv.y - 0.5, 0.);
-  vec3 ro = uRot*vec3(0., 0., CAMD), rd = uRot*normalize(P - vec3(0., 0., CAMD));
-  float zA = min(0., uDir*uDepth), zB = max(0., uDir*uDepth);
-  vec3 lo = vec3(-0.5*uAsp, -0.5, zA - 1e-3), hi = vec3(0.5*uAsp, 0.5, zB + 1e-3);
-  float t0, t1;
-  if(!box(ro, rd, lo, hi, t0, t1)){ o = vec4(0.); return; }
-  vec3 C = vec3(0.); float A = 0.;
-  if(uMode == 0){                            // Glasplatten: jede Schicht eine Ebene, von vorn nach hinten
-    for(int i = 0; i < 128; i++){
-      if(float(i) >= uN) break;
-      float a = float(i), z = uDir*uDepth*(a + uFrac)/(uN - 1.);
-      if(abs(rd.z) < 1e-5) break;
-      float t = (z - ro.z)/rd.z; if(t < 0.) continue;
-      vec3 p = ro + rd*t;
-      if(abs(p.x) > 0.5*uAsp || abs(p.y) > 0.5) continue;
-      vec4 v = shade(texture(uVol, vec3(p.x/uAsp + 0.5, p.y + 0.5, zOf(a))), a/(uN - 1.));
-      float al = clamp(v.a*uDens, 0., 1.);
-      C += (1. - A)*al*v.rgb; A += (1. - A)*al;
-      if(A > 0.995) break;
-    }
-    o = vec4(C, A); return;
-  }
-  float L = t1 - t0, dt = L/float(uSteps);
-  float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453);   // gegen Ringmuster
-  if(uMode == 2){                            // leuchtendes Volumen: Licht sammeln, Dichte schluckt
-    for(int i = 0; i < 256; i++){
-      if(i >= uSteps) break;
-      vec3 p = ro + rd*(t0 + (float(i) + jit)*dt);
-      vec4 v = sampleAt(p);
-      float al = 1. - exp(-v.a*uDens*dt*40.);
-      C += (1. - A)*al*v.rgb*1.5; A += (1. - A)*al;
-      if(A > 0.995) break;
-    }
-    o = vec4(C, A); return;
-  }
-  // Zeitskulptur: erste Stelle über der Schwelle suchen, genau eingrenzen, dann beleuchten
-  float tp = t0, prev = 0.; bool hit = false; float th = t0;
-  for(int i = 0; i < 256; i++){
-    if(i >= uSteps) break;
-    float t = t0 + (float(i) + jit)*dt;
-    float d = dens(ro + rd*t);
-    if(d > 0.5){ float ta = tp, tb = t;
-      for(int k = 0; k < 5; k++){ float tm = 0.5*(ta + tb); if(dens(ro + rd*tm) > 0.5) tb = tm; else ta = tm; }
-      th = tb; hit = true; break; }
-    tp = t; prev = d;
-  }
-  if(!hit){ o = vec4(0.); return; }
-  vec3 p = ro + rd*th;
-  float ty = 1.5/float(textureSize(uVol, 0).y);
-  vec3 e = vec3(ty, ty, max(uDepth, 0.05)*1.5/uN);
-  vec3 g = vec3(dens(p + vec3(e.x,0.,0.)) - dens(p - vec3(e.x,0.,0.)), dens(p + vec3(0.,e.y,0.)) - dens(p - vec3(0.,e.y,0.)),
-                dens(p + vec3(0.,0.,e.z)) - dens(p - vec3(0.,0.,e.z)))/(2.*e);
-  vec3 n = -normalize(g + vec3(0., 0., 1e-6));
-  if(dot(n, rd) > 0.) n = -n;
-  vec3 base = sampleAt(p).rgb; base /= max(max(base.r, max(base.g, base.b)), 0.25);   // Farbton der Masse, volle Helligkeit: das Licht macht die Form
-  float ao = 0.;                             // Vertiefungen: wie viel Masse liegt kurz vor der Oberfläche
-  for(int k = 1; k <= 4; k++){ float s = 0.02*float(k); ao += dens(p + n*s)/float(k); }
-  ao = clamp(1. - ao*uAO, 0., 1.);
-  vec3 H = normalize(uLight - rd);
-  float dif = max(dot(n, uLight), 0.), sp = pow(max(dot(n, H), 0.), 40.);
-  vec3 col = base*(uAmb + uLightK*dif*uLightCol)*ao + uLightCol*sp*uSpec*ao;
-  o = vec4(col, 1.);
-}`,
-
   copyA: `uniform sampler2D uSrc; void main(){ o = vec4(texture(uSrc, vUv).a); }`,
   // Rohmaske der Tiefenkamera in Tiefen-Auflösung: Person (im Fenster), gültige Messung, Tiefe·Person
   rsRaw: `uniform sampler2D uDepth; uniform float uNear, uFar, uDScale;
@@ -6171,7 +6083,7 @@ void main(){
 }`,
 
   // Zusammensetzen: Hintergrund, Kamerabild, Fluid, Langzeitbelichtung, Partikel-Echo, Partikel – je Ebene Anteil und Mischart
-  compose: `uniform sampler2D uFluid, uPart, uPLayer, uEcho, uExpo, uVel, uTime3; uniform vec2 uSimSize; uniform int uTimeOn, uTMode; uniform float uTAmt;
+  compose: `uniform sampler2D uFluid, uPart, uPLayer, uEcho, uExpo, uVel; uniform vec2 uSimSize;
 uniform vec3 uBg, uEchoTint; uniform int uBgMode; uniform sampler2D uBgGrad; uniform float uBgT, uBgScale, uBgBright;
 // Hintergrund als Verlauf, der langsam wandert: zwei weiche Rauschfelder wählen die Stelle im Verlauf
 vec3 bgAt(vec2 uv){
@@ -6256,7 +6168,7 @@ void main(){
   if(uDlOn==1){ vec4 e = texture(uDl, vUv); c = blendL(c, LinP(e.rgb, e.a), e.a, uDlAmt, uDlMode); }    // Zeitversatz / Stroboskop
   if(uElOn==1){ vec4 e = texture(uEl, vUv); c = blendL(c, LinP(e.rgb, e.a), e.a, uElAmt, uElMode); }   // Elemente (Tropfen, Gitter …)
   if(uFireOn==1) c = fireLayer(c);                                                                       // Feuer
-  if(uTimeOn==1){ vec4 t = texture(uTime3, vUv); c = blendL(c, LinP(t.rgb, t.a), t.a, uTAmt, uTMode); }   // Zeit-Raum (3D)
+
   if(uExpoOn==1){                     // Langzeitbelichtung: im linearen Licht dazuaddieren
     vec3 X = dens(texture(uExpo, vUv).rgb*uExpoAmt, uDensX);
     if(linOn()){ c = (uExpoOnly > 0.5 ? vec3(0.) : c) + X; if(uExpoTone > 0.5) c = mix(c, 1. - 0.2*exp(-(c-0.8)/0.2), step(0.8, c)); }
@@ -6503,6 +6415,7 @@ void main(){
     else
 #endif
     z -= 2.*spanP(uSpaceR, float(id), 7.)*ageV;
+    if(uStayV == 1){ float zz = mod(z + 3., 4.) - 3.; vCol.a *= smoothstep(-3., -2.4, zz)*(1. - smoothstep(0.6, 1., zz)); z = zz; }      // bleibende Partikel: Tiefe läuft im Kreis (hinten raus, vorn wieder rein)
     vCol.a *= exp(-uFog*max(-z, 0.)*0.5);
   }
   if(uColMode==7) vCol.rgb = gradAt(0.5 + 0.5*z)*uColGain;          // Flugtiefe: auf dich zu = Ende des Gradienten
@@ -7137,7 +7050,6 @@ let pGrad2DTex = makeTex(0);        // … und Partikel (je Partikelsystem eigen
 let pGradTex = makeTex(0);          // eigener Gradient der Partikel
 const elGradTex = makeTex(0);       // eigener Gradient der Dauerpartikel
 const svGradTex = makeTex(0);       // Klang-Verlauf
-var tGradTex = makeTex(0);          // Verlauf nach Alter im Zeit-Raum
 var fireGradTex = makeTex(0);       // eigener Feuer-Verlauf
 var fireBBTex = null;               // Glut-Farbe (wird beim ersten Feuer berechnet)
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -7594,7 +7506,7 @@ function sysBar() {
   bar.innerHTML = '<div class="sysChips">' + L.map((sy, i) => `<button data-a="sel" data-i="${i}" class="${i === cur ? 'on' : ''}" title="Auswählen · Doppelklick: umbenennen">` +
       `<i class="${(i === cur ? params.mPart : sy.vals && sy.vals.mPart) ? 'live' : ''}"></i>${i + 1} · ${sy.name.replace(/</g, '&lt;')}</button>`).join('') +
     `<button data-a="new" title="Neues Partikelsystem" ${L.length >= SYS_MAX ? 'disabled' : ''}>＋</button></div>` +
-    '<div class="sysAct"><select data-a="tpl" title="Vorlage für dieses System"><option value="">Vorlage für dieses System …</option>' +
+    '<div class="sysAct"><select data-a="tpl"' + (L.length > 1 ? '' : ' style="display:none"') + ' title="Vorlage für dieses System"><option value="">Vorlage für dieses System …</option>' +
     Object.keys(SYS_PRESETS).map(n => `<option>${n}</option>`).join('') + '</select>' +
     `<button data-a="dup" title="Dieses System kopieren" ${L.length >= SYS_MAX ? 'disabled' : ''}>⧉</button><button data-a="up" title="Nach vorn (weiter unten im Bild)" ${cur === 0 ? 'disabled' : ''}>↑</button>` +
     `<button data-a="down" title="Nach hinten (weiter oben im Bild)" ${cur === L.length - 1 ? 'disabled' : ''}>↓</button><button data-a="ren" title="Umbenennen">✎</button>` +
@@ -7611,7 +7523,7 @@ function sysRename(i) {
 // Speichern: oben stehen immer die Werte von System 1, weitere Systeme in pSys
 function sysToState(o) {
   if (typeof SYS === 'undefined' || (SYS.list.length === 1 && SYS.cur === 0 && SYS.list[0].name === 'Partikel')) return o;
-  const keys = sysKeys(), strip = v => { if (v && v.pmods) v.pmods = v.pmods.map(m => { const x = { ...m }; delete x._meter; delete x._cv; delete x._draw; delete x.open; return x; }); return v; };
+  const keys = sysKeys(), strip = v => { if (v && v.pmods) v.pmods = v.pmods.map(m => { const x = { ...m }; delete x._meter; delete x._cv; delete x._draw; delete x.open; delete x.more; return x; }); return v; };
   const live = {}; for (const k of keys) live[k] = o[k];
   if (SYS.cur !== 0) { const v0 = SYS.list[0].vals || {}; for (const k of keys) o[k] = clone(k in v0 ? v0[k] : controls[k].def); }
   o.pSys = SYS.list.map((sy, i) => i === 0 ? { name: sy.name } : { name: sy.name, vals: strip(clone(i === SYS.cur ? live : sy.vals)) });
@@ -7733,6 +7645,8 @@ buildUI();
   const rank = d => { const t = d.querySelector('summary').textContent; const i = OUT_ORDER.findIndex(o => t.startsWith(o)); return i < 0 ? 99 : i; };
   if (out.length) { const mark = document.createComment('out'); G.insertBefore(mark, out[0]);
     for (const d of out.sort((a, b) => rank(a) - rank(b))) G.insertBefore(d, mark); mark.remove(); } }
+{ const G = $('groups'), rk = d => INK_ORDER.findIndex(x => d.querySelector('summary').textContent.trim().startsWith(x)), ink = [...G.children].filter(d => d.tagName === 'DETAILS' && d.dataset.tab === 'ink');
+  if (ink.length) { const mark = document.createComment('ink'); G.insertBefore(mark, ink[0]); for (const d of ink.sort((a, b) => rk(a) - rk(b))) G.insertBefore(d, mark); mark.remove(); } }
 compactLabels();
 // ---------- ∿ an den Partikel-Reglern: jeder Wert ist fest oder hängt von etwas ab (Alter = Kurve über die Lebenszeit, oder eine Quelle)
 var DEP = {
@@ -7743,51 +7657,96 @@ var DEP = {
   pHeatOut: { t: [20] }, pPushOut: { t: [21] },
 };
 const envFlat = v => !v || [0, 0.25, 0.5, 0.75, 1].every(t => Math.abs(envVal(t, v) - 1) < 2e-3);
+// Feld am Regler: „hängt ab von …“. Partikel-Eigenschaften werden je Partikel gesteuert (pmods), alle anderen Regler im Ganzen (mods)
 function depInit() {
+  for (const { id } of modTargetsList()) if (!DEP[id] && !/^mac\d/.test(id) && !/^sc[A-Z]/.test(id) && !controls[id].row.closest('[data-tab=hide]')) DEP[id] = { t: [] };
   for (const [id, d] of Object.entries(DEP)) {
     const c = controls[id]; if (!c || !c.row) continue;
     const lab = c.row.querySelector('label'); if (!lab) continue;
+    d.glob = c.type === 'range' || c.type === 'span';
     const b = document.createElement('button'); b.className = 'depbtn'; b.textContent = '∿';
-    b.title = 'Fest oder abhängig: dieser Wert kann je Partikel vom Alter (Kurve über die Lebenszeit), von Temperatur, Druck, Tempo, Scherung, Klang … abhängen';
+    b.title = 'Diesen Wert steuern lassen (Klang, Zeit, Temperatur, Tempo …)';
     b.onclick = e => { e.preventDefault(); e.stopPropagation(); d.open = !d.open; depRender(id); };
     (lab.querySelector('.right') || lab).append(b); d.btn = b;
-    const pn = document.createElement('div'); pn.className = 'deppanel'; pn.style.display = 'none'; d.panel = pn;
-    const hd = document.createElement('div'); hd.className = 'dph'; hd.textContent = 'Abhängigkeiten von „' + (c.label || id).replace(/ \(.*$/, '') + '“ – je Partikel';
-    pn.append(hd);
-    d.envBox = document.createElement('div'); d.envBox.style.display = 'grid'; d.envBox.style.gap = '6px';
-    for (const e of d.env || []) if (controls[e] && controls[e].row) d.envBox.append(controls[e].row);
-    d.list = document.createElement('div'); d.add = document.createElement('div'); d.add.className = 'dpadd';
-    pn.append(d.envBox, d.list, d.add);
-    c.row.after(pn);
   }
+  // Kurven über die Lebenszeit: bleiben immer in der Karte (gehören zum Partikelsystem), sichtbar nur auf Wunsch
+  for (const id in DEP) for (const e of DEP[id].env || []) if (controls[e] && controls[e].row) { const d = DEP[id];
+    if (!d.envHome) { d.envHome = document.createElement('div'); d.envHome.className = 'deppanel'; d.envHome.style.display = 'none'; controls[id].row.after(d.envHome); } d.envHome.append(controls[e].row); }
   depRenderAll();
 }
-function depOn(id) {
-  const d = DEP[id]; if (!d) return false;
-  return (params.pmods || []).some(m => m.on && d.t.includes(+m.tgt)) || (d.env || []).some(e => params.pLifeMode !== 'stay' && !envFlat(params[e]));
+function depMods(id) { const d = DEP[id]; if (!d) return [];
+  return [...(params.pmods || []).filter(m => d.t.includes(+m.tgt)).map(m => ({ cid: 'pmods', m })), ...(params.mods || []).filter(m => m.tgt === id).map(m => ({ cid: 'mods', m }))]; }
+const depEnvOn = id => !!DEP[id] && (DEP[id].env || []).some(e => params.pLifeMode !== 'stay' && !envFlat(params[e]));
+function depOn(id) { return depMods(id).some(x => x.m.on) || depEnvOn(id); }
+function depPanel(id) {
+  const d = DEP[id], c = controls[id];
+  if (!d.panel) { d.panel = document.createElement('div'); d.panel.className = 'deppanel'; }
+  // unter die ganze Zeile setzen: steht rechts daneben noch ein Regler, kommt das Feld erst nach ihm
+  let at = c.row, n = c.row.nextElementSibling; while (n && (n === d.panel || !n.offsetParent)) n = n.nextElementSibling;
+  if (n && n.classList.contains('row') && !n.classList.contains('wide') && !c.row.classList.contains('wide') && c.row.offsetParent && n.offsetLeft > c.row.offsetLeft + 20) at = n;
+  if (d.panel.previousElementSibling !== at) at.after(d.panel);
+  return d.panel;
 }
 function depRender(id) {
   const d = DEP[id]; if (!d || !d.btn) return;
   depSync1(id);
   if (!d.open) return;
-  d.envBox.style.display = (d.env || []).length && params.pLifeMode !== 'stay' ? 'grid' : 'none';
-  modsRender('pmods', { only: d.t, into: d.list });
-  d.add.innerHTML = '';
-  const full = (params.pmods || []).length >= 8;
-  for (const t of d.t) { const tg = PM_TGT.p.find(x => x[0] === t); if (!tg) continue;
-    const b = document.createElement('button'); b.textContent = '+ ' + (d.t.length > 1 ? tg[1] : 'Abhängigkeit') + ' von …'; b.disabled = full;
-    b.onclick = () => { pmNew('p', t); depRender(id); }; d.add.append(b); }
-  if (full) { const h = document.createElement('span'); h.className = 'bhint'; h.textContent = 'Alle 8 Abhängigkeiten dieses Systems sind belegt.'; d.add.append(h); }
-  if ((d.env || []).length && params.pLifeMode !== 'stay') { const h = document.createElement('div'); h.className = 'bhint'; h.textContent = 'Kurve über die Lebenszeit = Abhängigkeit vom Alter. Flach (überall 1) = fest.'; d.add.append(h); }
+  const pn = depPanel(id), c = controls[id], L = depMods(id); pn.textContent = '';
+  const hd = document.createElement('div'); hd.className = 'dph'; const hs = document.createElement('span'); hs.textContent = 'Was steuert „' + ctlName(id) + '“?';
+  const x = document.createElement('button'); x.textContent = 'Fertig'; x.onclick = () => { d.open = false; depRender(id); }; hd.append(hs, x); pn.append(hd);
+  for (const { cid, m } of L) pn.append(simpleBox(cid, m, id));
+  const part = d.t.length > 0, full = part && (params.pmods || []).length >= 8, can = part || d.glob;
+  const pick = first => {                              // noch nichts gewählt: nur die eine Frage
+    const w = document.createElement('div'); w.className = 'sb'; const l = document.createElement('div'); l.className = 'sl';
+    const sp = document.createElement('span'); sp.textContent = 'hängt ab von'; const sel = document.createElement('select');
+    sel.innerHTML = '<option value="">– nichts, fester Wert –</option>' + srcOptions(part ? 'p' : 'g', { src: '' }); sel.value = '';
+    sel.onchange = () => { if (sel.value) depAdd(id, sel.value); }; l.append(sp, sel, document.createElement('span')); w.append(l);
+    if (!first) { const f = document.createElement('div'); f.className = 'sf'; } return w; };
+  if (full && !L.length) { const h = document.createElement('div'); h.className = 'bhint'; h.textContent = 'Dieses Partikelsystem hat schon 8 Abhängigkeiten – mehr gehen nicht. Oben in der Leiste siehst du sie alle.'; pn.append(h); }
+  else if (can && !L.length) pn.append(pick(true));
+  const ft = document.createElement('div'); ft.className = 'dpadd'; pn.append(ft);
+  if (can && L.length && !full) { const b = document.createElement('button'); b.textContent = '+ noch etwas'; b.title = 'Eine zweite Quelle für denselben Regler'; b.onclick = () => { b.remove(); ft.before(pick(false)); }; ft.append(b); }
+  if (d.envHome && params.pLifeMode !== 'stay') {
+    const on = depEnvOn(id), b = document.createElement('button'); b.textContent = (d.envOpen ? '▾ ' : '▸ ') + 'Verlauf über die Lebenszeit' + (on ? ' ●' : ''); if (on) b.style.color = '#ffb347';
+    b.onclick = () => { d.envOpen = !d.envOpen; depRender(id); }; ft.append(b);
+    d.envHome.style.display = d.envOpen ? '' : 'none';
+    if (d.envOpen) { pn.after(d.envHome); for (const e of d.env) if (controls[e] && controls[e].render) try { controls[e].render(); } catch (er) {} }
+  }
+}
+function depAdd(id, src) {
+  const d = DEP[id];
+  if (src === '__learn') { if (d.t.length) { const m = pmNew('p', d.t[0], ''); if (m) { MIDI.learn = m.id; MIDI.learnList = 'pmods'; startMidi(true); } } else modNew(id, 'midi'); }
+  else if (d.t.length) { const m = pmNew('p', d.t[0], src); if (m) srcAuto('pmods', m); }
+  else modNew(id, null, src);
+  d.open = true; depRender(id);
+}
+function depOpen(id) { const d = DEP[id]; if (!d || !d.btn) return modNew(id); d.open = true; depReveal(id); depRender(id); }
+function depReveal(id) {
+  const c = controls[id], card = c && c.row && c.row.closest('details'); if (!card) return;
+  revealCard(card); card.open = true;
+  if (typeof lvReveal === 'function') lvReveal(id);
+  setTimeout(() => { (DEP[id] && DEP[id].open && DEP[id].panel && DEP[id].panel.isConnected ? DEP[id].panel : c.row).scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
 }
 function depSync1(id) {
   const d = DEP[id], c = controls[id]; if (!d || !d.btn) return;
-  d.btn.classList.toggle('on', depOn(id)); d.btn.classList.toggle('open', !!d.open);
-  d.panel.style.display = d.open && c.row.style.display !== 'none' ? '' : 'none';
+  const on = depOn(id); d.btn.classList.toggle('on', on); d.btn.classList.toggle('open', !!d.open);
+  if (LVS && LVS.some(l => lvIds(l).includes(id))) lvSync();
+  if (d.envHome && !(d.open && d.envOpen && params.pLifeMode !== 'stay' && c.row.style.display !== 'none')) d.envHome.style.display = 'none';
+  if (d.panel) { d.panel.style.display = d.open && c.row.style.display !== 'none' ? '' : 'none'; if (!d.open && d.panel.isConnected) d.panel.remove(); }
+  // Klartext unter dem Regler: wovon er abhängt
+  const L = depMods(id); let inf = c.row.querySelector('.modinfo');
+  if (!L.length && !depEnvOn(id)) { if (inf) inf.remove(); }
+  else {
+    if (!inf) { inf = document.createElement('div'); inf.className = 'modinfo'; inf.onclick = () => { d.open = !d.open; depRender(id); }; c.row.append(inf); }
+    const t = L.map(({ cid, m }) => modText(cid, m, id)); if (depEnvOn(id)) t.push('← Verlauf über die Lebenszeit');
+    const tx = t.join('  ·  '); if (inf.textContent !== tx) { inf.textContent = tx; inf.title = tx + '  (Klicken zum Ändern)'; }
+    inf.classList.toggle('off', L.length > 0 && !L.some(x => x.m.on) && !depEnvOn(id));
+  }
+  c.row.classList.toggle('ctrld', L.some(x => x.cid === 'mods' && x.m.on && x.m.mode === 'set'));
 }
-function depSync() { if (typeof DEP === 'object') for (const id in DEP) depSync1(id); }
-function depRenderAll() { for (const id in DEP) if (DEP[id].btn) depRender(id); }
-depInit();
+function depSync() { if (typeof DEP === 'object') for (const id in DEP) if (DEP[id].btn) depSync1(id); }
+let depT = 0;
+function depRenderAll() { clearTimeout(depT); depT = setTimeout(() => { for (const id in DEP) if (DEP[id].btn) DEP[id].open ? depRender(id) : depSync1(id); modBarSync(); }, 0); }
 sysBar();
 buildTabs();
 // Zusätze (Echo, Verzweigung) gleich in der Entstehungs-Karte ein- und ausschalten – gespiegelt zum Schalter der eigenen Karte
@@ -7968,14 +7927,19 @@ function modMark(id, clear) {
 }
 // ---------- Verbindungen anlegen
 let modNextId = 1;
-function modNew(tgt, how) {
+function modNew(tgt, how, src) {
   const c = controls[tgt]; const list = (params.mods || []).slice();
   const id = Math.max(modNextId, ...list.map(m => m.id + 1), 1); modNextId = id + 1;
   const m = { id, on: true, tgt, src: 'lfoSin', rate: 0.2, phase: 0, mode: 'mul', lo: 0, hi: 1, curve: clone(CURVES.lin[1]), smooth: false, att: 0.02, rel: 0.15, keep: false, open: true };
   if (how === 'midi') { Object.assign(m, { src: '', mode: 'set', lo: c ? c.min : 0, hi: c ? c.max : 1, att: 0, rel: 0.03, keep: true }); MIDI.learn = id; MIDI.learnList = 'mods'; if (!MIDI.on) startMidi(true); }
-  if (how === 'audio') Object.assign(m, { src: 'auBass', mode: 'mul', lo: 0.3, hi: 1.6, att: 0.01, rel: 0.25 });
+  if (src) {                      // vom Regler aus: von „so wie jetzt eingestellt“ nach „deutlich mehr“ (oder weniger, wenn er schon hoch steht), in echten Werten
+    const b = tgt in MOD.base ? MOD.base[tgt] : params[tgt], v0 = isSpan(b) ? (b.lo + b.hi) / 2 : +b || 0, mx = c.max, mn = c.min;
+    const up = Math.abs(v0) - mn < (mx - mn) * 0.7, v1 = up ? Math.abs(v0) + (mx - Math.abs(v0)) * 0.4 : mn + (Math.abs(v0) - mn) * 0.4;
+    Object.assign(m, { src, mode: 'set', lo: v0, hi: +(v1 * (v0 < 0 ? -1 : 1)).toPrecision(4), att: /^au/.test(src) ? 0.03 : 0.15, rel: /^au/.test(src) ? 0.25 : 0.15 });
+  }
   list.forEach(x => x.open = false); list.push(m);
   setControl('mods', list); onChange('mods');
+  if (DEP[tgt] && DEP[tgt].btn) { DEP[tgt].open = true; depRender(tgt); depReveal(tgt); return params.mods.find(x => x.id === id) || m; }
   const card = controls.mods.row.closest('details'); if (card) { revealCard(card); card.open = true; setTimeout(() => controls.mods.row.lastElementChild && controls.mods.row.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); }
   return params.mods.find(x => x.id === id) || m;
 }
@@ -8016,15 +7980,14 @@ function buildMods(c, row) {
   const head = document.createElement('div'); head.className = 'modtop';
   const add = document.createElement('button');
   if (c.cfg.kind === 'g') {
-    add.textContent = '+ Verbindung'; add.onclick = () => modNew(controls.vort ? 'vort' : modTargetsList()[0].id);
+    add.style.display = 'none';
     const midi = document.createElement('button'); midi.textContent = 'MIDI starten'; midi.onclick = () => startMidi(true);
     head.append(add, midi);
     c.statusEl = document.createElement('div'); c.statusEl.className = 'bhint'; row.append(head, c.statusEl);
   } else {
-    add.textContent = '+ Abhängigkeit (höchstens 8)'; add.onclick = () => pmNew(c.cfg.kind); c.addBtn = add;
+    add.style.display = 'none';
     const tip = document.createElement('div'); tip.className = 'bhint';
-    tip.textContent = c.cfg.kind === 'p' ? 'Übersicht aller Abhängigkeiten dieses Systems. Am einfachsten über den Knopf ∿ direkt am Regler. Jede verbindet eine Quelle – je Partikel (Alter, Tempo, Temperatur, Gedränge …), am Ort (Strömung, Scherung, Druck, Wärme, Person …) oder global (Klang, Zeit, Makros, MIDI, mit Versatz als Welle) – über eine Kurve mit einer Eigenschaft; wahlweise mit Nachlauf oder als Auslöser.'
-      : 'Jeder Platz verbindet eine Quelle – je Element, am Ort (Strömung, Druck, Wärme …) oder global (Klang, Zeit, Makros, MIDI) – über eine Kurve mit einer Eigenschaft der Dauerpartikel.';
+    tip.textContent = 'Alles, was dieses Partikelsystem steuert (höchstens 8). Neu anlegen: Klick auf ∿ neben einem Regler.';
     head.append(add); row.append(head, tip);
   }
   c.list = document.createElement('div'); row.append(c.list);
@@ -8041,95 +8004,180 @@ function srcOptions(kind, m) {
   return o;
 }
 function pmSrcName(k) { for (const g of [...PM_SRC_LOCAL.p, ...PM_SRC_LOCAL.e, PM_SRC_PLACE]) for (const [v, n] of g[1]) if (v === k) return n; return srcName(k); }
-function modsRender(cid = 'mods', opt = null) {
+// ---------- Einfache Bedienung: „hängt ab von [Quelle]“, Regelweg von „wenig“ nach „viel“, Reaktion. Alles Weitere unter „Mehr“
+var MODUI = [];                                     // offene Anzeigen, die live mitlaufen
+var SRC_WORDS = { pAge: ['neu', 'alt'], pSpd: ['langsam', 'schnell'], pAcc: ['ruhig', 'Stoß'], pRnd: ['die einen', 'die anderen'], pTemp: ['kalt', 'heiß'], pCrowd: ['allein', 'dicht'],
+  fSpd: ['ruhig', 'schnell'], fCurl: ['dreht rechts', 'dreht links'], fPres: ['Unterdruck', 'Überdruck'], fShear: ['gleichmäßig', 'verzerrt'], fHeat: ['kalt', 'heiß'], fFire: ['kein Feuer', 'Flamme'],
+  fInk: ['keine Tinte', 'viel Tinte'], fCam: ['dunkel', 'hell'], fMask: ['daneben', 'auf der Person'], fNear: ['weit weg', 'nah'], fDepth: ['fern', 'nah'], fHt: ['Tal', 'Berg'],
+  fY: ['unten', 'oben'], fX: ['links', 'rechts'], fCen: ['Mitte', 'Rand'], auAll: ['leise', 'laut'], auBass: ['kein Bass', 'viel Bass'], auMid: ['keine Mitten', 'viele Mitten'], auHigh: ['keine Höhen', 'viele Höhen'],
+  auBeat: ['dazwischen', 'Schlag'], auPitch: ['tief', 'hoch'], auCent: ['dumpf', 'hell'], auNote: ['Ton C', 'Ton F'], flMax: ['ruhig', 'schnell'], lfoSq: ['aus', 'an'] };
+const srcWords = src => SRC_WORDS[src] || (/^lfo/.test(src) ? ['Wellental', 'Wellenberg'] : /^mac/.test(src) ? ['Makro 0', 'Makro 1'] : /^midin/.test(src) ? ['losgelassen', 'gedrückt'] : /^midi/.test(src) ? ['Regler zu', 'Regler auf'] : ['wenig', 'viel']);
+const srcShort = src => src ? pmSrcName(src).replace(/ \(.*$/, '') : 'MIDI lernen …';
+function ctlName(id) { const c = controls[id]; if (!c) return id; const n = c.row && c.row.querySelector('label .name, label > span:first-child'); return (n && n.textContent) || String(c.label).replace(/ \(.*$/, ''); }
+const pmTgtDef = t => PM_TGT.p.find(x => x[0] === +t) || [0, '?', 'mul', 0, 1];
+const pmTgtName = t => pmTgtDef(t)[1].replace(/ \(.*$/, '');
+const depOfTgt = t => { for (const id in DEP) if (DEP[id].t.includes(+t)) return id; return null; };
+// Wie ein Wert angezeigt wird: Prozent vom eingestellten Wert (×), oder in der Einheit des Reglers
+function modScale(cid, m) {
+  const c = cid === 'mods' ? controls[m.tgt] : null;
+  if (m.mode === 'mul') return { k: 100, unit: '%', dig: 0, a: 0, b: Math.max(200, 100 * Math.max(m.lo, m.hi) * 1.1), name: 'vom eingestellten Wert' };
+  if (c) { const sp = c.max - c.min;
+    if (m.mode === 'add') return { k: 1, unit: c.unit || '', dig: c.digits ?? 2, a: Math.min(-sp / 2, m.lo, m.hi), b: Math.max(sp / 2, m.lo, m.hi), name: 'kommt zum eingestellten Wert dazu' };
+    return { k: 1, unit: c.unit || '', dig: c.digits ?? 2, a: Math.min(c.bip ? -c.max : c.min, m.lo, m.hi), b: Math.max(c.max, m.lo, m.hi), name: 'der Regler selbst ist solange außer Kraft' }; }
+  const t = pmTgtDef(m.tgt), turn = +m.tgt === 3 || +m.tgt === 6;
+  if (t[2] === 'set' || m.mode === 'set') return { k: 100, unit: '%', dig: 0, a: 0, b: 100, name: '' };
+  const k = turn ? 360 : 1, r = Math.max(Math.abs(t[3]), Math.abs(t[4])) * 2, neg = t[3] < 0 || +m.tgt === 10 || turn;
+  return { k, unit: turn ? '°' : '', dig: turn ? 0 : 2, a: Math.min(neg ? -r * k : 0, m.lo * k, m.hi * k), b: Math.max(r * k, m.lo * k, m.hi * k), name: 'kommt zum eingestellten Wert dazu' };
+}
+function fmtDe(v, d) { return (+v).toFixed(d).replace('.', ','); }
+function modText(cid, m, id) {                       // „← Lautstärke: leise 0 % → laut 160 %“
+  const S = modScale(cid, m), w = srcWords(m.src), n = cid === 'pmods' && DEP[id] && DEP[id].t.length > 1 ? pmTgtName(m.tgt) + ' ' : '';
+  return `${n}← ${srcShort(m.src)}: ${w[0]} ${fmtDe(m.lo * S.k, S.dig)} → ${w[1]} ${fmtDe(m.hi * S.k, S.dig)}${S.unit.trim() ? ' ' + S.unit.trim() : ''}`;
+}
+// Feldquellen gleich einmessen, damit „wenig“ und „viel“ zu dem passen, was im Bild wirklich vorkommt
+function srcAuto(cid, m) { m.inLo = 0; m.inHi = 1; if (PM_LOCAL_ID[m.src] && !PM_NOGAIN.includes(m.src) && cid !== 'mods') srcMeasure(cid, m); }
+function srcMeasure(cid, m) { const kind = controls[cid].cfg.kind, rk = kind === 'g' ? m.id : kind + m.id;
+  MOD.meas.set(rk, { kind, id: m.id, cid, local: kind !== 'g' && !!PM_LOCAL_ID[m.src], until: (MOD.now || 0) + 3, vals: [] }); }
+function simpleBox(cid, m, home) {
+  const kind = controls[cid].cfg.kind, rk = kind === 'g' ? m.id : kind + m.id, local = () => kind !== 'g' && !!PM_LOCAL_ID[m.src];
+  const box = document.createElement('div'); box.className = 'sb' + (m.on ? '' : ' off');
+  const save = () => { setControl(cid, params[cid]); onChange(cid); };
+  const line = (txt, el, end) => { const l = document.createElement('div'); l.className = 'sl'; const a = document.createElement('span'); a.textContent = txt; l.append(a, el, end || document.createElement('span')); box.append(l); return l; };
+  const mkSel = (html, val, fn) => { const e = document.createElement('select'); e.innerHTML = html; e.value = val; e.onchange = () => fn(e.value); return e; };
+  // 1. wovon
+  const sSrc = mkSel('<option value="__none">– nichts, fester Wert –</option>' + srcOptions(kind, m), m.src || '__learn', v => {
+    if (v === '__none') { setControl(cid, params[cid].filter(x => x !== m)); onChange(cid); return; }
+    if (v === '__learn') { m.src = ''; MIDI.learn = m.id; MIDI.learnList = cid; startMidi(true); modsStatus(); }
+    else { m.src = v; if (PM_GAIN[v]) m.gain = PM_GAIN[v]; srcAuto(cid, m); if (/^au/.test(v) && !AU.on) startAudio(true); }
+    save(); });
+  const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'switch'; on.checked = m.on; on.title = 'kurz aus- und wieder einschalten'; on.onchange = () => { m.on = on.checked; save(); };
+  line('hängt ab von', sSrc, on);
+  // 2. was (nur wenn der Regler mehrere Eigenschaften hat)
+  if (kind === 'p') { const T = home && DEP[home] ? DEP[home].t : PM_TGT.p.map(t => t[0]);
+    if (T.length > 1) line('verändert', mkSel(T.map(t => `<option value="${t}">${pmTgtName(t)}</option>`).join(''), String(m.tgt), v => { const t = pmTgtDef(v); m.tgt = +v; m.mode = t[2]; m.lo = t[3]; m.hi = t[4]; save(); })); }
+  // 3. Regelweg: blau = wenig, orange = viel; darunter, wo die Quelle gerade ist
+  const S = modScale(cid, m), W = srcWords(m.src), cv = document.createElement('canvas'); cv.className = 'way'; cv.width = 720; cv.height = 124;
+  cv.title = 'Beide Punkte ziehen: blau gilt bei „' + W[0] + '“, orange bei „' + W[1] + '“. Doppelklick vertauscht sie.'; box.append(cv);
+  const X = v => 26 + (v * S.k - S.a) / (S.b - S.a) * (cv.width - 52), V = x => (S.a + (x - 26) / (cv.width - 52) * (S.b - S.a)) / S.k;
+  const draw = () => {
+    const g = cv.getContext('2d'), w = cv.width, y = 58; g.clearRect(0, 0, w, cv.height);
+    // live: wo die Werte gerade liegen
+    const res = x => m.lo + (m.hi - m.lo) * curveEval(m.curve, x, m.smooth);
+    if (m.on && local()) { const xs = localSamples(kind, m);
+      if (xs && xs.length) { const B = new Float32Array(48); for (const x of xs) { const q = (X(res(inMap(m, x))) - 26) / (w - 52); B[Math.min(47, Math.max(0, Math.floor(q * 48)))]++; }
+        const mx = Math.max(...B); g.fillStyle = 'rgba(255,179,71,.55)'; for (let i = 0; i < 48; i++) if (B[i]) { const h = 6 + 34 * Math.sqrt(B[i] / mx); g.fillRect(26 + i * (w - 52) / 48, y - 8 - h, (w - 52) / 48 - 2, h); } } }
+    else if (m.on) { const rt = MOD.rt[rk]; if (rt) { const x = X(res(rt.x)); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x - 9, y - 30); g.lineTo(x + 9, y - 30); g.fill(); } }
+    g.fillStyle = '#2b303a'; g.fillRect(26, y - 3, w - 52, 6);
+    if (m.mode === 'mul' && S.a <= 100 && S.b >= 100) { g.fillStyle = '#6b7688'; g.fillRect(X(1) - 1, y - 10, 2, 20); g.font = '18px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('100 %', X(1), 26); }
+    const a = X(m.lo), b = X(m.hi), gr = g.createLinearGradient(a, 0, b === a ? a + 1 : b, 0); gr.addColorStop(0, '#5fb3ff'); gr.addColorStop(1, '#ffb347');
+    g.fillStyle = gr; g.fillRect(Math.min(a, b), y - 5, Math.abs(b - a), 10);
+    for (const [x, c] of [[a, '#5fb3ff'], [b, '#ffb347']]) { g.fillStyle = c; g.beginPath(); g.arc(x, y, 13, 0, 6.2832); g.fill(); g.strokeStyle = '#0d1016'; g.lineWidth = 3; g.stroke(); }
+    g.font = '21px system-ui, sans-serif'; const lab = (x, t, c, o) => { const tw = g.measureText(t).width / 2; g.fillStyle = c; g.textAlign = 'center'; g.fillText(t, Math.min(w - 6 - tw, Math.max(6 + tw, x)), o); };
+    const near = Math.abs(a - b) < 190; lab(a, W[0], '#8fc4ff', 97); lab(b, W[1], '#ffb347', near ? 118 : 97);
+  };
+  let drag = null; const px = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * cv.width; };
+  const mv = e => { if (!drag) return; const st = S.unit === '%' ? 0.01 : 10 ** -S.dig / S.k, v = Math.min(S.b, Math.max(S.a, V(px(e)) * S.k)) / S.k; m[drag] = +(Math.round(v / st) * st).toFixed(6); draw(); ends(); };
+  cv.onpointerdown = e => { const x = px(e); drag = Math.abs(x - X(m.lo)) < Math.abs(x - X(m.hi)) || (m.lo === m.hi && x < X(m.lo)) ? 'lo' : 'hi'; cv.setPointerCapture(e.pointerId); if (Math.abs(x - X(m[drag])) > 16) mv(e); };
+  cv.onpointermove = mv; cv.onpointerup = cv.onpointercancel = () => { if (drag) { drag = null; save(); } };
+  cv.ondblclick = () => { const t = m.lo; m.lo = m.hi; m.hi = t; save(); };
+  const en = document.createElement('div'); en.className = 'ends'; const mkEnd = (k, w) => { const l = document.createElement('label'), i = document.createElement('input'), u = document.createElement('span'); i.type = 'text'; i.inputMode = 'decimal';
+    i.onchange = () => { const v = parseFloat(i.value.replace(',', '.')); if (isFinite(v)) { m[k] = v / S.k; save(); } }; i.onkeydown = e => e.stopPropagation(); u.textContent = S.unit.trim(); l.append(w + ':', i, u); en.append(l); return i; };
+  const eA = mkEnd('lo', W[0]), eB = mkEnd('hi', W[1]), ends = () => { eA.value = fmtDe(m.lo * S.k, S.dig); eB.value = fmtDe(m.hi * S.k, S.dig); }; ends(); box.append(en);
+  // 4. Reaktion / Wellen-Dauer / Mikrofon
+  if (/^lfo/.test(m.src)) { const r = document.createElement('input'); r.type = 'range'; r.min = -1; r.max = 2; r.step = 0.01; const o = document.createElement('output'), sh = () => { const T = 1 / Math.max(m.rate, 1e-3); r.value = Math.log10(T); o.textContent = fmtDe(T, T < 10 ? 1 : 0) + ' s'; r.style.setProperty('--p', (Math.log10(T) + 1) / 3 * 100 + '%'); };
+    r.oninput = () => { m.rate = +(1 / 10 ** +r.value).toPrecision(4); sh(); }; r.onchange = save; sh(); line('eine Welle dauert', r, o); }
+  { const trig = kind === 'p' && m.mem === 'trig', loc = local(), get = () => trig ? (m.half ?? 0.6) : loc ? (m.mem === 'lag' ? m.lag ?? 0.5 : 0) : Math.max(m.att, m.rel), M = trig ? 5 : 3;
+    const r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.005; const o = document.createElement('output');
+    const sh = () => { const v = get(), q = Math.sqrt(Math.min(1, v / M)); r.value = q; r.style.setProperty('--p', q * 100 + '%'); o.textContent = v < 0.015 ? 'sofort' : fmtDe(v, v < 1 ? 2 : 1) + ' s'; };
+    r.oninput = () => { const v = +(M * r.value ** 2).toFixed(3); if (trig) m.half = Math.max(0.05, v); else if (loc) { m.mem = v < 0.01 ? 'now' : 'lag'; m.lag = v; } else m.att = m.rel = v; sh(); };
+    r.onchange = save; sh(); line(trig ? 'klingt ab in' : 'folgt träge', r, o); }
+  { const nd = srcNeed(m.src); if (nd) box.append(needNote(nd)); }
+  // 5. Fuß
+  const ft = document.createElement('div'); ft.className = 'sf'; const bt = (t, ti, fn) => { const b = document.createElement('button'); b.textContent = t; b.title = ti; b.onclick = fn; ft.append(b); return b; };
+  if (/^au/.test(m.src) && !AU.on) bt('🎤 Mikrofon einschalten', 'Ohne Mikrofon bleibt der Wert bei „' + W[0] + '“', () => { startAudio(true); setTimeout(() => modsRender(cid), 1500); }).style.color = '#ffb347';
+  if (!/^(lfo|mac|midi)/.test(m.src) && !['pAge', 'pRnd', 'fMask', 'fY', 'fX', 'fCen'].includes(m.src)) { const me = MOD.meas.get(rk); const b = bt(me ? 'misst …' : 'Quelle einmessen', 'Schaut 3 Sekunden zu und passt „' + W[0] + '“ und „' + W[1] + '“ an das an, was wirklich vorkommt', () => { srcMeasure(cid, m); modsRender(cid); }); b.disabled = !!me; }
+  bt(m.more ? 'Weniger' : 'Mehr …', 'Kurve, Wirkung, Auslöser, Versatz …', () => { m.more = !m.more; modsRender(cid); });
+  if (S.name) { const h = document.createElement('span'); h.className = 'hint'; h.textContent = (S.unit === '%' && m.mode === 'mul' ? '% ' : '') + S.name; ft.append(h); }
+  box.append(ft);
+  if (m.more) box.append(expertBox(cid, m, save));
+  draw(); MODUI.push({ el: cv, cv, draw, get local() { return local(); } });
+  return box;
+}
+// Hinweis, wenn eine Quelle nichts liefert, weil ihr Modul aus ist (dann ist ihr Wert genau 0)
+const MODN = { mHeat: 'Wärme ist', mFire: 'Feuer ist', mPress: 'Druck ist', mInk: 'Tinte ist', mPart: 'Partikel sind', mSndViz: 'Klang-Grafik ist' };
+const heatNeed = () => params.mHeat || params.mFire ? null : 'mHeat';
+function srcNeed(src) { return src === 'pTemp' ? heatNeed() : src === 'fHeat' ? (params.mHeat ? null : 'mHeat') : src === 'fFire' ? (params.mFire ? null : 'mFire') : src === 'fPres' ? (params.mPress ? null : 'mPress') : src === 'fInk' ? (params.mInk ? null : 'mInk') : null; }
+function needNote(mod) { const d = document.createElement('div'); d.className = 'needNote'; const t = document.createElement('span'); t.textContent = `⚠ ${MODN[mod]} aus – die Quelle ist 0.`; const b = document.createElement('button'); b.textContent = 'Einschalten';
+  b.onclick = e => { e.preventDefault(); setControl(mod, true); onChange(mod); depRenderAll(); }; d.append(t, b); return d; }
+const G_NEED = { 3: 'mHeat', 6: 'mPress' };
+const NEED = { inkIn: { part: 'mPart', heat: 'mHeat', fire: 'mFire' }, pSrc: { 7: 'mInk', 8: 'mInk', 9: 'mHeat', 10: 'mPress', 11: 'mPress', 17: 'mSndViz', 18: 'mFire' }, gradSrc: G_NEED, grad2Src: G_NEED, grad3Src: G_NEED, magSrc: { heat: 'mHeat' }, pColMode: { 8: 'heat*' } };
+function needSync() {
+  for (const id in NEED) { const r = controls[id] && controls[id].row; if (!r) continue; let m = NEED[id][params[id]]; if (m === 'heat*') m = heatNeed(); if (m && params[m]) m = null;
+    const o = r.querySelector('.needNote'); if (o && o.dataset.m === m) continue; if (o) o.remove(); if (m) { const n = needNote(m); n.dataset.m = m; r.append(n); } }
+}
+function expertBox(cid, m, save) {
+  const kind = controls[cid].cfg.kind, rk = kind === 'g' ? m.id : kind + m.id;
+  const g = document.createElement('div'); g.className = 'mg';
+  const lab = (txt, el) => { const l = document.createElement('label'); l.className = 'ml'; const s = document.createElement('span'); s.textContent = txt; l.append(s, el); g.append(l); return el; };
+  const sel = (opts, val, fn) => { const s = document.createElement('select'); s.innerHTML = opts; s.value = val; s.onchange = () => fn(s.value); return s; };
+  const num = (val, fn, step = 0.01) => { const i = document.createElement('input'); i.type = 'number'; i.step = step; i.value = +(+val).toPrecision(5); i.onchange = () => fn(+i.value); return i; };
+  lab('Wirkung', sel('<option value="mul">Multiplizieren (% vom Wert)</option><option value="set">Ersetzen (Wert selbst)</option><option value="add">Dazuzählen</option>', m.mode,
+    v => { m.mode = v; if (kind === 'g') { const cc = controls[m.tgt]; if (v === 'mul') { m.lo = 0; m.hi = 1; } else if (v === 'add') { m.lo = 0; m.hi = cc ? (cc.max - cc.min) * 0.25 : 1; } else if (cc) { m.lo = cc.min; m.hi = cc.max; } } save(); }));
+  if (kind === 'p') lab('Verhalten', sel('<option value="now">Folgt der Quelle</option><option value="lag">Folgt träge (glüht nach)</option><option value="trig">Auslöser (blitzt auf, klingt ab)</option>', m.mem || 'now', v => { m.mem = v; save(); }));
+  if (kind === 'p' && m.mem === 'trig') { lab('Auslösen ab (0 … 1)', num(m.thr ?? 0.6, v => { m.thr = v; save(); })); lab('wieder bereit unter', num(m.recov ?? 0.15, v => { m.recov = Math.min(1, Math.max(0, v)); save(); })); }
+  if (kind === 'g' || !PM_LOCAL_ID[m.src]) { lab('Anstieg (s)', num(m.att, v => { m.att = Math.max(0, v); save(); })); lab('Abfall (s)', num(m.rel, v => { m.rel = Math.max(0, v); save(); })); }
+  if (/^lfo/.test(m.src)) lab('Welle: Versatz (0–1)', num(m.phase, v => { m.phase = v; save(); }));
+  if (kind === 'p' && !PM_LOCAL_ID[m.src]) { lab('Läuft als Welle durchs Bild (s)', num(m.delay ?? 0, v => { m.delay = Math.min(3, Math.max(0, v)); save(); }));
+    if (m.delay > 0) lab('Welle läuft', sel([['rnd', 'zufällig'], ['cen', 'von der Mitte nach außen'], ['y', 'von oben nach unten'], ['x', 'von links nach rechts'], ['near', 'von der Person weg']]
+      .map(([k, n]) => `<option value="${k}">${n}</option>`).join(''), m.delayBy || 'rnd', v => { m.delayBy = v; save(); })); }
+  if (kind !== 'g' && PM_LOCAL_ID[m.src] && !PM_NOGAIN.includes(m.src)) lab('Empfindlichkeit (×)', num(m.gain ?? 1, v => { m.gain = v; save(); }));
+  { const w = document.createElement('div'); w.className = 'ml'; w.style.gridColumn = '1 / -1'; const sp = document.createElement('span'); sp.textContent = 'Quelle: von – bis (wird auf die ganze Kurve gestreckt)';
+    const r = document.createElement('div'); r.className = 'inrow'; const rs = document.createElement('button'); rs.textContent = '0 – 1'; rs.onclick = () => { m.inLo = 0; m.inHi = 1; save(); };
+    r.append(num(m.inLo ?? 0, v => { m.inLo = v; save(); }, 'any'), num(m.inHi ?? 1, v => { m.inHi = v; save(); }, 'any'), rs); w.append(sp, r); g.append(w); }
+  const cw = document.createElement('div'); cw.className = 'mcurve'; const cv = document.createElement('canvas'); cv.width = 440; cv.height = 150;
+  const pre = sel('<option value="">Kurve: Vorlage …</option>' + Object.entries(CURVES).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''), '', v => { if (!CURVES[v]) return; m.curve = clone(CURVES[v][1]); m.smooth = CURVES[v][2]; save(); });
+  const sm = document.createElement('label'); sm.className = 'check'; const smc = document.createElement('input'); smc.type = 'checkbox'; smc.checked = !!m.smooth; smc.onchange = () => { m.smooth = smc.checked; save(); }; sm.append(smc, 'weich zwischen den Punkten');
+  const tip = document.createElement('div'); tip.className = 'bhint'; tip.textContent = 'Punkte ziehen · Doppelklick setzt oder löscht einen Punkt'; cw.append(cv, pre, sm, tip);
+  if (kind === 'g') { const kp = document.createElement('label'); kp.className = 'check'; const kpc = document.createElement('input'); kpc.type = 'checkbox'; kpc.checked = !!m.keep; kpc.onchange = () => { m.keep = kpc.checked; save(); }; kp.append(kpc, 'bleibt beim Presetwechsel (z. B. für einen Controller)'); cw.append(kp); }
+  g.append(cw); const dr = curveEditor(m, cv, save, rk, kind, save); MODUI.push({ el: cv, cv, draw: dr, local: kind !== 'g' && !!PM_LOCAL_ID[m.src] });
+  return g;
+}
+// Karten „Modulationen“ (alles) und „Abhängigkeiten“ (dieses Partikelsystem): Liste, ein Klick öffnet dasselbe einfache Feld
+const modHome = (cid, m) => cid === 'mods' ? m.tgt : depOfTgt(m.tgt);
+function modArea(id) { const c = controls[id], d = c && c.row && c.row.closest('details'); return d ? tabName(d.dataset.tab) : ''; }
+function modsRender(cid = 'mods') {
   const c = controls[cid]; if (!c || !c.list) return;
-  const kind = c.cfg.kind, L = opt ? opt.into : c.list; L.innerHTML = '';
-  const list = params[cid] || [];
-  if (!opt && cid === 'pmods') setTimeout(depRenderAll, 0);
+  const kind = c.cfg.kind, L = c.list, list = params[cid] || []; L.innerHTML = '';
+  if (typeof DEP === 'object') depRenderAll();
   if (c.addBtn) c.addBtn.disabled = list.length >= 8;
   const save = () => { setControl(cid, params[cid]); onChange(cid); };
-  const tgtName = m => kind === 'g' ? (controls[m.tgt] ? controls[m.tgt].label : m.tgt) : ((PM_TGT[kind].find(t => t[0] === +m.tgt) || [0, '?'])[1]);
-  for (const m of (opt ? list.filter(x => opt.only.includes(+x.tgt)) : list)) {
+  for (const m of list) {
     const box = document.createElement('div'); box.className = 'modbox' + (m.on ? '' : ' off');
-    const h = document.createElement('div'); h.className = 'mh';
-    const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'switch'; on.checked = m.on;
+    const h = document.createElement('div'); h.className = 'mh'; const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'switch'; on.checked = m.on;
     on.onclick = e => e.stopPropagation(); on.onchange = () => { m.on = on.checked; save(); };
-    const t = document.createElement('span'); t.className = 'mt'; t.textContent = `${tgtName(m)}  ←  ${m.src ? pmSrcName(m.src) : (MIDI.learn === m.id ? 'MIDI lernen …' : '–')}`;
-    if (kind === 'g') { const cc = controls[m.tgt], card = cc && cc.row && cc.row.closest('details') ? cc.row.closest('details').querySelector('summary').textContent.trim() : '';
-      if (card) { const sp = document.createElement('span'); sp.className = 'mc'; sp.textContent = card.length > 34 ? card.slice(0, 33) + '…' : card; t.append(sp); } }
-    const meter = document.createElement('span'); meter.className = 'mm'; meter.innerHTML = '<i></i><b></b>'; m._meter = meter;
-    const del = document.createElement('button'); del.textContent = '×'; del.title = 'löschen';
-    del.onclick = e => { e.stopPropagation(); params[cid] = list.filter(x => x !== m); save(); };
-    h.append(on, t, meter, del); h.onclick = () => { m.open = !m.open; modsRender(cid); };
-    box.append(h);
-    if (m.open) {
-      const g = document.createElement('div'); g.className = 'mg';
-      const lab = (txt, el) => { const l = document.createElement('label'); l.className = 'ml'; const s = document.createElement('span'); s.textContent = txt; l.append(s, el); g.append(l); return el; };
-      const sel = (opts, val, fn) => { const s = document.createElement('select'); s.innerHTML = opts; s.value = val; s.onchange = () => fn(s.value); return s; };
-      const num = (val, fn, step = 0.01) => { const i = document.createElement('input'); i.type = 'number'; i.step = step; i.value = +(+val).toPrecision(5); i.onchange = () => fn(+i.value); return i; };
-      if (kind === 'g') {
-        const tg = modTargetsList(); let tOpts = '', lastCard = null;
-        for (const x of tg) { if (x.card !== lastCard) { if (lastCard !== null) tOpts += '</optgroup>'; tOpts += `<optgroup label="${x.card.replace(/"/g, '')}">`; lastCard = x.card; } tOpts += `<option value="${x.id}">${x.label}</option>`; }
-        tOpts += '</optgroup>';
-        lab('Ziel (Regler)', sel(tOpts, m.tgt, v => { const cc = controls[v]; m.tgt = v; if (m.mode !== 'mul' && cc) { m.lo = cc.min; m.hi = cc.max; } save(); }));
-      } else {
-        lab('Ziel (Eigenschaft)', sel(PM_TGT[kind].map(([i, n]) => `<option value="${i}">${n}</option>`).join(''), String(m.tgt),
-          v => { const t = PM_TGT[kind].find(x => x[0] === +v); m.tgt = +v; if (t) { m.mode = t[2]; m.lo = t[3]; m.hi = t[4]; } save(); }));
-      }
-      lab('Quelle', sel(srcOptions(kind, m), m.src || '__learn', v => {
-        if (v === '__learn') { m.src = ''; MIDI.learn = m.id; MIDI.learnList = cid; startMidi(true); modsStatus(); } else { m.src = v; if (PM_GAIN[v]) m.gain = PM_GAIN[v]; } save(); }));
-      if (/^lfo/.test(m.src)) { lab('Tempo (Schwingungen je Sekunde)', num(m.rate, v => { m.rate = v; save(); })); lab('Versatz (0–1)', num(m.phase, v => { m.phase = v; save(); })); }
-      if (kind !== 'g' && PM_LOCAL_ID[m.src] && !PM_NOGAIN.includes(m.src)) lab('Empfindlichkeit der Quelle (×)', num(m.gain ?? 1, v => { m.gain = v; save(); }));
-      lab('Wirkung', sel('<option value="mul">Multiplizieren (Faktor von – bis)</option><option value="set">Ersetzen (Wert von – bis)</option><option value="add">Addieren (von – bis dazu)</option>', m.mode,
-        v => { m.mode = v; if (kind === 'g') { const cc = controls[m.tgt]; if (v === 'mul') { m.lo = 0; m.hi = 1; } else if (v === 'add') { m.lo = 0; m.hi = cc ? (cc.max - cc.min) * 0.25 : 1; } else if (cc) { m.lo = cc.min; m.hi = cc.max; } } save(); }));
-      lab('von (Kurve = 0)', num(m.lo, v => { m.lo = v; save(); }, 'any'));
-      lab('bis (Kurve = 1)', num(m.hi, v => { m.hi = v; save(); }, 'any'));
-      { // Eingangsbereich: welcher Teil der Quelle auf die ganze Breite der Kurve gestreckt wird
-        const rk = kind === 'g' ? m.id : kind + m.id;
-        const w = document.createElement('div'); w.className = 'ml'; w.style.gridColumn = '1 / -1';
-        const sp = document.createElement('span'); sp.textContent = 'Eingang: Quelle von – bis wird auf die ganze Kurve gestreckt (links → rechts)';
-        const r = document.createElement('div'); r.className = 'inrow';
-        const a = num(m.inLo ?? 0, v => { m.inLo = v; save(); }, 'any'), b = num(m.inHi ?? 1, v => { m.inHi = v; save(); }, 'any');
-        const mb = document.createElement('button'), M = MOD.meas.get(rk);
-        mb.textContent = M ? 'misst …' : 'Bereich messen (3 s)'; mb.disabled = !!M;
-        mb.title = 'Beobachtet die Quelle 3 Sekunden lang und setzt den Eingang so, dass sie die ganze Kurve durchläuft';
-        mb.onclick = () => { MOD.meas.set(rk, { kind, id: m.id, cid, local: kind !== 'g' && !!PM_LOCAL_ID[m.src], until: (MOD.now || 0) + 3, vals: [] }); modsRender(cid); };
-        const rs = document.createElement('button'); rs.textContent = '0 – 1'; rs.title = 'Eingang zurücksetzen'; rs.onclick = () => { m.inLo = 0; m.inHi = 1; save(); };
-        r.append(a, b, mb, rs); w.append(sp, r); g.append(w);
-      }
-      if (kind === 'p') {                // Gedächtnis je Partikel und Versatz (Welle) für globale Quellen
-        lab('Gedächtnis', sel('<option value="now">Sofort (folgt der Quelle direkt)</option><option value="lag">Nachlauf (folgt träge, glüht nach)</option><option value="trig">Auslöser (blitzt auf, klingt ab)</option>',
-          m.mem || 'now', v => { m.mem = v; save(); modsRender(cid); }));
-        if (m.mem === 'lag') lab('Nachlauf (s)', num(m.lag ?? 0.5, v => { m.lag = Math.max(0, v); save(); }));
-        if (m.mem === 'trig') { lab('Schwelle (Eingang 0 … 1)', num(m.thr ?? 0.6, v => { m.thr = v; save(); })); lab('Halbwertszeit (s)', num(m.half ?? 0.6, v => { m.half = Math.max(0.01, v); save(); }));
-          lab('Erholung: wieder auslösbar unter', num(m.recov ?? 0.15, v => { m.recov = Math.min(1, Math.max(0, v)); save(); })); }
-        if (!PM_LOCAL_ID[m.src]) { lab('Versatz je Partikel (s) – Welle', num(m.delay ?? 0, v => { m.delay = Math.min(3, Math.max(0, v)); save(); modsRender(cid); }));
-          if (m.delay > 0) lab('Versatz nach', sel([['rnd', 'Zufall je Partikel'], ['cen', 'Abstand zur Mitte (Welle nach außen)'], ['y', 'Höhe (von oben nach unten)'], ['x', 'Breite (von links nach rechts)'], ['near', 'Abstand zur Person']]
-            .map(([k, n]) => `<option value="${k}">${n}</option>`).join(''), m.delayBy || 'rnd', v => { m.delayBy = v; save(); })); }
-      }
-      if (kind === 'g' || !PM_LOCAL_ID[m.src]) {
-        lab('Anstieg (s, glättet nach oben)', num(m.att, v => { m.att = Math.max(0, v); save(); }));
-        lab('Abfall (s, glättet nach unten)', num(m.rel, v => { m.rel = Math.max(0, v); save(); }));
-      }
-      const cw = document.createElement('div'); cw.className = 'mcurve';
-      const cv = document.createElement('canvas'); cv.width = 440; cv.height = 150; m._cv = cv;
-      const pre = sel('<option value="">Kurve: Vorlage …</option>' + Object.entries(CURVES).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''), '',
-        v => { if (!CURVES[v]) return; m.curve = clone(CURVES[v][1]); m.smooth = CURVES[v][2]; save(); });
-      const sm = document.createElement('label'); sm.className = 'check'; const smc = document.createElement('input'); smc.type = 'checkbox'; smc.checked = !!m.smooth;
-      smc.onchange = () => { m.smooth = smc.checked; save(); }; sm.append(smc, 'weich zwischen den Punkten');
-      const tip = document.createElement('div'); tip.className = 'bhint'; tip.textContent = 'Kurve: Punkte ziehen · Doppelklick setzt oder löscht einen Punkt · links = Eingang „von“, rechts = Eingang „bis“ · orange = wo die Quelle gerade ist';
-      cw.append(cv, pre, sm, tip);
-      if (kind === 'g') { const kp = document.createElement('label'); kp.className = 'check'; const kpc = document.createElement('input'); kpc.type = 'checkbox'; kpc.checked = !!m.keep;
-        kpc.onchange = () => { m.keep = kpc.checked; save(); }; kp.append(kpc, 'bleibt beim Presetwechsel (z. B. für einen Controller)'); cw.append(kp); }
-      g.append(cw);
-      curveEditor(m, cv, save, kind === 'g' ? m.id : kind + m.id, kind, () => onChange(cid));
-      box.append(g);
-    }
+    const t = document.createElement('span'); t.className = 'mt'; const id = modHome(cid, m), nm = kind === 'g' ? ctlName(m.tgt) : pmTgtName(m.tgt);
+    t.innerHTML = `${kind === 'g' ? `<span class="mc">${modArea(m.tgt)} · </span>` : ''}<b></b> <span style="color:#ffb347"></span>`; t.children[t.children.length - 2].textContent = nm; t.lastChild.textContent = '← ' + srcShort(m.src);
+    const go = document.createElement('button'); go.textContent = '→'; go.title = 'Zum Regler springen'; go.onclick = e => { e.stopPropagation(); if (id) depOpen(id); };
+    const del = document.createElement('button'); del.textContent = '×'; del.title = 'löschen'; del.onclick = e => { e.stopPropagation(); setControl(cid, list.filter(x => x !== m)); onChange(cid); };
+    h.append(on, t, go, del); h.onclick = () => { m.open = !m.open; modsRender(cid); }; box.append(h);
+    if (m.open) { const w = document.createElement('div'); w.style.padding = '4px 10px 10px'; w.append(simpleBox(cid, m, null)); box.append(w); }
     L.append(box);
   }
-  if (opt) return;
-  if (!list.length) { const e = document.createElement('div'); e.className = 'bhint';
-    e.textContent = kind === 'g' ? 'Noch keine Verbindungen. „+ Verbindung“ oder Rechtsklick auf einen Regler → „Modulieren …“ / „MIDI lernen“.' : 'Noch keine Plätze belegt.'; L.append(e); }
+  if (!list.length) { const e = document.createElement('div'); e.className = 'bhint'; e.textContent = 'Noch nichts. Klick auf ∿ neben einem Regler.'; L.append(e); }
+}
+// Leiste oben: alles, was gerade gesteuert wird – ein Klick springt zum Regler
+let modBarKey = '';
+function modBarSync() {
+  const B = $('modBar'); if (!B || typeof SYS === 'undefined') return;
+  const it = [];
+  for (const m of params.mods || []) if (m.on && controls[m.tgt]) it.push({ a: modArea(m.tgt), n: ctlName(m.tgt), s: srcShort(m.src), id: m.tgt, sys: -1 });
+  SYS.list.forEach((sy, i) => { const v = i === SYS.cur ? params : sy.vals || {}; if (!v.mPart) return;
+    for (const m of v.pmods || []) if (m.on) it.push({ a: SYS.list.length > 1 ? sy.name : 'Partikel', n: pmTgtName(m.tgt), s: srcShort(m.src), id: depOfTgt(m.tgt), sys: i }); });
+  const key = JSON.stringify(it); if (key === modBarKey) return; modBarKey = key;
+  B.textContent = ''; if (!it.length) return;
+  const l = document.createElement('span'); l.textContent = '∿ gesteuert:'; l.title = 'Diese Werte ändern sich gerade von selbst'; B.append(l);
+  for (const x of it) { const b = document.createElement('button'); b.innerHTML = '<span></span><b></b><span></span>'; b.children[0].textContent = x.a + ' · '; b.children[1].textContent = x.n; b.children[2].textContent = ' ← ' + x.s;
+    b.title = 'Zum Regler springen und ändern'; b.onclick = () => { if (x.sys >= 0 && x.sys !== SYS.cur) sysSelect(x.sys); if (x.id) depOpen(x.id); }; B.append(b); }
 }
 function inMap(m, xr) { return Math.min(1, Math.max(0, (xr - (m.inLo ?? 0)) / Math.max((m.inHi ?? 1) - (m.inLo ?? 0), 1e-4))); }
 function localSamples(kind, m) {             // Stichprobe der Partikel für diesen Platz (frisch), sonst null
@@ -8163,7 +8211,7 @@ function curveEditor(m, cv, save, rk, kind = 'g', commit = save) {
       info = `Quelle ${rt.xr !== undefined ? (+rt.xr).toFixed(2) : '–'} → Kurve ${y.toFixed(2)}`; }
     if (info) { g.font = '11px system-ui, sans-serif'; g.fillStyle = '#9aa6b8'; g.fillText(info, P + 4, P + 12); }
   };
-  m._draw = draw; draw();
+  draw();
   let drag = -1, moved = false;
   const pos = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, ((e.clientX - r.left) * W / r.width - P) / (W - 2 * P))), Math.min(1, Math.max(0, (H - P - (e.clientY - r.top) * H / r.height) / (H - 2 * P)))]; };
   const near = (x, y) => { let b = -1, bd = 0.004; m.curve.forEach(([px, py], i) => { const d = (px - x) ** 2 + ((py - y) * 0.6) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
@@ -8178,6 +8226,7 @@ function curveEditor(m, cv, save, rk, kind = 'g', commit = save) {
     else if (i < 0) { let k = m.curve.findIndex(p => p[0] > x); if (k < 0) k = m.curve.length - 1; m.curve.splice(k, 0, [x, y]); }
     else return;
     draw(); commit(); };
+  return draw;
 }
 function measDone(rk, M) {                   // „Bereich messen“: 2 % – 98 % der beobachteten Werte als Eingang
   MOD.meas.delete(rk);
@@ -8185,27 +8234,31 @@ function measDone(rk, M) {                   // „Bereich messen“: 2 % – 98
   const v = M.vals.filter(Number.isFinite).sort((a, b) => a - b);
   if (v.length >= 3) {
     let lo = v[Math.floor(v.length * 0.02)], hi = v[Math.min(v.length - 1, Math.ceil(v.length * 0.98) - 1)];
-    if (hi - lo < 0.02) { const c = (lo + hi) / 2; lo = Math.max(0, c - 0.01); hi = lo + 0.02; }
+    if (hi - lo < 0.02) { statusEl.textContent = `„${pmSrcName(m.src).replace(/ \(.*$/, '')}“ hat sich beim Einmessen kaum verändert – Bereich bleibt 0 … 1.`; lo = 0; hi = 1; }
     m.inLo = +lo.toFixed(3); m.inHi = +hi.toFixed(3);
   }
   setControl(M.cid, params[M.cid]); onChange(M.cid);
 }
 function modMeters() {
-  for (const [cid, kind] of [['mods', 'g'], ['pmods', 'p'], ['emods', 'e']]) for (const m of params[cid] || []) {
-    if (!m._meter || !m._meter.isConnected) continue;
-    const local = kind !== 'g' && PM_LOCAL_ID[m.src], bar = m._meter.firstChild, band = m._meter.lastChild;
-    let y = 0, b0 = 0, b1 = 0;
-    if (local) {                                 // je Partikel verschieden: Mittel als Balken, 10 % – 90 % als Band
-      const xs = m.on ? localSamples(kind, m) : null;
-      if (xs && xs.length) { const ys = xs.map(x => curveEval(m.curve, inMap(m, x), m.smooth)).sort((a, b) => a - b);
-        y = ys.reduce((a, b) => a + b, 0) / ys.length; b0 = ys[Math.floor(ys.length * 0.1)]; b1 = ys[Math.min(ys.length - 1, Math.floor(ys.length * 0.9))]; }
-    } else { const rt = MOD.rt[kind === 'g' ? m.id : kind + m.id]; y = rt && m.on ? (kind === 'g' ? rt.y : curveEval(m.curve, rt.x, m.smooth)) : 0; }
-    bar.style.width = (y * 100) + '%';
-    band.style.left = (b0 * 100) + '%'; band.style.width = (Math.max(0, b1 - b0) * 100) + '%';
-    m._meter.title = local ? 'je Partikel verschieden: Balken = Mittel, helles Band = 80 % der Partikel' : 'Wert der Kurve gerade';
-    if (m._draw && m._cv && m._cv.isConnected) m._draw();
+  MODUI = MODUI.filter(u => u.el.isConnected);
+  for (const u of MODUI) if (u.el.offsetParent) u.draw();
+  modBands(); modsStatus();
+}
+// Orangefarbenes Band am Regler: in welchem Bereich er sich durch die Steuerung bewegt
+function modBands() {
+  for (const id in DEP) {
+    const c = controls[id]; if (!DEP[id].btn || !c.row) continue;
+    let bd = c.row.querySelector('.modband');
+    const L = c.row.offsetParent ? depMods(id).filter(x => x.m.on && (x.cid === 'mods' || (+x.m.tgt === DEP[id].t[0] && x.m.mode === 'mul'))) : [];
+    const inp = c.type === 'range' ? c.el : c.els && c.els[0];
+    if (!L.length || !inp) { if (bd) bd.remove(); continue; }
+    const b = id in MOD.base ? MOD.base[id] : params[id], v = isSpan(b) ? (b.lo + b.hi) / 2 : +b, { m } = L[0];
+    const e = k => m.mode === 'mul' ? v * k : m.mode === 'add' ? v + k : k, f = x => Math.min(1, Math.max(0, (Math.abs(x) - c.min) / (c.max - c.min)));
+    const a = Math.min(f(e(m.lo)), f(e(m.hi))), z = Math.max(f(e(m.lo)), f(e(m.hi)));
+    if (!bd) { bd = document.createElement('div'); bd.className = 'modband'; c.row.append(bd); }
+    const r = inp.getBoundingClientRect(), rr = c.row.getBoundingClientRect();
+    bd.style.left = (r.left - rr.left + 7 + a * (r.width - 14)) + 'px'; bd.style.width = Math.max(4, (z - a) * (r.width - 14)) + 'px'; bd.style.top = (r.top - rr.top + r.height / 2 + 5) + 'px';
   }
-  modsStatus();
 }
 // ---------- Modulation pro Partikel / Dauerpartikel: 8 Plätze, Quelle je Partikel oder am Ort, Ziel im Shader
 var PM_SRC_LOCAL = {
@@ -8260,9 +8313,9 @@ function fpBuild() {
   if (!R.fp0 || R.fp0.w !== w || R.fp0.h !== h) { free(R.fp0); free(R.fp1); free(R.fpM); R.fp0 = target(w, h); R.fp1 = target(w, h); R.fpM = target(w, h); }
   use(P.fpMask); bindInput('uInSel', '0'); draw(R.fpM);
   const near = softBlur('fpNear', R.fpM, 0.12 * h);
-  use(P.fpPack); tex('uVelF', R.vel.read); tex('uHeatF', R.heat.read); tex('uPresF', R.pres.read); tex('uDyeF', R.dye.read);
-  tex('uFireF', params.mFire && R.fire ? R.fire.read : R.heat.read); f1('uFireOnF', params.mFire && R.fire ? 1 : 0); tex('uNearF', near);
-  f2('uTx', 1 / w, 1 / h); f1('uPK', 1.5 / h);
+  use(P.fpPack); tex('uVelF', R.vel.read); tex('uHeatF', R.heat.read); tex('uPresF', presNow().t); tex('uDyeF', R.dye.read);
+  tex('uFireF', params.mFire && R.fire ? R.fire.read : zeroT()); f1('uFireOnF', params.mFire && R.fire ? 1 : 0); tex('uNearF', near);
+  f2('uTx', 1 / w, 1 / h); f1('uPK', presNow().k);
   draw(mrtTarget(R.fp0, R.fp1));
 }
 // Verlauf der globalen Quellen (für „Versatz je Partikel“): 3,2 s, 128 Stützstellen je Platz
@@ -8323,7 +8376,7 @@ function backCouple(dt) {
   if (!R.pBack || R.pBack.w !== w || R.pBack.h !== h) { free(R.pBack); R.pBack = target(w, h); }
   backSplat(R.pBack, 0, 3, w * h / Math.max(ptN(), 1));
   if (params.pPushOut > 0 && PT.vel && PT.velOn) { use(P.backVel); tex('uV', R.vel.read); tex('uB', R.pBack); f1('uK', params.pPushOut * dt); draw(R.vel.write); R.vel.swap(); }
-  if (params.pHeatOut > 0) { use(P.backHeat); tex('uH', R.heat.read); tex('uB', R.pBack); f1('uK', params.pHeatOut * dt); draw(R.heat.write); R.heat.swap(); }
+  if (params.pHeatOut > 0 && params.mHeat) { use(P.backHeat); tex('uH', R.heat.read); tex('uB', R.pBack); f1('uK', params.pHeatOut * dt); draw(R.heat.write); R.heat.swap(); }
 }
 const pmTgt = (t, list = pmList('p')) => list.some(m => +m.tgt === t);
 const PM_MEM = { now: 0, lag: 1, trig: 2 };
@@ -8366,7 +8419,7 @@ function pmEval(kind, rdt) {
 const PROBE = { p: { t: 0 }, e: { t: 0 } };
 function pmProbeWanted(kind, list) {
   const c = controls[kind === 'p' ? 'pmods' : 'emods'];
-  return list.some(m => PM_LOCAL_ID[m.src]) && (MOD.meas.size > 0 || (c && c.row && c.row.offsetParent));
+  return list.some(m => PM_LOCAL_ID[m.src]) && (MOD.meas.size > 0 || (c && c.row && c.row.offsetParent) || MODUI.some(u => u.local && u.cv.offsetParent));
 }
 function pmProbe(kind, list, n, pass) {
   const Q = PROBE[kind], now = performance.now() / 1000;
@@ -8381,6 +8434,7 @@ function pmProbe(kind, list, n, pass) {
     return;
   }
   if (now - Q.t < 0.2 || !pmProbeWanted(kind, list)) return;
+  if (kind === 'p' && SYS.inRun && SYS.runI !== SYS.cur) return;        // Anzeige: nur das gewählte System
   Q.t = now;
   const S = 16, stride = Math.max(1, Math.floor(n / S)), halves = list.length > 4 ? 2 : 1;
   if (!Q.tg) { Q.tg = [target(S, S), target(S, S)]; Q.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, Q.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, S * S * 4 * 4 * 2, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); Q.buf = new Float32Array(S * S * 4 * 2); }
@@ -8408,13 +8462,151 @@ function pmBind(kind, on = true) {
     tex('uMS0', R.pmDummy); tex('uMS1', R.pmDummy); return; }
   gl.uniform4iv(cur.u['uPMI[0]'], sys.pmI); tex('uMS0', sys.ms[0]); tex('uMS1', sys.ms[1]);
 }
-function pmNew(kind, tgt) {
+function pmNew(kind, tgt, src0) {
   const key = kind === 'p' ? 'pmods' : 'emods', list = (params[key] || []).slice(); if (list.length >= 8) return null;
   const id = Math.max(1, ...list.map(m => m.id + 1)), t = (tgt !== undefined && PM_TGT[kind].find(x => x[0] === tgt)) || PM_TGT[kind][0];
   list.forEach(x => x.open = false);
-  const src = kind === 'p' ? (params.pLifeMode === 'stay' ? 'pTemp' : 'pAge') : 'fSpd';
+  const src = src0 !== undefined ? src0 : kind === 'p' ? (params.pLifeMode === 'stay' ? 'pTemp' : 'pAge') : 'fSpd';
   const m = { id, on: true, tgt: t[0], src, rate: 0.2, phase: 0, mode: t[2], lo: t[3], hi: t[4], gain: PM_GAIN[src] || 1, curve: clone(CURVES.lin[1]), smooth: false, att: 0.02, rel: 0.15, open: true, mem: 'now' };
   list.push(m); setControl(key, list); onChange(key); return m;
+}
+depInit();
+// ===================== Presets je Bereich: Kamera, Optical Flow, Fluid, Feuer, Tinte, Partikel – jeder Bereich für sich, alles andere bleibt =====================
+const AREAS = { cam: 'Kamera', flow: 'Flow', fluid: 'Fluid', fire: 'Feuer', ink: 'Tinte', part: 'Partikel' };
+const CAM_IMG = ['camLevels', 'camGamma', 'camBright', 'camContrast', 'camSat'], CAM_KEY = [...CAM_IMG, 'mKey', 'keyMode', 'keyThr', 'keySoft', 'keyInv', 'keyImg', 'keyCol'];
+const CAM_RS = ['srcKind', 'rsImg', 'rsNear', 'rsFar', 'rsSoft', 'rsFill', 'rsRad', 'rsTemporal', 'rsDepthG'];
+const RS0 = { srcKind: 'rs', rsImg: '0', rsNear: 0.5, rsFar: 2.8, rsSoft: 0.4, rsFill: 0.4, rsRad: 3, rsTemporal: 0.3, rsDepthG: 1 };
+// Eintrag: v = Werte, from = Bereich aus einem mitgelieferten Preset, keys = nur diese Regler anfassen (sonst der ganze Bereich)
+const AREA_PRE = {
+  cam: {
+    'Bild': { 'Neutral': { keys: CAM_IMG, v: {} }, 'Klar und kräftig': { keys: CAM_IMG, v: { camLevels: { lo: 0.05, hi: 0.92 }, camContrast: 1.15, camSat: 1.25 } },
+      'Dunkler Raum (aufhellen)': { keys: CAM_IMG, v: { camLevels: { lo: 0.02, hi: 0.55 }, camGamma: 1.4 } }, 'Sehr hell / Gegenlicht': { keys: CAM_IMG, v: { camLevels: { lo: 0.25, hi: 1 }, camGamma: 0.8 } },
+      'Schwarzweiß': { keys: CAM_IMG, v: { camSat: 0, camContrast: 1.15 } }, 'Harter Schattenriss': { keys: CAM_IMG, v: { camLevels: { lo: 0.35, hi: 0.6 }, camSat: 0 } },
+      'Sanft und blass': { keys: CAM_IMG, v: { camContrast: 0.75, camSat: 0.7, camBright: 0.06 } } },
+    'Webcam: Person freistellen': { 'Person freigestellt (KI)': { keys: CAM_KEY, v: { mKey: true, keyMode: '2', keyImg: '0' } }, 'Weiße Silhouette (KI)': { keys: CAM_KEY, v: { mKey: true, keyMode: '2', keyImg: '2', keyCol: '#ffffff' } },
+      'Raum bleibt sichtbar, nur die Person bewegt': { keys: CAM_KEY, v: { mKey: true, keyMode: '2', keyImg: '1' } }, 'Ohne Freistellen': { keys: CAM_KEY, v: {} } },
+    'Tiefenkamera': { 'Tiefenkamera: Person in Farbe, weich': { keys: CAM_RS, v: RS0 }, 'Tiefenkamera: Silhouette, scharf': { keys: CAM_RS, v: { ...RS0, rsImg: '1', rsSoft: 0.15, rsRad: 1.5, rsTemporal: 0.15 } },
+      'Tiefenkamera: Silhouette, sehr ruhig': { keys: CAM_RS, v: { ...RS0, rsImg: '1', rsSoft: 0.6, rsRad: 8, rsFill: 0.8, rsTemporal: 0.7 } }, 'Tiefenkamera: Nähe als Helligkeit': { keys: CAM_RS, v: { ...RS0, rsImg: '2', rsRad: 4 } },
+      'Tiefenkamera: ganzer Raum (bis 6 m)': { keys: CAM_RS, v: { ...RS0, rsImg: '4', rsFar: 6 } } },
+  },
+  flow: { 'Mitgeliefert': Object.fromEntries(Object.entries(FLOW_PRESETS).map(([n, v]) => [n, { keys: FLOW_KEYS, v }])),
+    'Antrieb': { 'Antrieb: Fluid folgt der Bewegung (normal)': { keys: ['mDrive', 'forceMode', 'driveRate', 'gain', 'flowG', 'flowAngle', 'spread'], v: {} },
+      'Antrieb: kräftig schieben': { keys: ['mDrive', 'forceMode', 'driveRate', 'gain', 'flowG', 'flowAngle', 'spread'], v: { forceMode: '3', gain: 2, driveRate: 35 } },
+      'Antrieb: nur Impulse (Stöße)': { keys: ['mDrive', 'forceMode', 'driveRate', 'gain', 'flowG', 'flowAngle', 'spread'], v: { forceMode: '6', gain: 2.5 } },
+      'Antrieb: quer zur Bewegung (Strudel)': { keys: ['mDrive', 'forceMode', 'driveRate', 'gain', 'flowG', 'flowAngle', 'spread'], v: { flowAngle: 90, gain: 1.4 } },
+      'Antrieb: sanft und weit': { keys: ['mDrive', 'forceMode', 'driveRate', 'gain', 'flowG', 'flowAngle', 'spread'], v: { gain: 0.6, driveRate: 8, spread: 4 } } } },
+  fluid: {
+    'Wasser und Luft': { 'Wasser (Standard)': { v: {} }, 'Ruhiges Wasser': { v: { vort: 2, brake1: 0.8, visc: 1.5 } }, 'Lebendige Ruhe (bewegt sich von selbst)': { from: 'Physik: Lebendige Ruhe' }, 'Lange Schlieren': { from: 'Lange Schlieren' },
+      'Wild und wirbelig': { v: { vort: 18, brake1: 0.1, turbAmt: 0.3, turbScale: 0.15, velCap: 1.5 } }, 'Große, langsame Wirbel': { v: { vort: 14, vortSize: 0.18, brake1: 0.15, visc: 2 } },
+      'Rauch (feine Kräusel)': { v: { vort: 12, turbAmt: 0.35, turbScale: 0.08, turbSpeed: 0.8, brake1: 0.25 } }, 'Wasserglas (klein)': { from: 'Physik: Tinte im Wasserglas' }, 'Ozean (riesig)': { from: 'Physik: Ozean' } },
+    'Zäh': { 'Honig': { from: 'Physik: Honig' }, 'Stärke in Wasser (wird bei Bewegung fest)': { from: 'Physik: Stärke in Wasser' }, 'Lava (zäh, zieht sich zusammen)': { from: 'Physik: Lavalampe' }, 'Sand (bleibt sofort liegen)': { from: 'Sand' }, 'Öl (zerfällt in Tropfen)': { v: { mSurf: true, surfT: 0.8, surfSize: 0.02, visc: 4 } } },
+    'Druck und Form': { 'Druckwellen (wie Fluid V3)': { from: 'Physik: Fluid V3 (Druckwellen)' }, 'Wellen wie Tropfen in Wasser': { from: 'Physik: Tropfen in Wasser' }, 'Strömung um die Person': { from: 'Physik: Strömung um die Person' }, 'Atmende Form': { from: 'Physik: Atmende Form' },
+      'Magnet: kreist um die Person': { v: { mMag: true, magSrc: 'mask', magRad: 0.15, magFlOrbit: 1.5, vort: 3 } }, 'Magnet: zieht zur Person': { v: { mMag: true, magSrc: 'mask', magRad: 0.2, magFlAttr: 1.5 } } },
+    'Unmöglich (lila)': { 'Überschwinger': { from: 'Überschwinger' }, 'Über-Advektion': { from: 'Lila: Über-Advektion' }, 'Zeit läuft rückwärts': { from: 'Lila: Rückwärts' } } },
+  fire: { 'Feuer': Object.fromEntries(['Person brennt', 'Bewegung entzündet', 'Flammenkörper (nur Feuer)', 'Lodernder Umriss', 'Feuerhände (Bewegung, kurze Flammen)', 'Sanfte Flammen (ruhig)', 'Inferno (groß und wild)', 'Rauchiges Feuer', 'Blaue Gasflamme', 'Funkenregen', 'Glut & Asche',
+      'Weißglut (sehr heiß)', 'Magisches Feuer (lila, Fantasie)', 'Tinte brennt (für Tropfen & Klang)'].map(n => [n, { from: 'Feuer: ' + n }])),
+    'Nur Wärme (ohne Flammen)': { 'Aus (kein Feuer, keine Wärme)': { v: {} }, 'Warme Luft steigt von der Person auf': { v: { mHeat: true, shapeHeat: 1.5, cool: 0.6, buoy: 0.9 } }, 'Bewegung heizt': { v: { mHeat: true, shapeHeat: 0, motionHeat: 2.5, cool: 0.8, buoy: 0.8 } },
+      'Kalte Person (sinkt ab)': { v: { mHeat: true, shapeHeat: -1.2, buoy: 0.8, cool: 0.5 } }, 'Schwere Tinte sinkt': { v: { mHeat: true, shapeHeat: 0, buoy: 0, inkLift: -0.8 } }, 'Wind von der Seite': { v: { mHeat: true, shapeHeat: 0, buoy: 0, wind: 0.4, windAngle: 0 } } } },
+  ink: {
+    'Grundlagen': { 'Kamerabild als Tinte (Standard)': { v: {} }, 'Tinte aus': { v: { mInk: false } } },
+    'Look': { 'Blaue Tinte': { from: 'Klassisch: Tinte' }, 'Tinte in Milch': { from: 'Kreativ: Tinte in Milch' }, 'Aquarell': { from: 'Kreativ: Aquarell' }, 'Tusche auf Papier': { v: { inkModel: 'paper', inkDens: 2.2, inkColBy: 'one', inkCol: '#20242c', inject: 0.6, fade: 0.25 } },
+      'Kräftiger Farbstoff': { v: { inkModel: 'dye', inkDens: 2, inkSat: 1.6, inject: 0.8 } }, 'Glasmalerei': { from: 'Kreativ: Glasmalerei' }, 'Röntgen': { from: 'Kreativ: Röntgen' }, 'Magma': { from: 'Kreativ: Magma' }, 'Feuerfarben': { from: 'Klassisch: Feuer' },
+      'Farbton nach Tempo': { from: 'Farbton nach Tempo' }, 'Feuer ↔ Eis (nach Tempo)': { v: { mGrad: true, grad: gradOf('Feuer'), grad2: gradOf('Gletscher'), grad2Src: '1' } }, 'Synthwave ↔ Polarlicht (nach Richtung)': { v: { mGrad: true, grad: gradOf('Synthwave'), grad2: gradOf('Polarlicht'), grad2Src: '5' } } },
+    'Relief': { 'Relief: Ozean': { from: 'Klassisch: Relief' }, 'Relief: Chrom': { from: 'Klassisch: Chrom' }, 'Relief: Flüssiges Gold': { v: { mGrad: true, grad: gradOf('Gold'), mRelief: true, light: 1, spec: 1.6, refl: 0.35, reliefH: 9, reliefSoft: 4 } } },
+    'Ohne Kamera': { 'Überall gleichmäßig, eine Farbe': { v: { inkIn: 'flat', inkCol: '#2f7de6', inject: 0.5 } }, 'Wolken (wandern langsam)': { v: { inkIn: 'cloud', inkCol: '#7fb8ff', inkCloudS: 0.3, inkCloudV: 0.25, inject: 0.5, inMin: 0.35 } },
+      'Nur wo Bewegung ist': { v: { inkIn: 'motion', inkColBy: 'dir', inject: 0, add: 2, fade: 0.8 } }, 'Umriss der Person': { v: { inkIn: 'edge', inkCol: '#ffffff', inject: 0, add: 2, fade: 0.9 } }, 'Partikel malen': { v: { inkIn: 'part', inject: 0, add: 2.5, fade: 0.5 } },
+      'Tiefe (nah = viel Tinte)': { v: { inkIn: '3', mGrad: true, grad: gradOf('Tiefsee'), inject: 1.5 } } } },
+  part: { 'Neu und organisch': {}, 'Klassisch': {}, 'Bleiben': {}, 'Aus Presets': Object.fromEntries([['Bewegungs-Funken', 'Partikel: Bewegungs-Funken'], ['Dunkler Rauch', 'Partikel: Dunkler Rauch'], ['Nordlicht', 'Kreativ: Nordlicht'], ['Explosion', 'Kreativ: Explosion'], ['Drall-Galaxie', 'Kreativ: Drall-Galaxie'],
+      ['Blitz (verzweigt)', 'Partikel: Blitz'], ['Baum (verzweigt)', 'Partikel: Baum'], ['3D: auf dich zu', 'Partikel: Auf dich zu'], ['3D: Sog nach hinten', 'Partikel: Sog nach hinten'], ['3D: Funkenraum', 'Partikel: Funkenraum']].map(([n, f]) => [n, { from: f }])), 'Mehrere Systeme': {} },
+};
+{ const P0 = AREA_PRE.part, org = Object.values(ORG_T);
+  for (const [n, v] of Object.entries(SYS_PRESETS)) (org.includes(v) ? P0['Neu und organisch'] : v.pLifeMode === 'stay' ? P0['Bleiben'] : P0['Klassisch'])[n] = { v };
+  const two = (a, an, b, bn) => ({ v: a, sys: [{ name: an }, { name: bn, vals: b }] });
+  P0['Mehrere Systeme'] = { 'Meeresleuchten + Fischschwarm': two(ORG_T.leuchten, 'Meeresleuchten', ORG_T.schwarm, 'Fischschwarm'), 'Glimmer + Blasen': two(ORG_T.glimmer, 'Glimmer', ORG_T.blasen, 'Blasen'),
+    'Schleimpilz + Glut-Funken': two(ORG_T.schleim, 'Schleimpilz', ORG_T.glut, 'Glut-Funken') };
+  P0['Aus Presets']['Keine Partikel'] = { v: { mPart: false } }; }
+const areaUser = k => k === 'flow' ? userFlow : (userArea[k] = userArea[k] || {});
+const areaCur = {}, areaUndo = {}; let areaBusy = false, areaMap = null;
+const areaIds = k => k === 'cam' ? [...tabIds('cam'), ...CAM_RS] : tabIds(k);
+const areaOf = id => { if (!areaMap) { areaMap = {}; for (const k in AREAS) for (const i of areaIds(k)) areaMap[i] = k; } return areaMap[id]; };
+const areaFind = (k, n) => { for (const g in AREA_PRE[k]) if (AREA_PRE[k][g][n]) return AREA_PRE[k][g][n]; return null; };
+// Werte eines Bereichs-Presets: { vals, sys (nur Partikel), mods (∿-Steuerungen der Regler dieses Bereichs) }
+function areaVals(k, v) {
+  const n = v.slice(2);
+  if (v[0] === 'u') { const d = clone(areaUser(k)[n]); if (!d) return null; const sys = d.pSys, mods = d._mods; delete d.pSys; delete d._mods; return { vals: d, sys, mods }; }
+  const e = areaFind(k, n); if (!e) return null;
+  let src = { ...(e.from ? BUILTIN[e.from] : {}), ...(e.v || {}) }; src = migrateSmall(migrate(clone(src)));
+  const vals = {}; for (const id of e.keys || tabIds(k)) if (controls[id]) vals[id] = clone(id in src ? src[id] : controls[id].def);
+  return { vals, sys: e.sys || src.pSys };
+}
+function areaSet(k, a, sec) {
+  areaBusy = true;
+  const ids = Object.keys(a.vals).filter(id => controls[id]);
+  // ∿ auf Reglern dieses Bereichs gehören dazu: die alten gehen, die des Presets kommen (Controller mit „bleibt“ bleiben)
+  const old = params.mods || [], rest = old.filter(m => m.keep || !ids.includes(m.tgt)), add = (a.mods || []).map((m, i) => ({ ...m, id: Math.max(0, ...old.map(x => x.id)) + 1 + i }));
+  if (rest.length !== old.length || add.length) { setControl('mods', [...rest, ...add]); onChange('mods'); }
+  if (k === 'part') {
+    sysFromStateBefore(); const f = sysDefaults(); for (const id in a.vals) if (id in f) f[id] = a.vals[id];
+    sysApplyVals(f); for (const id of ['partAmt', 'partBlend']) if (id in a.vals && a.full) setControl(id, a.vals[id]);
+    sysFromStateAfter({ pSys: a.sys }); if (!a.sys && a.name) { SYS.list[0].name = a.name; sysBar(); }
+  } else {
+    const items = [];
+    for (const id of ids) { const c = controls[id], to = a.vals[id]; if (JSON.stringify(params[id]) === JSON.stringify(to)) continue;
+      if (SETUP.has(id)) { setControl(id, to); onChange(id); continue; }
+      if (sec > 0 && R && ['range', 'env', 'pad', 'span'].includes(c.type)) items.push([id, clone(params[id]), clone(to)]); else setControl(id, to); }
+    morph = items.length ? { t0: performance.now() / 1000, T: sec, items } : null;
+    if (k === 'cam') onKeyMode();
+    if (R) { updatePalette(); rebuildGradTex(); }
+  }
+  updateRelevance(); areaBusy = false; presetDirty = true; showPreset(); saveLast();
+}
+function areaNow(k) {                                // der Bereich, wie er gerade eingestellt ist (zum Speichern und für „Rückgängig“)
+  const st = getState(true), o = {}; for (const id of areaIds(k)) if (id in st) o[id] = clone(st[id]);
+  const ids = Object.keys(o), m = (st.mods || []).filter(x => ids.includes(x.tgt) && !x.keep); if (m.length) o._mods = m;
+  if (k === 'part' && st.pSys) o.pSys = clone(st.pSys); return o;
+}
+function areaApply(k, v) {
+  const a = areaVals(k, v); if (!a) return; const n = v.slice(2);
+  areaUndo[k] = { d: areaNow(k), cur: areaCur[k] }; a.name = n.replace(/ \(.*$/, '');
+  areaSet(k, a, +$('morph').value); areaCur[k] = { v, dirty: false }; areaLists(k); areaSave();
+  statusEl.textContent = `${AREAS[k]}: „${n}“ – alles andere bleibt.`;
+}
+function areaBack(k) { const u = areaUndo[k]; if (!u) return; const d = clone(u.d), sys = d.pSys, mods = d._mods; delete d.pSys; delete d._mods;
+  areaSet(k, { vals: d, sys: sys || (k === 'part' ? [{ name: 'Partikel' }] : null), mods, full: true }, 0); areaCur[k] = u.cur; areaUndo[k] = null; areaLists(k); areaSave(); statusEl.textContent = `${AREAS[k]}: wieder wie vorher.`; }
+function areaTouched(id) { if (!booted || areaBusy || morph) return; const k = areaOf(id), c = areaCur[k]; if (c && c.v && !c.dirty) { c.dirty = true; areaLists(k); areaSave(); } }
+function areaReset() { for (const k in AREAS) { areaCur[k] = null; areaUndo[k] = null; } areaLists(); areaSave(); }
+function areaSave() { lsSet('fluidkamera.areaCur', areaCur); }
+const escH = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function areaLists(only) {
+  for (const k in AREAS) { if (only && only !== k) continue; const B = $('area_' + k); if (!B) continue;
+    const S = B.querySelector('select'), c = areaCur[k], U = areaUser(k), names = Object.keys(U).sort((a, b) => a.localeCompare(b, 'de'));
+    const op = (p, n) => `<option value="${p}:${escH(n)}">${escH(n)}</option>`;
+    S.innerHTML = `<option value="">${c && c.v ? `„${escH(c.v.slice(2))}“ – geändert` : '– eigene Einstellung –'}</option>` + (names.length ? '<optgroup label="Meine">' + names.map(n => op('u', n)).join('') + '</optgroup>' : '')
+      + Object.entries(AREA_PRE[k]).filter(([, l]) => Object.keys(l).length).map(([g, l]) => `<optgroup label="${escH(g)}">` + Object.keys(l).map(n => op('b', n)).join('') + '</optgroup>').join('');
+    S.value = c && c.v && !c.dirty && [...S.options].some(o => o.value === c.v) ? c.v : '';
+    B.querySelector('[data-a=undo]').disabled = !areaUndo[k]; const own = c && c.v && c.v[0] === 'u' && c.v.slice(2) in U; const del = B.querySelector('[data-a=del]'); del.style.display = own ? '' : 'none'; del.classList.remove('arm'); del.textContent = '🗑'; }
+}
+function areaBuild() {
+  const G = $('groups'); try { Object.assign(areaCur, lsGet('fluidkamera.areaCur') || {}); } catch (e) {}
+  for (const k in AREAS) {
+    const B = document.createElement('div'); B.className = 'areaBar'; B.id = 'area_' + k; B.dataset.tab = k;
+    B.innerHTML = `<div class="abT">${AREAS[k]}-Preset <span style="color:var(--dim)">– ändert nur diesen Bereich</span></div><div class="abR"><select title="Preset für diesen Bereich"></select>
+      <button data-a="prev" title="Voriges">‹</button><button data-a="next" title="Nächstes">›</button><button data-a="undo" title="Wieder wie vor dem letzten Wechsel" disabled>↶</button><button data-a="del" title="Dieses eigene Preset löschen" style="display:none">🗑</button><button data-a="save" title="Aktuelle Einstellung dieses Bereichs speichern">＋</button></div>
+      <div class="abR" data-r="name" style="display:none"><input type="text" placeholder="Name für „${AREAS[k]}“ …"><button data-a="ok" class="primary">Speichern</button></div>`;
+    const first = [...G.children].find(el => el.dataset.tab === k && !el.classList.contains('section')); G.insertBefore(B, first);
+    const S = B.querySelector('select'), N = B.querySelector('[data-r=name]'), I = N.querySelector('input');
+    S.onchange = () => { if (S.value) areaApply(k, S.value); };
+    const store = () => { const n = I.value.trim(); if (!n) { I.focus(); return; } areaUser(k)[n] = areaNow(k); lsSet(k === 'flow' ? LS_FLOW : LS_AREA, k === 'flow' ? userFlow : userArea); saveFolder(); N.style.display = 'none';
+      areaCur[k] = { v: 'u:' + n, dirty: false }; areaLists(k); areaSave(); statusEl.textContent = `${AREAS[k]}-Preset „${n}“ gespeichert.`; };
+    I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') store(); else if (e.key === 'Escape') N.style.display = 'none'; };
+    B.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, c = areaCur[k];
+      if (a === 'prev' || a === 'next') { const o = [...S.options].slice(1), i = o.findIndex(x => c && x.value === c.v); areaApply(k, o[(i + (a === 'next' ? 1 : i < 0 ? 0 : -1) + o.length) % o.length].value); }
+      else if (a === 'undo') areaBack(k); else if (a === 'ok') store();
+      else if (a === 'save') { const op = N.style.display !== 'none'; N.style.display = op ? 'none' : ''; if (!op) { I.value = c && c.v && c.v[0] === 'u' ? c.v.slice(2) : ''; I.focus(); } }
+      else if (a === 'del') { if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Löschen?'; setTimeout(() => areaLists(k), 3000); return; }
+        const n = c.v.slice(2); delete areaUser(k)[n]; lsSet(k === 'flow' ? LS_FLOW : LS_AREA, k === 'flow' ? userFlow : userArea); saveFolder(); areaCur[k] = null; areaLists(k); areaSave(); statusEl.textContent = `„${n}“ gelöscht.`; } };
+  }
+  areaLists(); setTab(curTab, true);
 }
 // volle Bezeichnung auch als Hinweis beim Darüberfahren (Auswahllisten zeigen sonst nur den Anfang)
 document.querySelectorAll('.row label .name, .row label > span:first-child').forEach(n => { if (!n.title) n.title = n.textContent; });
@@ -8461,7 +8653,7 @@ loadFolder();
 { const last = lsGet(LS_LAST); if (last) applyState(last, 0, true); }
 if (!HAS32) { controls.mPart.el.disabled = true; controls.mPart.el.title = 'Diese Grafikkarte unterstützt keine Partikel'; }
 
-mixBuild(); expoBuild(); flowPresetBuild(); fireMixBuild(); updateRelevance();
+mixBuild(); expoBuild(); fireMixBuild(); areaBuild(); updateRelevance();
 for (const c of Object.values(controls)) if (c.row) {
   const f = () => controlPreview(c.id, c.row);
   c.row.addEventListener('pointerdown', f); c.row.addEventListener('focusin', f);
@@ -8831,6 +9023,7 @@ function ingestFrame(time) {
   }
 
   // 1b. Kamerabild anpassen (nur wenn etwas verstellt ist): in die Hilfsfläche, dann tauschen
+  { const Lc = lvWant('cam'); if (Lc) lvMeasure(Lc, dst => { use(P.scale); tex('uSrc', R.frame); f1('uK', 1); draw(dst); }); }
   { const p = params, L = p.camLevels;
     if (!mapEditing && (L.lo > 0 || L.hi < 1 || p.camGamma !== 1 || p.camBright !== 0 || p.camContrast !== 1 || p.camSat !== 1)) {
       if (!R.frameTmp || R.frameTmp.w !== R.frame.w || R.frameTmp.h !== R.frame.h) { free(R.frameTmp); R.frameTmp = target(R.frame.w, R.frame.h); }
@@ -9124,8 +9317,6 @@ function fireEnsure() {
 function fireFree() {
   for (const k of ['fire', 'fireHat', 'fireUV', 'fireL']) { free(R[k]); R[k] = null; } R.fireG = null;
   if (SPK) { free(SPK.A); free(SPK.B); SPK = null; }
-  if (FIRE.heatSet && !params.mHeat) for (const t of [R.heat.read, R.heat.write]) { bindTarget(t); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }   // Feuer-Wärme nicht stehen lassen
-  FIRE.heatSet = false;
 }
 // Funken: eigenes kleines Partikelsystem des Feuers (unabhängig von den Partikel-Karten)
 var SPK = null;
@@ -9193,10 +9384,10 @@ function fireStep(dt, adt) {
   f1('uSoot', p.smokeYield); f1('uSmokeFade', p.smokeFade); f1('uFuelFade', p.fireFuelFade); f1('uSpark', p.fireSpark);
   draw(R.fire.write); R.fire.swap();
   // Feuer gibt Wärme ab: alles, was Wärme nutzt (Karte „Wärme“, Partikel, Magnet, Modulation …), sieht das Feuer
-  if (p.fireWarm > 0 || !p.mHeat) {
+  if (p.fireWarm > 0 && p.mHeat) {
     use(P.fireToHeat); tex('uHeat', R.heat.read); tex('uFire', R.fire.read); f2('uTexel', 1 / R.simW, 1 / R.simH);
-    f1('uK', p.fireWarm); f1('uRate', 8); f1('uDt', dt); f1('uOwn', p.mHeat ? 1 : 0);
-    draw(R.heat.write); R.heat.swap(); FIRE.heatSet = true;
+    f1('uK', p.fireWarm); f1('uRate', 8); f1('uDt', dt); f1('uOwn', 1);
+    draw(R.heat.write); R.heat.swap();
   }
   sparkStep(dt);
   // Flammenzungen: Koordinaten mittragen; jede Phase beginnt neu, wenn ihr Gewicht gerade 0 ist
@@ -9239,6 +9430,45 @@ function drawFlowVec(x, y, w, h) {             // Pfeile über das, was gerade a
   f1('uThick', th); f1('uShadow', 0); gl.drawArrays(gl.TRIANGLES, 0, n);
   gl.disable(gl.BLEND);
 }
+// Abgeschaltete Felder: Ist ein Modul aus, wird sein Feld einmal ganz auf 0 gesetzt und danach von niemandem mehr beschrieben.
+// Alles, was es liest (Verläufe, Partikel, Magnet, Abhängigkeiten …), bekommt dann genau 0 statt eines eingefrorenen Rests.
+const fieldOn = {
+  heat: p => !!p.mHeat,
+  pres: p => !!p.mPress && p.pressMode !== '1' && p.incomp !== 0,
+  wave: p => !!p.mPress && p.pressMode !== '0',
+  dye: p => !!p.mInk,
+};
+function fieldsOff() {
+  zeroT(); if (!R.lvT) R.lvT = target(160, 90);      // kleine Hilfsbilder früh anlegen (mitten im Zeichnen stört das die Textur-Belegung)
+  for (const k in fieldOn) { const d = R[k]; if (!d) continue;
+    if (fieldOn[k](params)) { d.off = null; continue; }
+    if (d.off === d.read) continue;                              // schon gelöscht
+    for (const t of [d.read, d.write]) { bindTarget(t); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+    d.off = d.read; }
+  if (!params.mMag) R.magF = null;
+}
+let ZEROT = null;
+function zeroT() {                              // leeres Feld (genau 0), wo eine Quelle fehlt
+  if (!ZEROT) { const fb = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp = gl.getParameter(gl.VIEWPORT); ZEROT = target(1, 1);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, ZEROT.fbo); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(vp[0], vp[1], vp[2], vp[3]); }
+  return ZEROT;
+}
+// der Druck, der gerade gilt: Druckwellen oder Projektion, mit passendem Maßstab
+const presNow = () => params.mPress && params.pressMode !== '0' ? { t: R.wave.read, k: 1.5 / (R.simH * R.simH) } : { t: R.pres.read, k: 1.5 / R.simH };
+function curlFresh() {                          // Wirbelstärke dieses Bilds (R.curl dient zwischendurch auch als Ablage der Zähigkeit)
+  if (R.curlNo === FRAME_NO) return; R.curlNo = FRAME_NO;
+  use(P.curl); tex('uVel', R.vel.read); f2('uTexel', 1 / R.simW, 1 / R.simH); draw(R.curl);
+}
+// Partikel als Quelle für die Tinte: die Ebenen aller Systeme (vom letzten Bild) zusammengezählt
+function inkPartBuild() {
+  if (!R.inkP || R.inkP.w !== R.dyeW || R.inkP.h !== R.dyeH) { free(R.inkP); R.inkP = target(R.dyeW, R.dyeH); }
+  bindTarget(R.inkP); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE);
+  SYS.list.forEach((sy, i) => { const on = i === SYS.cur ? params.mPart : sy.vals && sy.vals.mPart, L = i === SYS.cur ? R.pLayer : sy.res && sy.res.pLayer;
+    if (!on || !L) return; use(P.scale); tex('uSrc', L); f1('uK', 1); draw(R.inkP); });
+  gl.disable(gl.BLEND);
+}
+const inkPart = () => R.inkP || zeroT();
 function simStep(dt, first, flowFresh, rdt) {
   const p = params, tx = 1 / R.simW, ty = 1 / R.simH, H = R.simH, bound = p.bound | 0, sc = scaleFactors();
   const waves = p.mPress && p.pressMode !== '0', shape = p.mShape;
@@ -9786,6 +10016,93 @@ function refreshPreviews() {
   }
 }
 
+// ---------------------------------------------------------------- Tonwerte als Histogramm mit Raster: Griffe für Schwarz, Mitte (Gamma) und Weiß
+var LVS;                                             // ohne Startwert: wird beim Aufbau der Regler gefüllt
+function lvIds(L) { return L.tone ? ['showScale', 'showOffset', 'showGamma'] : L.span ? [L.span, L.g] : [L.b, L.w, L.g]; }
+function lvGet(L) {                                  // Schwarz- und Weißpunkt im Eingang, Gamma so, dass Ausgang = t^g
+  const p = k => typeof MOD !== 'undefined' && k in MOD.base ? MOD.base[k] : params[k];
+  if (L.tone) { const sc = Math.max(p('showScale'), 0.02), of = p('showOffset'); return { b: of / sc, w: (1 + of) / sc, g: p('showGamma') }; }
+  if (L.span) return { b: p(L.span).lo, w: p(L.span).hi, g: 1 / p(L.g) };
+  return { b: p(L.b), w: p(L.w), g: p(L.g) };
+}
+function lvSet(L, v) {
+  const r = (x, d) => +x.toFixed(d), g = Math.min(5, Math.max(0.2, v.g));
+  if (L.tone) { const sc = Math.min(10, Math.max(0.02, 1 / Math.max(v.w - v.b, 0.02))); setControl('showScale', r(sc, 3)); setControl('showOffset', r(Math.min(1, Math.max(0, v.b * sc)), 3)); setControl('showGamma', r(g, 3)); }
+  else if (L.span) { setControl(L.span, { lo: r(Math.max(0, v.b), 3), hi: r(Math.min(1, v.w), 3) }); setControl(L.g, r(1 / g, 3)); }
+  else { setControl(L.b, r(Math.max(0, v.b), 3)); setControl(L.w, r(Math.min(1, v.w), 3)); setControl(L.g, r(g, 3)); }
+}
+function lvOut(L, x, v) {                            // ganze Kennlinie wie im Bild
+  let y = Math.pow(Math.max(0, L.tone ? (x - v.b) / (v.w - v.b) : Math.min(1, Math.max(0, (x - v.b) / Math.max(v.w - v.b, 1e-3)))), v.g);
+  if (L.tone) { const s = params.showSoft; if (s > 0) { const k = 1 - 0.25 * s, Wh = 1 + 3 * s; if (y > k) { const q = (y - k) / (1 - k), n = (Wh - k) / (1 - k); y = k + (1 - k) * Math.min(q * (1 + q / (n * n)) / (1 + q), 1); } }
+    y = Math.max(0, ((y - 0.5) * params.contrast + 0.5) * params.bright); }
+  else if (L.post) y = (y - 0.5) * params.camContrast + 0.5 + params.camBright;
+  return Math.min(1, Math.max(0, y));
+}
+function lvBuild(c, row) {
+  const L = c.lv; L.id = c.id; L.row = row; L.X = 1; c.row = row;
+  const lb = document.createElement('label'); const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = c.label; nm.style.whiteSpace = 'normal'; lb.append(nm);
+  const cv = L.cv = document.createElement('canvas'); cv.className = 'lv'; cv.width = 768; cv.height = 432; cv.title = 'Dreieck links = Schwarz, rechts = Weiß, Punkt auf der Kurve = Mitte (Gamma). Doppelklick: zurücksetzen';
+  const n = document.createElement('div'); n.className = 'lvNum'; L.inp = {};
+  for (const [k, t] of [['b', 'Schwarz'], ['g', 'Gamma'], ['w', 'Weiß']]) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; L.inp[k] = i; l.append(t, i); n.append(l);
+    i.onkeydown = e => e.stopPropagation();
+    i.onchange = () => { const x = parseFloat(i.value.replace(',', '.')); if (!isFinite(x)) return; const v = lvGet(L); if (k === 'g') v.g = L.inv ? 1 / Math.max(x, 0.05) : x; else v[k] = x; if (v.w - v.b < 0.02) v.w = v.b + 0.02; lvSet(L, v); onChange(lvIds(L)[0]); lvDraw(L); }; }
+  const rs = document.createElement('button'); rs.textContent = '↺'; rs.title = 'Zurücksetzen'; rs.onclick = () => lvReset(L);
+  const sh = L.sh = document.createElement('button'); sh.textContent = 'Regler'; sh.title = 'Die einzelnen Regler zeigen (z. B. um sie steuern zu lassen: ∿)'; sh.onclick = () => { L.show = !L.show; lvSync(); };
+  const inf = L.inf = document.createElement('div'); inf.className = 'inf'; n.append(rs, sh, inf); row.append(lb, cv, n); (LVS = LVS || []).push(L);
+  const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * L.X, 1 - ((e.clientY - r.top) / r.height * cv.height - 8) / (cv.height - 44)]; };
+  const mv = e => { if (!L.drag) return; const [x, y] = at(e), v = { ...L.v0 };
+    if (L.drag === 'b') v.b = Math.min(Math.max(0, x), v.w - 0.02); else if (L.drag === 'w') v.w = Math.max(Math.min(L.X, x), v.b + 0.02);
+    else { const t = Math.min(0.95, Math.max(0.05, (x - v.b) / (v.w - v.b))); v.g = Math.log(Math.min(0.98, Math.max(0.02, y))) / Math.log(t); }
+    lvSet(L, v); lvDraw(L); };
+  cv.onpointerdown = e => { const [x, y] = at(e), v = L.v0 = lvGet(L), mx = v.b + (v.w - v.b) / 2, my = 0.5 ** v.g, q = L.X * 0.05;
+    L.drag = Math.hypot((x - mx) / L.X, (y - my) * 0.56) < 0.09 ? 'g' : y < 0.12 || Math.min(Math.abs(x - v.b), Math.abs(x - v.w)) < q ? (Math.abs(x - v.b) < Math.abs(x - v.w) ? 'b' : 'w') : 'g';
+    cv.setPointerCapture(e.pointerId); mv(e); };
+  cv.onpointermove = mv; cv.onpointerup = cv.onpointercancel = () => { if (L.drag) { L.drag = null; for (const k of lvIds(L)) onChange(k); lvDraw(L); } };
+  cv.ondblclick = () => lvReset(L);
+}
+function lvReset(L) { for (const k of lvIds(L)) { setControl(k, controls[k].def); onChange(k); } lvDraw(L); }
+function lvSync() { if (!LVS) return;                               // die einzelnen Regler nur zeigen, wenn gewünscht oder wenn sie gerade gesteuert werden
+  for (const L of LVS) for (const id of lvIds(L)) { const c = controls[id]; if (!c || !c.row) continue;
+    c.row.classList.toggle('lvHide', !(L.show || (typeof DEP === 'object' && DEP[id] && (DEP[id].open || depMods(id).length)))); if (L.sh) L.sh.classList.toggle('on', !!L.show); }
+}
+function lvReveal(id) { const L = (LVS || []).find(l => lvIds(l).includes(id)); if (L) { lvSync(); lvDraw(L); } }
+function lvWant(src) { const L = (LVS || []).find(l => l.src === src); return L && L.cv && L.cv.offsetParent && performance.now() - (L.t || 0) > 220 ? L : null; }
+// kleines Abbild der Quelle auslesen und zählen. pass(dst) zeichnet hinein
+function lvMeasure(L, pass, mono) {
+  L.t = performance.now(); const w = 160, h = 90; if (!R.lvT) R.lvT = target(w, h);
+  pass(R.lvT); const n = w * h, buf = lvMeasure.buf || (lvMeasure.buf = new Float32Array(n * 4));
+  gl.bindFramebuffer(gl.FRAMEBUFFER, R.lvT.fbo); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, buf);
+  const lum = new Float32Array(n); let mx = 0, m = 0; for (let i = 0; i < n; i++) { if (mono && buf[i * 4 + 3] <= 0) { lum[i] = -1; continue; } const l = lum[i] = mono ? buf[i * 4] : 0.299 * buf[i * 4] + 0.587 * buf[i * 4 + 1] + 0.114 * buf[i * 4 + 2]; m++; if (l > mx) mx = l; }
+  if (!L.drag) { const v = lvGet(L); const need = L.tone ? Math.max(v.w, mx * 0.98) : 1; L.X = need <= 1.05 ? 1 : need <= 2 ? 2 : need <= 4 ? 4 : Math.ceil(need); }
+  const B = 96, H = { y: new Float32Array(B), r: new Float32Array(B), g: new Float32Array(B), b: new Float32Array(B), n: Math.max(m, 1), lum };
+  const bin = x => Math.min(B - 1, Math.max(0, Math.floor(x / L.X * B)));
+  for (let i = 0; i < n; i++) { if (lum[i] < 0) continue; H.y[bin(lum[i])]++; if (!mono) { H.r[bin(buf[i * 4])]++; H.g[bin(buf[i * 4 + 1])]++; H.b[bin(buf[i * 4 + 2])]++; } }
+  L.H = H; lvDraw(L);
+}
+function lvDraw(L) {
+  const cv = L.cv, g = cv.getContext('2d'), W = cv.width, T = 8, B = cv.height - 36, hh = B - T, v = lvGet(L), X = x => x / L.X * W, Y = y => B - y * hh;
+  g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, cv.height);
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, T, X(v.b), hh); g.fillStyle = 'rgba(255,255,255,.045)'; g.fillRect(X(v.w), T, W - X(v.w), hh);
+  if (L.H) { const H = L.H, n = H.y.length; let mx = 1; for (let i = 1; i < n - 1; i++) mx = Math.max(mx, H.y[i], H.r[i], H.g[i], H.b[i]);
+    const area = (a, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, B); for (let i = 0; i < n; i++) g.lineTo((i + 0.5) * W / n, B - Math.min(1, Math.sqrt(a[i] / mx)) * hh * 0.92); g.lineTo(W, B); g.fill(); };
+    area(H.y, 'rgba(190,202,220,.38)'); g.globalCompositeOperation = 'lighter'; if (H.r.some(x => x)) { area(H.r, 'rgba(255,60,60,.20)'); area(H.g, 'rgba(60,255,90,.17)'); area(H.b, 'rgba(70,120,255,.24)'); } g.globalCompositeOperation = 'source-over'; }
+  g.strokeStyle = 'rgba(130,150,180,.22)'; g.lineWidth = 1; g.beginPath(); for (let i = 1; i < 8; i++) { g.moveTo(W * i / 8, T); g.lineTo(W * i / 8, B); } for (let i = 0; i <= 4; i++) { g.moveTo(0, Y(i / 4)); g.lineTo(W, Y(i / 4)); } g.stroke();
+  g.strokeStyle = 'rgba(130,150,180,.35)'; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(0, B); g.lineTo(X(1), T); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = '#5fb3ff'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i <= 256; i++) { const x = i / 256 * L.X, y = Y(lvOut(L, x, v)); i ? g.lineTo(X(x), y) : g.moveTo(X(x), y); } g.stroke();
+  for (let i = 0; i < 128; i++) { const q = Math.round(255 * lvOut(L, (i + 0.5) / 128 * L.X, v)); g.fillStyle = `rgb(${q},${q},${q})`; g.fillRect(i * W / 128, B + 22, W / 128 + 1, 14); }
+  const tri = (x, f, st) => { x = Math.min(W - 11, Math.max(11, X(x))); g.fillStyle = f; g.strokeStyle = st; g.lineWidth = 2; g.beginPath(); g.moveTo(x, B - 2); g.lineTo(x - 12, B + 19); g.lineTo(x + 12, B + 19); g.closePath(); g.fill(); g.stroke(); };
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; g.beginPath(); for (const x of [v.b, v.w]) { g.moveTo(X(x), T); g.lineTo(X(x), B); } g.stroke();
+  tri(v.b, '#000', '#cfd8e6'); tri(v.w, '#fff', '#5b6678');
+  const mx = v.b + (v.w - v.b) / 2, my = lvOut(L, mx, v); g.fillStyle = '#ffd36b'; g.strokeStyle = '#0a0d12'; g.lineWidth = 3; g.beginPath(); g.arc(X(mx), Y(my), 13, 0, 6.2832); g.fill(); g.stroke();
+  g.font = '18px system-ui, sans-serif'; g.fillStyle = '#7d8a9d'; if (L.X > 1) { g.textAlign = 'center'; for (let i = 1; i < L.X; i++) g.fillText(String(i), X(i), T + 18); g.textAlign = 'left'; }
+  const F = (e, t) => { if (document.activeElement !== e) e.value = t; }; F(L.inp.b, fmtDe(v.b, 2)); F(L.inp.w, fmtDe(v.w, 2)); F(L.inp.g, fmtDe(L.inv ? 1 / v.g : v.g, 2));
+  if (L.H) { let lo = 0, hi = 0; for (const l of L.H.lum) if (l >= 0) { if (l <= v.b + 1e-4) lo++; else if (l >= v.w) hi++; } const pc = q => { const z = 100 * q / L.H.n; return (z >= 10 ? z.toFixed(0) : z.toFixed(1)).replace('.', ',') + ' %'; }; L.inf.textContent = `ganz schwarz: ${pc(lo)}  ·  ab Weiß: ${pc(hi)}`; }
+}
+function lvTick() {                                  // Tinte (fertig mitgetragen, vor den Tonwerten)
+  const L = R && lvWant('dye'); if (!L) return;
+  lvMeasure(L, dst => { use(P.scale); tex('uSrc', R.dye.read); f1('uK', 1); draw(dst); });
+}
+
 // ---------------------------------------------------------------- Live-Histogramm über dem Partikel-Verlauf
 var histCv, histRow;     // var ohne Startwert: wird beim Aufbau der Regler gesetzt, bevor diese Zeile läuft
 function partStops() {                  // der Verlauf, den die Partikel gerade benutzen
@@ -9857,55 +10174,6 @@ function histPointer(e, phase) {
   setControl('pColScale', +sc.toFixed(3)); setControl('pColOff', +(-lo * sc).toFixed(3)); setControl('pColG', +Math.min(5, Math.max(0.2, g)).toFixed(3));
   drawHist(null);
   if (phase === 'up') { histDrag = null; saveLast(); }
-}
-
-// ---------------------------------------------------------------- Zeit-Raum (3D aus Schichten)
-// Ein Ring aus Schichten in einer 3D-Textur: x, y = Bild, z = Zeit. Alle „Zeit pro Schicht“ kommt eine neue dazu.
-let TV = null, timeT = 0;
-function freeTime() { if (TV) { gl.deleteTexture(TV.tex); gl.deleteFramebuffer(TV.fbo); TV = null; } }
-function allocTime() {
-  freeTime();
-  const n = +params.tLayers, h = +params.tRes, w = Math.max(2, Math.round(h * R.aspect));
-  const t = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_3D, t);
-  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.REPEAT);           // Ring: auf die älteste folgt wieder die erste
-  if (params.bufHi) gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, w, h, n, 0, gl.RGBA, gl.HALF_FLOAT, null);     // 16 Bit: feine Abstufung
-  else gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, w, h, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  TV = { tex: t, fbo: gl.createFramebuffer(), w, h, n, head: 0, key: n + '|' + h + '|' + R.aspect.toFixed(4) };
-  timeT = 0;
-}
-function writeTimeLayer(partOk) {
-  TV.head = (TV.head + 1) % TV.n;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, TV.fbo);
-  gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, TV.tex, 0, TV.head);
-  const src = { fluid: 0, part: 1, both: 2, cam: 3 }[params.tSrc] ?? 0;
-  use(P.tWrite); tex('uFluid', R.comp); tex('uPart', R.pc); bindInput('uInSel', params.tIn);
-  i1('uSrc', !partOk && src === 1 ? -1 : !partOk && src === 2 ? 0 : src);
-  draw({ fbo: TV.fbo, w: TV.w, h: TV.h });
-}
-// 3D-Kamera: kreist um die Bildmitte; M = Drehung um y (seitlich) · Drehung um x (oben/unten), spaltenweise
-function camMatrix(now) {
-  const p = params, yaw = (p.tYaw + p.tSpin * now) * RAD, pit = -p.tPitch * RAD;
-  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
-  return [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp];
-}
-function renderTime(now) {
-  const p = params, q = +p.tQual || 0.5, w = Math.max(2, Math.round(R.dyeW * q)), h = Math.max(2, Math.round(R.dyeH * q));
-  if (!R.t3d || R.t3d.w !== w || R.t3d.h !== h) { free(R.t3d); R.t3d = target(w, h); }
-  const M = camMatrix(now);
-  const az = p.tLightAz * RAD, el = p.tLightEl * RAD;
-  use(P.tRender);
-  gl.activeTexture(gl.TEXTURE0 + texUnit); gl.bindTexture(gl.TEXTURE_3D, TV.tex); gl.uniform1i(cur.u.uVol, texUnit++);
-  tex('uTGrad', tGradTex);
-  gl.uniformMatrix3fv(cur.u.uRot, false, M);
-  gl.uniform3f(cur.u.uLight, Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)); col('uLightCol', p.tLightCol);
-  f1('uAsp', R.aspect); f1('uDepth', p.tDepth); f1('uDir', +p.tDir || -1); f1('uHead', TV.head); f1('uN', TV.n);
-  f1('uFrac', Math.min(1, timeT / Math.max(p.tEvery, 1e-3))); f1('uThrLo', p.tThrR.lo); f1('uThrHi', p.tThrR.hi); f1('uDens', p.tDensity); f1('uFade', p.tFade);
-  f1('uLightK', p.tLight); f1('uSpec', p.tSpec); f1('uAmb', p.tAmb); f1('uAO', p.tAO);
-  i1('uMode', p.tMode | 0); i1('uColor', p.tColor | 0); i1('uSteps', Math.min(256, Math.max(32, Math.round(TV.n * 2.5))));
-  draw(R.t3d);
 }
 
 // ---------------------------------------------------------------- Echo der Partikel-Ebene
@@ -9984,7 +10252,7 @@ function elSurface() {
   const pw = params.mPress && params.pressMode !== '0';
   use(P.elHeight); i1('uSrc', src); f1('uGain', params.elHGain);
   tex('uPres', pw ? R.wave.read : R.pres.read); f1('uPresK', pw ? 1.5 / (R.simH * R.simH) : 1.5 / R.simH);
-  tex('uDye', R.dye.read); tex('uHeatT', R.heat.read); tex('uFireT', R.fire ? R.fire.read : R.heat.read); tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH);
+  tex('uDye', R.dye.read); tex('uHeatT', R.heat.read); tex('uFireT', params.mFire && R.fire ? R.fire.read : zeroT()); tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH);
   bindInput('uInSel', '0');
   draw(R.elH);
   const sig = params.elHSoft / 100 * h;
@@ -9999,7 +10267,7 @@ function partSurface() {
   const pw = params.mPress && params.pressMode !== '0';
   use(P.elHeight); i1('uSrc', src); f1('uGain', params.pHGain);
   tex('uPres', pw ? R.wave.read : R.pres.read); f1('uPresK', pw ? 1.5 / (R.simH * R.simH) : 1.5 / R.simH);
-  tex('uDye', R.dye.read); tex('uHeatT', R.heat.read); tex('uFireT', R.fire ? R.fire.read : R.heat.read); tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH);
+  tex('uDye', R.dye.read); tex('uHeatT', R.heat.read); tex('uFireT', params.mFire && R.fire ? R.fire.read : zeroT()); tex('uVel', R.vel.read); f2('uVelTexel', 1 / R.simW, 1 / R.simH);
   bindInput('uInSel', '0');
   draw(R.pH);
   const sig = params.pHSoft / 100 * h;
@@ -11039,6 +11307,7 @@ function step(now) {
   if (params.mSndViz && (now - (step.svT || 0)) > 0.25) { step.svT = now; svHint(); }
   // 1.–5. Geschwindigkeitsfeld, optional in Unterschritten (ruhiger bei schnellen Bewegungen)
   pMark('Fluid');
+  fieldsOff();
   if (params.mMag) magUpdate();
   const nSub = Math.max(1, Math.round(params.substeps));
   const flowFresh = havePrev && now - lastFrameAt < 0.2 && params.gain !== 0;
@@ -11061,8 +11330,12 @@ function step(now) {
   if (params.mInk) {
     const relax = dyeInit || params.inject === 0 ? 1 - Math.exp(-params.inject * dt) : 1;
     dyeInit = true;
-    use(P.inkSrc); tex('uSrc', R.dye.read); tex('uVel', R.vel.read); bindInput('uInSel', params.inkIn); f1('uFull', imageFull());
-    const camInk = !(source === 'drops' && !params.dropCamIn);
+    if (params.inkIn === 'part') inkPartBuild();
+    use(P.inkSrc); tex('uSrc', R.dye.read); tex('uVel', R.vel.read); const inkK = Math.max(0, INK_K.indexOf(params.inkIn)); bindInput('uInSel', inkK ? '0' : params.inkIn); f1('uFull', imageFull());
+    tex('uSrcX', inkK === 3 ? R.flow.read : inkK === 4 ? inkPart() : inkK === 7 ? R.heat.read : inkK === 8 && params.mFire && R.fire ? R.fire.read : zeroT());
+    i1('uSK', inkK); i1('uCK', ['src', 'one', 'cam', 'dir'].indexOf(params.inkColBy)); col('uInkC', params.inkCol); f1('uGainX', params.inkGain); f1('uAspX', R.aspect);
+    f1('uCldS', params.inkCloudS); f1('uCldT', (step.cldT = ((step.cldT || 0) + dt * params.inkCloudV) % 1000)); f1('uKeyedX', frameKeyed ? 1 : 0);
+    const camInk = inkK > 0 || !(source === 'drops' && !params.dropCamIn);
     // Addieren „Helligkeit bleibt“: die Zugabe wird mit der Verblass-Rate gekoppelt, im Gleichgewicht ist die Tinte so hell
     // wie das Bild × Addieren – Verblassen ändert dann nur, wie lange Spuren stehen bleiben (ohne Verblassen: wie Rate 1/s)
     const addK = params.addMode === 'raw' ? params.add : params.add * Math.max(params.fade, 0.25);
@@ -11070,6 +11343,7 @@ function step(now) {
     f1('uAddCap', params.addCap); f1('uCompCap', params.compCap);
     f1('uCompress', aI.mode < 2 ? params.compress : 0);
     f1('uInMin', params.inMin); f1('uInMax', params.inMax); f1('uInGamma', params.inGamma);
+    { const Li = lvWant('ink'); if (Li && inkK !== 9) { i1('uProbeX', 1); lvMeasure(Li, draw, true); i1('uProbeX', 0); } }
     draw(R.dye.write); R.dye.swap();
     if (source === 'drops' && drops.length) {     // Farbe der Tropfen in die Tinte
       use(P.dropInk); tex('uSrc', R.dye.read); if (dropUniforms('ink', dropNow, 0)) { draw(R.dye.write); R.dye.swap(); }
@@ -11084,10 +11358,8 @@ function step(now) {
   const showPart = !!PT && (view === 0 || view === 4 || view === 10);
   // Partikel, die in die Tiefe fliegen, werden perspektivisch gezeichnet; die Kamera schaut gerade auf die Bildebene
   const camD = 2.5, camRot = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  // Partikel im Raum: dieselbe Kamera wie der Zeit-Raum (Punkte in die Kamera-Sicht drehen = transponierte Matrix)
-  const camM = params.pSpace ? camMatrix(now) : null;
-  const camRotNow = camM ? [camM[0], camM[3], camM[6], camM[1], camM[4], camM[7], camM[2], camM[5], camM[8]] : camRot;
-  const setCam = () => { gl.uniformMatrix3fv(cur.u.uCamRot, false, camRotNow); f1('uCamD', camD); f1('uAspect', R.aspect); };
+  // Partikel im Raum: feste Kamera genau von vorn. Bei Tiefe 0 liegt alles exakt wie in 2D, weiter hinten wird es nur kleiner und rückt zur Mitte
+  const setCam = () => { gl.uniformMatrix3fv(cur.u.uCamRot, false, camRot); f1('uCamD', camD); f1('uAspect', R.aspect); };
   const dirZ = Math.sqrt(Math.max(0, 1 - params.pDir.x ** 2 - params.pDir.y ** 2)) * (params.pDir.back ? -1 : 1);
   if (PT) {
     const magOn = magParticles(dt);
@@ -11112,6 +11384,7 @@ function step(now) {
     R.pRepCur = fRep;
     if (massOn && !PT.vel) { const n = PT.n, z = new Float32Array(n * n * 4), mkV = () => wrapTarget(makeTex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, z), n, n, false);
       PT.vel = { read: mkV(), write: mkV(), swap() { const t = this.read; this.read = this.write; this.write = t; } }; }
+    if ((params.pSrc | 0) === 6 || (params.pGlint > 0 && params.pGlSrc === 'curl')) curlFresh();
     const swF = swarmField(dt);                       // Schwarm-Feld (eigener Durchgang, vor dem Bewegen; gibt sonst frei)
     use(massOn ? P.pUpdateM : P.pUpdate); tex('uMV', PT.mv.read); f1('uMagOn', magOn ? 1 : 0); f1('uKeyedP', frameKeyed ? 1 : 0); tex('uState', PT.state.read); tex('uVel', R.vel.read); bindInput('uInSel', params.pIn); tex('uFlow', R.flow.read);
     f2('uInvSim', tx, ty); f2('uSeed', Math.random(), Math.random()); i1('uSrc', params.pSrc | 0);
@@ -11121,9 +11394,9 @@ function step(now) {
         if (AU.on) audioTick(now, rdt);
       }
       // nur die Textur, die „Entstehen bei“ gerade braucht (spart Textur-Einheiten: höchstens 16 auf dem Mac)
-      tex('uSrcE', sr === 6 ? (R.curl || R.dye.read) : sr === 7 || sr === 8 ? R.dye.read : sr === 9 ? R.heat.read : sr === 10 || sr === 11 ? R.pres.read
-        : sr === 17 ? (params.mSndViz && R.sv ? R.sv : R.pres.read) : sr === 18 ? (params.mFire && R.fire ? R.fire.read : R.heat.read) : R.dye.read);
-      f1('uSrcGain', params.pSrcGain); f1('uPresKE', 1.5 / R.simH); f1('uSnd', AU.on ? Math.min(1, (AU.lv[params.sndBand] ?? 0) * 1.5 + AU.beat) : 0);
+      tex('uSrcE', sr === 6 ? (R.curl || R.dye.read) : sr === 7 || sr === 8 ? R.dye.read : sr === 9 ? R.heat.read : sr === 10 || sr === 11 ? presNow().t
+        : sr === 17 ? (params.mSndViz && R.sv ? R.sv : zeroT()) : sr === 18 ? (params.mFire && R.fire ? R.fire.read : zeroT()) : R.dye.read);
+      f1('uSrcGain', params.pSrcGain); f1('uPresKE', presNow().k); f1('uSnd', AU.on ? Math.min(1, (AU.lv[params.sndBand] ?? 0) * 1.5 + AU.beat) : 0);
       f2('uEmPos', 0.5 + 0.5 * params.pEmPos.x, 0.5 + 0.5 * params.pEmPos.y); f1('uEmRad', params.pEmRad); }
     f1('uDt', dt); f1('uThr', params.pThr); f2('uLifeR', params.pLife.lo, params.pLife.hi);
     f1('uEmit', Math.min(1, params.pEmit * params.pEmit * rdt * 30)); f1('uEmitG', params.pEmitG);
@@ -11221,9 +11494,9 @@ function step(now) {
         const sun = p.pGlSun, sz = Math.sqrt(Math.max(0.05, 1 - sun.x * sun.x - sun.y * sun.y)), src = ['rnd', 'speed', 'dir', 'pres', 'heat', 'curl', 'bright', 'ink'].indexOf(p.pGlSrc);
         f1('uGlintP', gl0); i1('uGlSrcP', src); i1('uSurfP', surf ? 1 : 0); f1('uGlTiltP', p.pGlTilt * RAD); f1('uGlSpinP', p.pGlSpin);
         f1('uGlShinP', 2 ** (3 + p.pGlSharp * 8)); f1('uGlGainP', p.pGlGain); f1('uGlStarP', p.pGlStar ? 1 : 0); f1('uGlSizeP', p.pGlSize); f1('uGlGlowP', gl0 > 0 ? p.pGlGlow : 0);
-        f1('uShadeP', gl0 > 0 || surf ? p.pShade : 0); f1('uTiltVisP', gl0 > 0 || surf ? p.pTiltVis : 0); f1('uHLiftP', surf ? p.pHLift : 0); f1('uPresKP', 1.5 / R.simH);
+        f1('uShadeP', gl0 > 0 || surf ? p.pShade : 0); f1('uTiltVisP', gl0 > 0 || surf ? p.pTiltVis : 0); f1('uHLiftP', surf ? p.pHLift : 0); f1('uPresKP', presNow().k);
         gl.uniform3f(cur.u.uSunP, sun.x, sun.y, sz); col('uSunColP', p.pGlCol);
-        const tt = surf ? ht : p.pGlSrc === 'heat' ? R.heat.read : p.pGlSrc === 'curl' ? (R.curl || R.pres.read) : R.pres.read;
+        const tt = surf ? ht : p.pGlSrc === 'heat' ? R.heat.read : p.pGlSrc === 'curl' ? R.curl : presNow().t;
         tex('uTiltT', tt); f2('uTiltTx', 1 / tt.w, 1 / tt.h);
       }
       { const k = R.dyeH / 720 * (trail ? params.pTrailSize : 1) * (drop ? 2.4 : 1); f2('uSizeR', params.pSize.lo * k, params.pSize.hi * k); } f1('uAlpha', gain * (trail ? params.pTrailAlpha : 1)); f1('uImg', params.pImg);
@@ -11322,7 +11595,12 @@ function step(now) {
       use(P.inkDep); tex('uDyeO', R.dye.read); tex('uLay', R.pLayer); f1('uK', params.pInkOut * rdt); draw(R.dye.write); R.dye.swap(); }
     if (params.mEcho) updateEcho(rdt); else echoOn = false;
     if (params.pGlow > 0) {                   // Glow: gleiche Größe wie früher (≈ 15,6 Bildpunkte je Radius-Einheit), ohne Raster
-      const gn = 'glw' + sysTag(); R.glowRes = softBlur(gn, R.pLayer, params.pGlowSize * 15.6); blurStats[gn].used = true;
+      let gsrc = R.pLayer;
+      if (params.pGlowThr > 0) {              // erst ab einer Helligkeit leuchten (gemessen, wie es zu sehen ist: mit der Belichtung aus „Dynamik“)
+        if (!R.glwIn || R.glwIn.w !== R.pLayer.w || R.glwIn.h !== R.pLayer.h) { free(R.glwIn); R.glwIn = target(R.pLayer.w, R.pLayer.h); }
+        const sy = SYS.list[SYS.inRun ? SYS.runI : SYS.cur], ae = sy.res && sy.res.aeP;
+        use(P.glowThr); tex('uSrc', R.pLayer); f1('uE', ae && params.pDyn > 0 ? ae.v ** params.pDyn : 1); f1('uThr', params.pGlowThr); f1('uSoft', Math.max(params.pGlowSoft, 0.002)); draw(R.glwIn); gsrc = R.glwIn; }
+      const gn = 'glw' + sysTag(); R.glowRes = softBlur(gn, gsrc, params.pGlowSize * 15.6); blurStats[gn].used = true;
     }
   }
   return showPart; };
@@ -11354,7 +11632,7 @@ function step(now) {
   { const waves = params.mPress && params.pressMode !== '0';
     const L = params['pvLev' + vw]; f2('uVLev', L ? L.lo : 0, L ? L.hi : 1); f1('uVGam', params['pvGam' + vw] || 1); i1('uRaw', 0);
     i1('uCmap', ['std', 'inferno', 'viridis', 'turbo', 'ice', 'gray'].indexOf(params.pvCmap));
-    tex('uAux', vw === 11 ? (R.magF && params.mMag ? R.magF : R.heat.read) : vw === 6 ? R.heat.read : waves ? R.wave.read : R.pres.read);
+    tex('uAux', vw === 11 ? (R.magF && params.mMag ? R.magF : zeroT()) : vw === 6 ? R.heat.read : waves ? R.wave.read : R.pres.read);
     f1('uAuxK', vw === 6 ? 1 : waves ? 1.5 / (R.simH * R.simH) : 1.5 / R.simH); }
   f1('uHide', !P_.mInk || vw === 4 ? 1 : 0);
   f1('uShowScale', tone ? P_.showScale : 1); f1('uShowOffset', tone ? P_.showOffset : 0); f1('uShowGamma', tone ? P_.showGamma : 1); f1('uShowSoft', tone ? P_.showSoft : 0);
@@ -11398,23 +11676,10 @@ function step(now) {
     partAll = !!sysStack(showPart);           // weitere Partikelsysteme darüber
     if (expoOn) updateExpo(rdt);              // Langzeitbelichtung: Kamera, Fluid-Ebene und/oder Partikel aufsummieren
     if (dlOn) updateDelay();                  // Zeitversatz / Stroboskop: Bild merken und Kopien zusammensetzen
-    // Zeit-Raum: Schichten sammeln und als 3D-Körper zeichnen (ganz aus: kostet nichts, 2D wie bisher)
-    const timeOn = P_.mTime && view === 0;
-    if (timeOn) {
-      const key = (+P_.tLayers) + '|' + (+P_.tRes) + '|' + R.aspect.toFixed(4);
-      if (!TV || TV.key !== key) allocTime();
-      if (timeClear) { allocTime(); timeClear = false; }
-      timeT += rdt;
-      for (let k = 0; k < 4 && timeT >= P_.tEvery; k++) { writeTimeLayer(partAll); timeT -= P_.tEvery; }
-      if (timeT >= P_.tEvery) timeT = 0;
-      renderTime(now);
-    } else if (TV && !P_.mTime) freeTime();
-    // Alle Ebenen zusammensetzen
-    const tOnly = P_.mTime && P_.tOnly && view === 0;      // 3D: nur der Raum (und Partikel im Raum), kein flaches Bild
-    const pal = palette(), only = expoOn && P_.expoOnly, camOn = P_.mOrig && view === 0 && !only && !tOnly;
-    const echoOn = showPart && S0.v.mEcho && !only && !tOnly, partOn = partAll && !only && (!tOnly || S0.v.pSpace);
+    const pal = palette(), only = expoOn && P_.expoOnly, camOn = P_.mOrig && view === 0 && !only;
+    const echoOn = showPart && S0.v.mEcho && !only, partOn = partAll && !only;
     if (P_.mHdr && (!R.hdr || R.hdr.w !== canvas.width || R.hdr.h !== canvas.height)) { free(R.hdr); R.hdr = target(canvas.width, canvas.height); }   // vorher anlegen (bindet sonst mitten im Zeichnen)
-    const fireL = !!(P_.mFire && R.fire && view === 0 && !only && !tOnly);
+    const fireL = !!(P_.mFire && R.fire && view === 0 && !only);
     if (fireL) { FIRE.rdt = rdt; fireRender(); }
     use(P.compose);
     i1('uFireOn', fireL ? 1 : 0); tex('uFireL', fireL ? R.fireL : R.pc); tex('uFireG', fireL && R.fireG ? R.fireG : (fireL ? R.fireL : R.pc));
@@ -11428,8 +11693,8 @@ function step(now) {
     { const g = P_.bgSrc === 'grad' && view !== 4; i1('uBgMode', g ? 1 : 0); step.bgT = (step.bgT || 0) + rdt * P_.bgSpeed * 0.12;
       tex('uBgGrad', bgGradTex); f1('uBgT', step.bgT % 1000); f1('uBgScale', P_.bgScale); f1('uBgBright', P_.bgBright); }
     i1('uCamOn', camOn ? 1 : 0); i1('uCamOrder', P_.camOrder | 0); i1('uCamMode', P_.origMode | 0); f1('uCamAmt', P_.origAmt);
-    f1('uFluidAmt', P_.mInk && view === 0 && !only && !tOnly ? P_.fluidAmt : 0); i1('uFluidMode', P_.fluidBlend | 0); f1('uFluidClear', P_.fluidClear);
-    i1('uExpoOn', expoOn && !tOnly ? 1 : 0); f1('uExpoAmt', P_.expoAmt); f1('uExpoTone', P_.expoTone ? 1 : 0); f1('uExpoOnly', P_.expoOnly ? 1 : 0);
+    f1('uFluidAmt', P_.mInk && view === 0 && !only ? P_.fluidAmt : 0); i1('uFluidMode', P_.fluidBlend | 0); f1('uFluidClear', P_.fluidClear);
+    i1('uExpoOn', expoOn ? 1 : 0); f1('uExpoAmt', P_.expoAmt); f1('uExpoTone', P_.expoTone ? 1 : 0); f1('uExpoOnly', P_.expoOnly ? 1 : 0);
     i1('uEchoOn', echoOn ? 1 : 0); i1('uEchoKind', S0.v.echoBlend === '1' ? 3 : S0.v.echoMode === '1' ? 2 : 1);
     i1('uEchoMode', S0.v.echoLBlend | 0); f1('uEchoAmt', S0.v.echoAmt); f1('uEchoExp', S0.v.echoExp ?? 1); f1('uDynE', S0.v.pDyn ?? 0); f1('uAeE0', S0.aeE ?? 1);
     i1('uEchoLinA', S0.v.echoAcc !== 'old' && (P_.mHdr ? P_.hdrMix : P_.linMix) ? 1 : 0);
@@ -11439,9 +11704,9 @@ function step(now) {
     { const on = params.mLut && params.lutKind !== 'none' && lutTex(); i1('uLutOn', on ? 1 : 0);
       gl.activeTexture(gl.TEXTURE0 + texUnit); gl.bindTexture(gl.TEXTURE_3D, on ? LUT.tex : lutDummy()); gl.uniform1i(cur.u.uLut, texUnit); texUnit++;
       f1('uLutAmt', params.lutAmt); f1('uLutN', on ? LUT.n : 2); }
-    i1('uDlOn', dlOn && !only && !tOnly ? 1 : 0); tex('uDl', dlOn ? R.dl : R.pc); i1('uDlMode', P_.dlBlend | 0); f1('uDlAmt', P_.dlAmt);
-    i1('uElOn', elOn && !only && !tOnly ? 1 : 0); tex('uEl', elOn ? R.el : R.pc); i1('uElMode', P_.elBlend | 0); f1('uElAmt', P_.elAmt);
-    i1('uTimeOn', timeOn && !only ? 1 : 0); tex('uTime3', timeOn ? R.t3d : R.pc); i1('uTMode', P_.tBlend | 0); f1('uTAmt', P_.tAmt);
+    i1('uDlOn', dlOn && !only ? 1 : 0); tex('uDl', dlOn ? R.dl : R.pc); i1('uDlMode', P_.dlBlend | 0); f1('uDlAmt', P_.dlAmt);
+    i1('uElOn', elOn && !only ? 1 : 0); tex('uEl', elOn ? R.el : R.pc); i1('uElMode', P_.elBlend | 0); f1('uElAmt', P_.elAmt);
+
     const hdrOn = !!P_.mHdr && !mapEditing && !special;
     i1('uHdr', hdrOn && P_.hdrMix ? 1 : 0); i1('uStage', hdrOn ? 1 : 0); i1('uLinM', !hdrOn && P_.linMix ? 1 : 0);
     f1('uDensP', hdrOn ? P_.densP : 0); f1('uDensE', hdrOn ? P_.densE : 0); f1('uDensX', hdrOn ? P_.densX : 0);
@@ -11498,7 +11763,7 @@ function step(now) {
     if (step.pvShown !== 'v' + view + '|' + params.viewGain) { step.pvShown = 'v' + view + '|' + params.viewGain; pipButtons(null); pvHistBox(null, view); }
     if (PV_HIST.includes(view)) pvHistUpdate(now, view, setupDisplay);
   }
-  flowHistUpdate(now);
+  flowHistUpdate(now); lvTick();
   rsOverlay();
 
   if (wantShot) {
