@@ -115,11 +115,26 @@
   #groups.flat summary { cursor: default; }
   #groups.flat details.modcard > summary { cursor: pointer; }
   #groups.flat summary::before { display: none; }
-  #tabPre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 8px; font-size: 12px; color: var(--dim); }
-  #tabPre span { flex: 1 1 100%; }
-  #tabPre select { flex: 1; min-width: 0; margin: 0; }
-  #tabPre button { padding: 3px 10px; }
-  #tabPre button:disabled { opacity: 0.35; cursor: default; }
+  #takeDlg { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); }
+  #takeDlg .tdBox { width: min(760px, 94vw); max-height: 90vh; overflow: auto; box-sizing: border-box; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+  #takeDlg h3 { margin: 0 0 10px; font-size: 14px; }
+  #takeDlg .tdCols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { #takeDlg .tdCols { grid-template-columns: 1fr; } }
+  #takeDlg .tdL { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  #takeDlg .tdL input, #takeDlg .tdL select { width: 100%; margin: 0; box-sizing: border-box; }
+  #takeDlg .tdL select { flex: 1; min-height: 260px; }
+  #takeDlg .tdL option { color: var(--text); padding: 2px 4px; }
+  #takeDlg .tdL option:checked { background: #1f4f80 linear-gradient(#1f4f80, #1f4f80); color: #fff; }
+  #takeDlg .tdHint { color: var(--dim); font-size: 12px; margin-bottom: 6px; }
+  #takeDlg .tdTabs label { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  #takeDlg .tdTabs label:hover { background: #1d222b; }
+  #takeDlg .tdTabs label em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--dim); }
+  #takeDlg .tdTabs label em.ch { color: #9fd8ff; }
+  #takeDlg .tdAll { display: flex; gap: 6px; margin: 6px 0; }
+  #takeDlg .tdPart { display: grid; gap: 4px; margin-top: 6px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 8px; font-size: 12px; }
+  #takeDlg .tdPart label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+  #takeDlg .tdBtns { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  #takeDlg .tdBtns .tdInfo { flex: 1; color: var(--dim); font-size: 12px; }
   .section { margin: 20px 2px 2px; font-size: 11px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
   #presetGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; max-height: 236px; overflow-y: auto; padding-right: 2px; }
   #presetGrid button { text-align: left; padding: 6px 8px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #12151b; color: #c3c8d0; }
@@ -348,6 +363,10 @@
       <button id="bDel">Löschen</button>
       <button id="bExport" title="Alle eigenen Presets und die aktuelle Einstellung als Datei sichern">Export</button>
       <button id="bImport">Import</button>
+    </div>
+    <div class="btns">
+      <button id="bTake" title="Einzelne Bereiche (Kamera, Optical Flow, Fluid, Partikel …) aus einem anderen Preset übernehmen – alles andere bleibt">Aus anderem Preset übernehmen …</button>
+      <button id="bTakeUndo" disabled title="Nichts rückgängig zu machen">↶ Rückgängig</button>
     </div>
   </div>
 
@@ -1278,6 +1297,8 @@ const GROUPS = [
     S_('echoMode', 'Art', [['0', 'Nachleuchten (fließend)'], ['1', 'Standbilder (Stroboskop)']], '0'),
     R_('echoExp', 'Belichtung der Spuren (wie Licht: Abstufungen addieren sich, Dichtes läuft nach Weiß)', 0.05, 4, 0.01, 1, '×'),
     R_('echoDecay', 'Nachhall', 0.05, 10, 0.05, 1.5, ' s'),
+    S_('echoFade', 'Ausklingen', [['exp', 'Weich (exponentiell, langer Schweif)'], ['lin', 'Gleichmäßig (nach dem Nachhall ganz weg)']], 'exp'),
+    S_('echoAcc', 'Spur sammeln', [['lin', 'Wie Licht (linear – Abstufungen bleiben, wird nicht schlagartig weiß)'], ['old', 'Wie bisher (Bildschirmwerte, wird schnell weiß)']], 'lin'),
     R_('echoEvery', 'Abstand der Standbilder', 0.03, 2, 0.01, 0.25, ' s'),
     S_('echoLine', 'Partikel zeichnen als', [['pts', 'Punkte (wie bisher, bei schneller Bewegung mit Lücken)'], ['line', 'Linien – gerade vom letzten zum neuen Punkt'],
       ['curve', 'Linien – Kurve, folgt der Strömung (am rundesten)']], 'pts'),
@@ -2723,14 +2744,6 @@ function buildTabs() {
   for (const [k, n] of TABS) { const b = document.createElement('button'); b.textContent = n; b.dataset.tab = k;
     b.title = TAB_TIP[k] || (k === 'all' ? 'Alle Karten untereinander' : k === 'pre' ? 'Presets wählen, speichern, exportieren' : 'Nur die Karten für ' + n);
     b.onclick = () => { setTab(k); $('panel').scrollTop = 0; }; nav.appendChild(b); }
-  // Leiste über den Karten: diesen Reiter aus einem anderen Preset übernehmen
-  const bar = document.createElement('div'); bar.id = 'tabPre';
-  bar.innerHTML = '<span></span><select title="Preset, aus dem die Einstellungen dieses Reiters kommen"></select>' +
-    '<button data-a="go" title="Nur die Einstellungen dieses Reiters aus dem gewählten Preset übernehmen – alles andere bleibt">Übernehmen</button>' +
-    '<button data-a="undo" title="Diesen Reiter wieder so wie vor dem Übernehmen">↶</button>';
-  $('groups').before(bar);
-  bar.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a;
-    if (a === 'go') tabFromPreset(curTab, bar.querySelector('select').value); else if (a === 'undo') tabUndoApply(curTab); });
   setTab(curTab, true);
 }
 // Welche Regler gehören zu einem Reiter: alle, deren Zeile (oder Modul-Schalter) in einer Karte dieses Reiters steht
@@ -2741,46 +2754,100 @@ function tabIds(k) {
     if (d && d.dataset.tab === k) ids.push(id); }
   return ids;
 }
-const tabUndo = {};
 function tabName(k) { const t = TABS.find(([x]) => x === k); return t ? t[1] : k; }
-function tabFromPreset(k, v) {
-  if (!v) { statusEl.textContent = 'Erst ein Preset wählen, aus dem dieser Reiter übernommen wird.'; return; }
-  const name = v.slice(2), src = v[0] === 'u' ? userPresets[name] : BUILTIN[name];
-  if (!src) return;
-  const from = migrateSmall(migrate(clone(src))), cur = getState(), ids = tabIds(k);
-  if (k === 'part' && SYS.cur > 0) {               // gewähltes System (nicht System 1): direkt über die Regler
-    const live = sysSnap(); tabUndo[k] = live;
-    const v = {}; for (const id of sysKeys()) v[id] = id in from ? from[id] : controls[id].def;
-    sysApplyVals(v); presetDirty = true; showPreset(); tabBarSync(); saveLast();
-    statusEl.textContent = `„${sysName(SYS.cur)}“: Partikel-Einstellungen aus „${name}“ übernommen.`; return;
-  }
-  tabUndo[k] = Object.fromEntries(ids.map(id => [id, clone(cur[id])]));
+// ---------- Aus einem anderen Preset übernehmen (ein Dialog für alle Reiter): Preset wählen, Bereiche ankreuzen, alles andere bleibt
+let takeUndo = null;
+const presetSrc = v => v && (v[0] === 'u' ? userPresets[v.slice(2)] : BUILTIN[v.slice(2)]);
+function takeChanged(from, k, cur) {
   let n = 0;
-  for (const id of ids) { const to = id in from ? from[id] : controls[id].def;
-    if (JSON.stringify(cur[id]) !== JSON.stringify(to)) n++; cur[id] = clone(to); }
-  applyState(cur, +$('morph').value);
-  presetDirty = true; showPreset(); tabBarSync();
-  statusEl.textContent = `„${tabName(k)}“ aus „${name}“ übernommen: ${n} von ${ids.length} Einstellungen geändert, alles andere bleibt.`;
-  saveLast();
+  for (const id of tabIds(k)) { const to = id in from ? from[id] : controls[id].def; if (JSON.stringify(cur[id]) !== JSON.stringify(to)) n++; }
+  return n;
 }
-function tabUndoApply(k) {
-  const u = tabUndo[k]; if (!u) return;
-  if (k === 'part' && SYS.cur > 0) { sysApplyVals(u); delete tabUndo[k]; presetDirty = true; showPreset(); tabBarSync(); saveLast(); return; }
-  const cur = getState(); for (const id in u) cur[id] = clone(u[id]);
-  applyState(cur, +$('morph').value); delete tabUndo[k];
-  presetDirty = true; showPreset(); tabBarSync();
-  statusEl.textContent = `„${tabName(k)}“ wieder wie vorher.`; saveLast();
+function takeOpen() {
+  let d = $('takeDlg'); if (d) d.remove();
+  d = document.createElement('div'); d.id = 'takeDlg';
+  const tabs = TABS.filter(([k]) => k !== 'pre' && k !== 'all');
+  d.innerHTML = `<div class="tdBox" role="dialog" aria-label="Aus anderem Preset übernehmen"><h3>Aus anderem Preset übernehmen</h3>
+    <div class="tdCols"><div class="tdL"><input type="search" placeholder="Preset suchen …"><select size="14"></select></div>
+    <div><div class="tdHint">Was übernehmen? Alles andere bleibt, wie es ist.</div><div class="tdTabs"></div>
+    <div class="tdAll"><button data-a="all">Alle</button><button data-a="none">Keine</button></div><div class="tdPart"></div></div></div>
+    <div class="tdBtns"><span class="tdInfo">Erst links ein Preset wählen.</span><button data-a="cancel">Abbrechen</button><button data-a="go" class="primary" disabled>Übernehmen</button></div></div>`;
+  document.body.append(d);
+  const box = d.querySelector('.tdBox'), q = d.querySelector('input'), sel = d.querySelector('select'), T = d.querySelector('.tdTabs'), PP = d.querySelector('.tdPart');
+  const info = d.querySelector('.tdInfo'), go = d.querySelector('[data-a=go]');
+  const src = $('presetSel').innerHTML;
+  const fill = () => {                                    // Liste (mit Suche), Gruppen bleiben
+    const f = q.value.trim().toLowerCase(), keep = sel.value; sel.innerHTML = src;
+    for (const o of [...sel.querySelectorAll('option')]) if (f && !o.textContent.toLowerCase().includes(f)) o.remove();
+    for (const g of [...sel.querySelectorAll('optgroup')]) if (!g.children.length) g.remove();
+    if ([...sel.options].some(o => o.value === keep)) sel.value = keep; else sel.selectedIndex = -1;
+  };
+  const pre = curTab !== 'all' && curTab !== 'pre' ? curTab : null;
+  T.innerHTML = tabs.map(([k, n]) => `<label><input type="checkbox" value="${k}"${k === pre ? ' checked' : ''}><span>${n}</span><em></em></label>`).join('');
+  const cur = getState(), many = SYS.list.length > 1;
+  const upd = () => {
+    const from = presetSrc(sel.value) ? migrateSmall(migrate(clone(presetSrc(sel.value)))) : null;
+    const ks = [...T.querySelectorAll('input:checked')].map(x => x.value);
+    let tot = 0;
+    for (const lb of T.children) { const k = lb.querySelector('input').value, em = lb.querySelector('em');
+      if (!from) { em.textContent = ''; continue; }
+      let n = takeChanged(from, k, cur);
+      if (k === 'part') { const a = (from.pSys || []).length || 1; if (a !== SYS.list.length) n++; em.textContent = (n ? n + ' anders' : 'gleich') + ` · ${a} System${a > 1 ? 'e' : ''}`; }
+      else em.textContent = n ? n + ' anders' : 'gleich';
+      em.classList.toggle('ch', n > 0); if (ks.includes(k)) tot += n; }
+    const showP = ks.includes('part') && from && (many || (from.pSys || []).length > 1);
+    PP.style.display = showP ? '' : 'none';
+    if (showP && !PP.children.length) {
+      const a = (from.pSys || []).length || 1;
+      PP.innerHTML = `<label><input type="radio" name="tdpm" value="all" checked><span>Alle Partikelsysteme des Presets (${a}) – ersetzt deine ${SYS.list.length}</span></label>
+        <label><input type="radio" name="tdpm" value="cur"><span>Nur in dein gewähltes System „${sysName(SYS.cur)}“ (aus System 1 des Presets)</span></label>`;
+    }
+    go.disabled = !from || !ks.length;
+    info.textContent = !from ? 'Erst links ein Preset wählen.' : !ks.length ? 'Rechts ankreuzen, was übernommen wird.' : `${tot} Einstellungen werden geändert.`;
+  };
+  fill(); upd();
+  q.oninput = () => { fill(); upd(); };
+  sel.onchange = () => { PP.innerHTML = ''; upd(); };
+  T.onchange = upd; PP.onchange = upd;
+  const close = () => { d.remove(); };
+  const run = () => { if (go.disabled) return; const ks = [...T.querySelectorAll('input:checked')].map(x => x.value);
+    const pm = (PP.querySelector('input:checked') || {}).value || 'all'; close(); takeApply(sel.value, ks, pm); };
+  d.addEventListener('click', e => { if (e.target === d) return close(); const a = e.target.dataset && e.target.dataset.a;
+    if (a === 'cancel') close(); else if (a === 'go') run();
+    else if (a === 'all' || a === 'none') { for (const x of T.querySelectorAll('input')) x.checked = a === 'all'; upd(); } });
+  box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); run(); } });
+  sel.ondblclick = run;
+  setTimeout(() => q.focus(), 0);
 }
-function tabBarSync() {
-  const bar = $('tabPre'); if (!bar) return;
-  const show = curTab !== 'all' && curTab !== 'pre';
-  bar.classList.toggle('tabOff', !show); if (!show) return;
-  bar.querySelector('span').textContent = `„${tabName(curTab)}“ aus Preset übernehmen:`;
-  const sel = bar.querySelector('select'), keep = sel.value;
-  sel.innerHTML = '<option value="">Preset wählen …</option>' + $('presetSel').innerHTML;
-  sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
-  bar.querySelector('[data-a=undo]').disabled = !tabUndo[curTab];
+function takeApply(v, ks, pm) {
+  const name = v.slice(2), src = presetSrc(v); if (!src || !ks.length) return;
+  const from = migrateSmall(migrate(clone(src))), before = getState(), cur = getState(), idx = SYS.cur;
+  const intoCur = ks.includes('part') && pm === 'cur';
+  let n = 0;
+  for (const k of ks) {
+    if (k === 'part' && intoCur) continue;
+    for (const id of tabIds(k)) { const to = id in from ? from[id] : controls[id].def;
+      if (JSON.stringify(cur[id]) !== JSON.stringify(to)) n++; cur[id] = clone(to); }
+    if (k === 'part') { if (from.pSys) cur.pSys = clone(from.pSys); else delete cur.pSys; }      // alle Systeme des Presets
+  }
+  takeUndo = { state: before, sys: idx, name };
+  if (ks.some(k => k !== 'part' || !intoCur)) applyState(cur, intoCur ? 0 : +$('morph').value);
+  if (intoCur) {                                   // nur ins gewählte System: System 1 des Presets
+    if (SYS.cur !== idx && idx < SYS.list.length) sysSelect(idx);
+    const vals = {}; for (const id of sysKeys()) { const to = id in from ? from[id] : controls[id].def;
+      if (JSON.stringify(params[id]) !== JSON.stringify(to)) n++; vals[id] = clone(to); }
+    sysApplyVals(vals);
+  }
+  presetDirty = true; showPreset(); saveLast(); takeSync();
+  statusEl.textContent = `Aus „${name}“ übernommen (${ks.map(tabName).join(', ')}): ${n} Einstellungen geändert, alles andere bleibt.`;
 }
+function takeUndoApply() {
+  const u = takeUndo; if (!u) return;
+  applyState(u.state, 0); if (SYS.cur !== u.sys && u.sys < SYS.list.length) sysSelect(u.sys);
+  takeUndo = null; presetDirty = true; showPreset(); saveLast(); takeSync();
+  statusEl.textContent = `Übernahme aus „${u.name}“ rückgängig gemacht.`;
+}
+function takeSync() { const b = $('bTakeUndo'); if (b) { b.disabled = !takeUndo; b.title = takeUndo ? `Wieder wie vor der Übernahme aus „${takeUndo.name}“` : 'Nichts rückgängig zu machen'; } }
 function setTab(k, quiet) {
   curTab = k; try { localStorage.setItem(LS_TAB, k); } catch (e) {}
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === k);
@@ -2796,7 +2863,7 @@ function setTab(k, quiet) {
     if (flat && el.dataset.tab === k && !el.open) { el._forced = true; el._quiet = true; el.open = true; }      // offen stehen lassen
     else if (!flat && el._forced) { el._forced = false; if (el.open) { el._quiet = true; el.open = false; } }  // in „Alle“/Fluid wieder wie vorher
   }
-  tabBarSync(); subTabsSync();
+  subTabsSync();
   if (!quiet && booted) {                 // die erste offene Karte des Reiters zeigt ihre Ausgabe nebenher
     const d = [...$('groups').children].find(el => el.tagName === 'DETAILS' && el.open && el.pv && !el.classList.contains('tabOff') && !el.classList.contains('gone'));
     if (d) cardPreview(d);
@@ -2882,7 +2949,7 @@ function buildUI() {
         row.classList.add('wide', 'pv'); const lb = document.createElement('span'); lb.textContent = c.label;
         const mk = (t, how) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => setPreview(c.v(), how); return b; };
         c.bSide = mk('Nebenher', 'pip'); c.bFull = mk('Ganz', 'full'); c.bOff = mk('Aus', 'off');
-        row.append(lb, c.bSide, c.bFull, c.bOff); body.appendChild(row); previews.push(c);
+        row.append(lb, c.bSide, c.bFull, c.bOff); previews.push(c);     // Knöpfe nicht mehr zeigen: Vorschau über die Vorschaufenster (Auswahl oben im Fenster)
         if (!d.pv) { d.pv = c; d.addEventListener('toggle', () => { if (d._quiet) { d._quiet = false; return; } cardPreview(d); }); }
         continue;
       }
@@ -3044,7 +3111,7 @@ const RELEVANT = {
   pGlSize: p => p.pStyle !== 'drop' && p.pGlint > 0 && (p.pGlStar || p.pGlGlow > 0),
   pInit: p => p.pLifeMode === 'stay', bPRespawn: p => p.pLifeMode === 'stay',
   pRepRad: p => p.pRep > 0 || p.pCoh > 0, pCohR: p => p.pCoh > 0, pTear: p => p.pCoh > 0,
-  pSwRad: p => p.pAlign > 0, pJitT: p => p.pJitter.hi > 0 || (p.pmods || []).some(m => m.on && +m.tgt === 9),
+  pSwRad: p => p.pAlign > 0, echoFade: p => p.echoMode !== '1', pJitT: p => p.pJitter.hi > 0 || (p.pmods || []).some(m => m.on && +m.tgt === 9),
   ...Object.fromEntries(['pPhysSpd', 'pPhysSD', 'pPhysSA', 'pPhysRA', 'pPhysDep', 'pPhysDecay', 'pPhysPerson'].map(k => [k, p => p.pPhys > 0])),
   pTempRad: p => p.pTempCool > 0, pInkOut: p => !!p.mInk,
   pCalm: p => p.pRep > 0 || p.pCoh > 0 || p.pHome > 0,
@@ -3379,9 +3446,10 @@ function refreshPresetList(selected) {
     sel.appendChild(g);
   };
   add('Eigene', Object.keys(userPresets).sort(), 'u:');
-  const fire = Object.keys(BUILTIN).filter(n => /^Feuer/.test(n));          // Feuer-Vorlagen als eigene Gruppe vorn
+  const fire = Object.keys(BUILTIN).filter(n => /^Feuer/.test(n)), v85 = Object.keys(BUILTIN).filter(n => /^v85/.test(n));   // Feuer und Neues als eigene Gruppen vorn
+  add('Neu in v85', v85, 'b:');
   add('Feuer', fire, 'b:');
-  add('Mitgeliefert', Object.keys(BUILTIN).filter(n => !fire.includes(n)), 'b:');
+  add('Mitgeliefert', Object.keys(BUILTIN).filter(n => !fire.includes(n) && !v85.includes(n)), 'b:');
   if (selected) sel.value = selected;
   const grid = $('presetGrid'); grid.textContent = '';
   for (const o of sel.options) {
@@ -3391,7 +3459,6 @@ function refreshPresetList(selected) {
     grid.appendChild(b);
   }
   markPreset();
-  if (typeof tabBarSync === 'function' && $('tabPre')) tabBarSync();
 }
 let presetDirty = false;
 function markPreset() {
@@ -3423,6 +3490,7 @@ function initPresets() {
     presetDirty = false; markPreset();
     if (morph) statusEl.textContent = `Blende über zu „${name}“ (${morph.T.toFixed(1)} s). Schalter und Auswahlen springen sofort.`;
   });
+  $('bTake').onclick = takeOpen; $('bTakeUndo').onclick = takeUndoApply;
   $('bSave').onclick = () => {
     const sel = $('presetSel').value;
     const name = $('presetName').value.trim() || (sel[0] === 'u' ? sel.slice(2) : '');
@@ -5592,7 +5660,9 @@ void main(){
   else if(uMode==4) o = vec4(max(b.rgb - l.rgb, 0.), b.a);                           // subtrahieren: zieht Licht ab
   else o = max(b, l);                                                                // Hellstes bleibt
 }`,
-  pComp: `uniform sampler2D uPart, uGlow, uEcho; uniform float uGlowAmt, uEchoAmt, uAmtS, uEchoExp, uDyn, uWhite, uAeP, uAeE; uniform int uPBlend, uEchoMode, uAvg;
+  pComp: `uniform sampler2D uPart, uGlow, uEcho; uniform float uGlowAmt, uEchoAmt, uAmtS, uEchoExp, uDyn, uWhite, uAeP, uAeE; uniform int uPBlend, uEchoMode, uAvg, uLinE;
+vec3 cS2L(vec3 c){ c = max(c, 0.); return mix(c/12.92, pow((c + 0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+vec3 cL2S(vec3 c){ c = max(c, 0.); return mix(c*12.92, 1.055*pow(c, vec3(1./2.4)) - 0.055, step(vec3(0.0031308), c)); }
 // Dynamik: Helligkeit logarithmisch zusammendrücken (Farbton bleibt) – schwache Spuren und dichte Stellen bleiben unterscheidbar
 vec3 dynC(vec3 p){ if(uDyn <= 0.) return p; float m = max(p.r, max(p.g, p.b)); if(m <= 1e-6) return p;
   float a = exp2(uDyn*9.) - 1.; return p*(log2(1. + a*m)/log2(1. + a))/m; }
@@ -5615,8 +5685,9 @@ void main0(){
   if(uEchoMode > 0){
     vec3 e = texture(uEcho,vUv).rgb;
     // 1: Echo enthält die frische Ebene schon (nur der Nachhall zählt), 2: Standbilder kommen dazu, 3: Maximum
-    vec3 x = uEchoMode==1 ? max(e - p, 0.) : e;
+    vec3 x = uEchoMode==1 ? max(e - (uLinE==1 ? cS2L(p) : p), 0.) : e;
     ec = (1. - exp(-x*uAeE*uEchoExp))*uEchoAmt;
+    if(uLinE==1) ec = cL2S(ec);                    // linear gesammelt und belichtet, zurück in Bildschirmwerte (wie die Ebene)
   }
   p += texture(uGlow,vUv).rgb*uGlowAmt;
   p *= uAeP;                       // Belichtung (automatisch, siehe aeMeasure; Regler „Dynamik“)
@@ -5630,14 +5701,21 @@ void main0(){
 }`,
 
   // Echo der Partikel-Ebene: das vorige Echo (verschoben, gezoomt, gedreht, umgefärbt, abklingend) plus die frische Ebene
-  echo: `uniform sampler2D uPrev, uCur; uniform mat2 uM; uniform vec2 uOff; uniform float uK, uHue, uAsp, uCurK; uniform int uBlend;
+  echo: `uniform sampler2D uPrev, uCur; uniform mat2 uM; uniform vec2 uOff; uniform float uK, uHue, uAsp, uCurK, uFT; uniform int uBlend, uLinA, uFadeLin;
 vec3 hueRot(vec3 c, float a){ const vec3 k = vec3(0.57735); float ca = cos(a), sa = sin(a); return c*ca + cross(k,c)*sa + k*dot(k,c)*(1.-ca); }
 void main(){
   vec2 p = vUv - 0.5 - uOff; p.x *= uAsp; p = uM*p; p.x /= uAsp; p += 0.5;
-  vec3 e = (p.x>=0. && p.x<=1. && p.y>=0. && p.y<=1.) ? texture(uPrev,p).rgb*uK : vec3(0.);
+  vec4 E = (p.x>=0. && p.x<=1. && p.y>=0. && p.y<=1.) ? texture(uPrev,p) : vec4(0.);
+  vec3 e = E.rgb;
+  // gleichmäßig: jede Stelle wird in genau „Nachhall“ Sekunden linear dunkel, von ihrer Helligkeit beim letzten Auftreffen (in Alpha gemerkt)
+  if(uFadeLin == 1){ float L = max(e.r, max(e.g, e.b)); e *= L > 1e-6 ? max(L - E.a*uFT, 0.)/L : 0.; } else e *= uK;
   if(uHue != 0.) e = max(hueRot(e, uHue), 0.);
-  vec3 c = texture(uCur,vUv).rgb*uCurK;
-  o = vec4(uBlend==1 ? max(e,c) : e+c, 1.);
+  vec3 c = max(texture(uCur,vUv).rgb, 0.);
+  if(uLinA == 1) c = mix(c/12.92, pow((c + 0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c));   // als Licht (linear) sammeln
+  c *= uCurK;
+  vec3 r = uBlend==1 ? max(e,c) : e+c;
+  float Lc = max(c.r, max(c.g, c.b));
+  o = vec4(r, uFadeLin == 1 ? (Lc > 1e-5 ? max(r.r, max(r.g, r.b)) : E.a) : 1.);
 }`,
 
   // Modulations-Plätze: je Partikel / Element die Quelle lesen, durch die Kurve, in den Bereich (4 Plätze je Bild)
@@ -5738,7 +5816,8 @@ void main(){ vec4 h = texture(uH, vUv); o = vec4(h.r + texture(uB, vUv).r*uK, h.
 void main(){ vec4 d = texture(uDyeO, vUv); o = vec4(d.rgb + max(texture(uLay, vUv).rgb, 0.)*uK, d.a); }`,
   // Partikel-Ebene: linear aufsummiertes Licht zurück in Bildschirmwerte (Deckung bleibt)
   linEnc: `uniform sampler2D uSrc;
-void main(){ vec4 c = texture(uSrc, vUv); o = vec4(pow(max(c.rgb, 0.), vec3(1./2.2)), c.a); }`,
+void main(){ vec4 c = texture(uSrc, vUv); vec3 l = max(c.rgb, 0.);       // genaue sRGB-Kurve (wie beim Mischen der Ebenen: hin und zurück ohne Fehler)
+  o = vec4(mix(l*12.92, 1.055*pow(l, vec3(1./2.4)) - 0.055, step(vec3(0.0031308), l)), c.a); }`,
   // Dauerpartikel-Echo in die Element-Ebene: Nachhall hinter die frischen Elemente legen (Ebene ist vormultipliziert)
   elEchoMix: `uniform sampler2D uCur, uEcho; uniform int uKind; uniform float uAmt, uTintOn; uniform vec3 uTint;
 void main(){
@@ -6100,7 +6179,7 @@ vec3 bgAt(vec2 uv){
   float n = 0.5 + 0.38*snoise(vec3(q, uBgT)) + 0.16*snoise(vec3(q*2.3 + 7.1, uBgT*1.6 + 3.));
   return texture(uBgGrad, vec2(clamp(n, 0., 1.)*(1023./1024.) + 0.5/1024., 0.5)).rgb*uBgBright;
 }
-uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKind, uEchoMode, uPartOn, uPartMode, uExpoOn, uElOn, uElMode; uniform float uEchoExp, uDynE, uAeE0;
+uniform int uOrigSel, uCamOn, uCamOrder, uCamMode, uFluidMode, uEchoOn, uEchoKind, uEchoMode, uPartOn, uPartMode, uExpoOn, uElOn, uElMode; uniform float uEchoExp, uDynE, uAeE0; uniform int uEchoLinA;
 uniform sampler2D uEl, uDl; uniform float uElAmt, uDlAmt; uniform int uDlOn, uDlMode, uLutOn; uniform highp sampler3D uLut; uniform float uLutAmt, uLutN;
 uniform float uCamAmt, uFluidAmt, uFluidClear, uEchoAmt, uEchoTintOn, uPartAmt, uExpoAmt, uExpoTone, uExpoOnly;
 uniform int uHdr, uStage, uLinM; uniform float uDensP, uDensE, uDensX;
@@ -6189,10 +6268,10 @@ void main(){
   }
   if(uEchoOn==1){
     vec3 e = texture(uEcho, vUv).rgb;
-    if(uEchoKind==1) e = max(e - texture(uPLayer, vUv).rgb, 0.);     // Nachleuchten enthält die frische Ebene: nur der Nachhall
+    if(uEchoKind==1) e = max(e - (uEchoLinA==1 ? Lin(texture(uPLayer, vUv).rgb) : texture(uPLayer, vUv).rgb), 0.);     // Nachleuchten enthält die frische Ebene: nur der Nachhall
     if(uEchoTintOn > 0.5) e = uEchoTint*(dot(e, LUM)/max(dot(uEchoTint, LUM), 0.05));
     // wie Licht belichtet, je Farbkanal (nicht auf eine Farbe mit Transparenz gestaucht): Abstufungen und Farben bleiben
-    vec3 x = dens(Lin(e)*uAeE0, uDensE)*uEchoExp;
+    vec3 x = dens((uEchoLinA==1 ? e : Lin(e))*uAeE0, uDensE)*uEchoExp;     // linear gesammelt: schon Licht
     vec3 y = uHdr==1 ? x : 1. - exp(-x);
     vec4 s = vec4(y, clamp(max(y.r, max(y.g, y.b)), 0., 1.));
     c = blendL(c, s.rgb, s.a, uEchoAmt, uEchoMode);
@@ -6222,7 +6301,7 @@ uniform int uRotMode; uniform sampler2D uHead; uniform int uHeadOn; uniform vec2
 // Lage im Raum und Glitzern (wie bei den Dauerpartikeln): Neigung aus einem Feld oder der Oberfläche des Fluids
 uniform int uGlSrcP, uSurfP; uniform float uGlintP, uGlTiltP, uGlSpinP, uGlShinP, uGlGainP, uGlStarP, uGlSizeP, uGlGlowP, uShadeP, uHLiftP, uPresKP;
 uniform vec3 uSunP; uniform sampler2D uTiltT; uniform vec2 uTiltTx;
-out vec3 vTn; out float vGl, vSc, vHalo;
+out vec3 vTn; out float vGl, vSc, vHalo, vCov;
 ${PMA_GLSL}
 vec4 inputAtL(int sel, vec2 uv){
   vec4 f = textureLod(uFrame, uv, 0.);
@@ -6376,7 +6455,7 @@ void main(){
   c = pmColor(c);
   float gen = uBranchT > 1 ? floor(log2(float(id % uBranchT) + 1.) + 1e-4) : 0.;
   // Lage im Raum: Neigung (Oberfläche oder Feld), Licht/Schatten, Glanzpunkt der Sonne
-  vTn = vec3(0., 0., 1.); vGl = 0.; vSc = 1.; vHalo = 0.; float hgt = 0.;
+  vTn = vec3(0., 0., 1.); vGl = 0.; vSc = 1.; vHalo = 0.; vCov = 1.; float hgt = 0.;
 #if !defined(LINES) && !defined(STAMPS)
   if(uGlintP > 0. || uSurfP == 1){
     vec2 hg = vec2(0.);
@@ -6451,7 +6530,7 @@ void main(){
          : uRotMode==3 ? rnd*6.2831853 + uTime*(0.6 + 1.8*rnd2)*(rnd2 > 0.5 ? 1. : -1.) : 0.;
     vRot += pmA(6, 0.)*6.2831853; }
   // sehr kleine Punkte flackern beim Wandern über das Pixelraster: mindestens 3 px groß zeichnen, Deckung entsprechend kleiner
-  if(gl_PointSize < 3.){ vCol.a *= gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }
+  if(gl_PointSize < 3.){ vCov = gl_PointSize*gl_PointSize/9.; gl_PointSize = 3.; }   // kleiner als 3 px: gleiche Lichtmenge auf 3×3 verteilt (Abdeckung, wird linear angewandt)
   if(uSurfP == 1) gl_PointSize *= max(0.25, 1. + uHLiftP*0.8*hgt);                  // oben größer
   if((uGlStarP > 0.5 || uGlGlowP > 0.) && vGl > 0.02) vSc = mix(1., uGlSizeP, smoothstep(0.02, 0.4, vGl));
 #if !defined(LINES) && !defined(STAMPS)
@@ -6827,7 +6906,8 @@ void main(){
 const FS_PARTICLE = `
 precision highp float;
 uniform int uStyle, uLinOut; uniform float uTiltVisP, uGlStarP, uGlGlowP; uniform vec3 uSunColP;
-in vec4 vCol; in vec3 vStr; in float vRot; in vec3 vTn; in float vGl, vSc, vHalo; out vec4 o;
+in vec4 vCol; in vec3 vStr; in float vRot; in vec3 vTn; in float vGl, vSc, vHalo, vCov; out vec4 o;
+vec3 s2l(vec3 c){ c = max(c, 0.); return mix(c/12.92, pow((c + 0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }   // genau wie beim Mischen der Ebenen
 ${SHAPES_GLSL}
 vec2 tiltQP(vec2 q){                 // geneigtes Partikel von vorn gesehen: entlang der Neigung verkürzt
   float l = length(vTn.xy); if(uTiltVisP <= 0. || l < 1e-4) return q;
@@ -6847,7 +6927,7 @@ void main(){
   o = vCol; return;
 #endif
 #ifdef LINES
-  o = vec4(uLinOut == 1 ? pow(max(vCol.rgb*vCol.a, 0.), vec3(2.2)) : vCol.rgb*vCol.a, vCol.a);
+  o = vec4(uLinOut == 1 ? s2l(vCol.rgb*vCol.a) : vCol.rgb*vCol.a, vCol.a);
 #else
   vec2 P0 = gl_PointCoord - 0.5, q = P0*vSc;                  // vSc > 1: Punkt für Stern/Glow vergrößert, Partikel bleibt gleich groß
   float inb = step(abs(q.x), 0.5)*step(abs(q.y), 0.5);
@@ -6857,13 +6937,14 @@ void main(){
   vec3 sh = uStyle == 98 ? vec3(exp(-dot(q, q)*18.), 1., 0.) : shapeA(q, uStyle);      // 98: weicher Fleck für den Tropfen-Look
   float a = sh.x*inb;
   vec3 col = (vCol.rgb*sh.y + sh.z)*vCol.a*a;
-  // Licht linear aufsummieren (danach zurückgerechnet): ein einzelnes Partikel sieht genau gleich aus, Überlagerungen addieren sich wie Licht
-  if(uLinOut == 1) col = pow(max(col, 0.), vec3(2.2));
+  // Licht linear aufsummieren (genaue sRGB-Kurve, danach zurückgerechnet): ein einzelnes Partikel sieht gleich aus, Überlagerungen
+  // addieren sich wie Licht. Die Abdeckung sehr kleiner Partikel wirkt erst danach (linear) – so bleibt ihre Lichtmenge richtig und sie flimmern nicht.
+  if(uLinOut == 1) col = s2l(col);
   col += glintP(P0, a > 0.02 ? 1. : 0.);
   float aa = vCol.a*a;
   if(vHalo > 0.){ float r2 = dot(P0, P0), hh = vHalo*(0.6*exp(-r2*40.) + 0.4*exp(-r2*12.))*(1. - smoothstep(0.16, 0.25, r2))*vCol.a;
-    vec3 hc = vCol.rgb*hh; if(uLinOut == 1) hc = pow(max(hc, 0.), vec3(2.2)); col += hc; aa = max(aa, hh*0.6); }
-  o = vec4(col, aa);     // Alpha = Deckung (für „Durchmischen“)
+    vec3 hc = vCol.rgb*hh; if(uLinOut == 1) hc = s2l(hc); col += hc; aa = max(aa, hh*0.6); }
+  o = vec4(col, aa)*vCov;     // Alpha = Deckung (für „Durchmischen“)
 #endif
 }`;
 
@@ -7386,6 +7467,7 @@ function sysMakePc(sy) {
   use(P.pComp); tex('uPart', R.pLayer); tex('uGlow', v.pGlow > 0 && R.glowRes ? R.glowRes : R.pLayer); tex('uEcho', R.echo.read);
   f1('uGlowAmt', v.pGlow > 0 ? v.pGlow : 0); i1('uPBlend', 0);
   i1('uEchoMode', v.mEcho && echoOn ? (v.echoBlend === '1' ? 3 : v.echoMode === '1' ? 2 : 1) : 0); f1('uEchoAmt', v.echoAmt); f1('uEchoExp', v.echoExp ?? 1);
+  i1('uLinE', v.echoAcc !== 'old' && echoLinOn() ? 1 : 0);
   i1('uAvg', v.pMix === 'avg' ? 1 : v.pMix === 'over' || v.pMix === 'screen' ? 2 : 0); f1('uAmtS', v.pSysAmt ?? 1); f1('uDyn', d); f1('uWhite', v.pWhite ?? 0);
   f1('uAeP', aeP); f1('uAeE', aeE);
   draw(r.pc);
@@ -9837,8 +9919,8 @@ function echoStep(rdt, pre, buf, src, st) {
     st.on = true; st.t = 0;
   }
   const strobe = p('Mode') === '1';
-  let T = rdt, add = 1;
-  if (strobe) {                                      // Standbilder: nur alle paar Zehntelsekunden ein neues Bild festhalten
+  let T = rdt, add = Math.min(4, rdt * 60);           // je Sekunde gleich viel Licht, egal wie viele Bilder (60 Bilder/s = wie bisher)
+  if (strobe) { add = 1;                                      // Standbilder: nur alle paar Zehntelsekunden ein neues Bild festhalten
     st.t += rdt;
     if (st.t < p('Every')) return;
     T = p('Every'); st.t %= p('Every');
@@ -9848,10 +9930,14 @@ function echoStep(rdt, pre, buf, src, st) {
   use(P.echo); tex('uPrev', buf.read); tex('uCur', src);
   gl.uniformMatrix2fv(cur.u.uM, false, [ca, -sa, sa, ca]);      // zurück an den Ort, von dem das Echo kommt
   f2('uOff', dir.x / l * d / R.aspect, dir.y / l * d); f1('uAsp', R.aspect);
-  f1('uK', Math.exp(-T / Math.max(p('Decay'), 0.01))); f1('uHue', p('Hue') * RAD * T); f1('uCurK', add);
-  i1('uBlend', p('Blend') === '1' ? 1 : 0);
+  const lin = p('Acc') !== 'old' && pre === 'echo' && echoLinOn(), fadeLin = p('Fade') === 'lin';
+  f1('uK', Math.exp(-T / Math.max(p('Decay'), 0.01))); f1('uFT', T / Math.max(p('Decay'), 0.01)); i1('uFadeLin', fadeLin ? 1 : 0);
+  f1('uHue', p('Hue') * RAD * T); f1('uCurK', add);
+  i1('uBlend', p('Blend') === '1' ? 1 : 0); i1('uLinA', lin ? 1 : 0);
   draw(buf.write); buf.swap();
 }
+// wird das Echo als Licht (linear) gesammelt? Gleiche Bedingung wie beim Zusammensetzen (linear gemischt bzw. HDR)
+function echoLinOn() { return params.mHdr ? !!params.hdrMix : !!params.linMix; }
 function updateEcho(rdt) { const st = { t: echoT, on: echoOn }; echoStep(rdt, 'echo', R.echo, R.pLayer, st); echoT = st.t; echoOn = st.on; }
 
 // ---------------------------------------------------------------- Hauptschleife
@@ -11346,6 +11432,7 @@ function step(now) {
     i1('uExpoOn', expoOn && !tOnly ? 1 : 0); f1('uExpoAmt', P_.expoAmt); f1('uExpoTone', P_.expoTone ? 1 : 0); f1('uExpoOnly', P_.expoOnly ? 1 : 0);
     i1('uEchoOn', echoOn ? 1 : 0); i1('uEchoKind', S0.v.echoBlend === '1' ? 3 : S0.v.echoMode === '1' ? 2 : 1);
     i1('uEchoMode', S0.v.echoLBlend | 0); f1('uEchoAmt', S0.v.echoAmt); f1('uEchoExp', S0.v.echoExp ?? 1); f1('uDynE', S0.v.pDyn ?? 0); f1('uAeE0', S0.aeE ?? 1);
+    i1('uEchoLinA', S0.v.echoAcc !== 'old' && (P_.mHdr ? P_.hdrMix : P_.linMix) ? 1 : 0);
     const tint = S0.v.echoTint === 'own' ? hexToRgb(S0.v.echoCol) : S0.v.echoTint[0] === 'p' ? pal.cols[+S0.v.echoTint[1] - 1] : null;
     f1('uEchoTintOn', tint ? 1 : 0); gl.uniform3fv(cur.u.uEchoTint, tint || [1, 1, 1]);
     i1('uPartOn', partOn ? 1 : 0); i1('uPartMode', P_.partBlend | 0); f1('uPartAmt', P_.partAmt);

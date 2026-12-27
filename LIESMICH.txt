@@ -121,8 +121,23 @@ Wenn es nicht startet
 5. Python neu einrichten: den versteckten Ordner .venv löschen (Finder: Cmd+Shift+Punkt zeigt ihn)
    und --setup-only erneut ausführen.
 
-Neu in dieser Version (v85)
+Neu in dieser Version (v86)
 ---------------------------
+- „Aus anderem Preset übernehmen …“ gibt es jetzt nur noch an einer Stelle: im Reiter Presets. Ein Dialog: links das
+  Preset (mit Suche), rechts ankreuzen, welche Bereiche (Kamera, Optical Flow, Fluid, Partikel …) übernommen werden –
+  mit Anzeige, wie viele Einstellungen anders sind. Bei mehreren Partikelsystemen: alle Systeme des Presets oder nur
+  in das gewählte System. „↶ Rückgängig“ daneben. Die Leisten über den Karten der einzelnen Reiter sind weg.
+- Die Knöpfe „Nebenher / Ganz / Aus“ in den Karten sind weg (Vorschau über die Vorschaufenster).
+- Partikel addieren: Licht wird jetzt mit der genauen sRGB-Kurve linear gemischt (vorher Näherung 2,2 – hin und zurück
+  entstand ein Fehler in dunklen Bereichen). Sehr kleine Partikel (unter 3 Pixel) behalten ihre richtige Lichtmenge
+  (vorher bis zu 3× zu dunkel und sie flimmerten beim Bewegen) – feiner Staub wird dadurch heller.
+- Partikel-Echo: die Spur wird jetzt als Licht gesammelt (linear) und je Sekunde gleich, egal wie viele Bilder.
+  Vorher wurden die Bildschirmwerte aufaddiert und erst danach als Licht umgerechnet – dichte Stellen wurden dadurch
+  schlagartig weiß und blieben es, bis sie spät ausblendeten. Neu: „Ausklingen“ weich (exponentiell) oder gleichmäßig
+  (jede Stelle ist nach „Nachhall“ Sekunden ganz weg). „Spur sammeln: wie bisher“ holt das alte Verhalten zurück.
+
+Neu in v85
+----------
 - Jeder Partikel-Wert ist fest oder abhängig: Knopf ∿ neben dem Regler. Darin: die Kurve über die Lebenszeit (= vom
   Alter abhängig) und „+ Abhängigkeit von …“: Quelle → Kurve → Bereich, je Partikel ausgewertet.
   Quellen je Partikel: Alter, Tempo, Stoß, Zufall, eigene Temperatur, Gedränge (Nachbarn).
