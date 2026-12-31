@@ -121,7 +121,19 @@ Wenn es nicht startet
 5. Python neu einrichten: den versteckten Ordner .venv löschen (Finder: Cmd+Shift+Punkt zeigt ihn)
    und --setup-only erneut ausführen.
 
-Neu in dieser Version (v88)
+Neu in dieser Version (v89)
+---------------------------
+- Grenzflächenspannung: keine senkrechten Streifen mehr. Zwei Ursachen behoben: die Krümmung wurde für große Tropfen zu fein
+  gerechnet, und die Strömung wurde beim Lesen je nach Spalte minimal verwischt (betraf das ganze Fluid).
+- Neue Karte „Elastizität (Gelee, Kaugummi, Schleim)“ im Reiter Fluid, dazu vier Fluid-Presets unter „Elastisch“.
+- Neuer Reiter „Farbe“: Gesamtbild, Partikel (je System), Tinte, Feuer und Kamera getrennt nachträglich einfärben;
+  Einfärbungen lassen sich kopieren und auf einer anderen Ebene einsetzen.
+- Partikel: Rechtsklick auf Größe, Schärfe, Deckkraft, Funkeln usw.: fester Wert, zufällig von – bis, über die Lebenszeit,
+  nach Temperatur, nach Tempo oder nach etwas anderem. Die Form wird im Fenster gezeichnet; klein ist sie am Regler zu sehen.
+- Funken: Glühdauer, Größe, Starttemperatur, Tempo und Luftwiderstand als Bereich. Feuer, Funken und Rauch sind eigene Karten.
+- Regler nach Wirkung geordnet, Erklärung beim Drüberfahren.
+
+Neu in v88
 ---------------------------
 - Partikel, Form „Punkt“: Regler „Schärfe“ (0 = sehr weich, 0,5 = wie bisher, 1 = harte Kante). Die Größe bleibt von
   0,5 bis 1 gleich, die Kante ist auch bei 1 sauber geglättet. Sehr kleine Punkte (wenige Pixel) bleiben fast gleich.
